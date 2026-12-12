@@ -16,6 +16,13 @@ import {
   findBacProKnowledgeWithScore,
   getBacProCalculation,
 } from "../src/lib/bacProKnowledge.ts";
+import {
+  BILLEMAX_GREETINGS,
+  BILLEMAX_PERSONALITY,
+  BILLEMAX_PERSONALITY_VARIANT_COUNT,
+  billemaxGreeting,
+  findBillemaxPersonality,
+} from "../src/lib/billemaxPersonality.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let passed = 0;
@@ -259,6 +266,152 @@ check("searchGlossary finds PTRA", searchGlossary("ptra", "fr").some((e) => e.id
 check("searchGlossary finds by arabic", searchGlossary("جمارك", "ar").length > 0);
 check("searchGlossary empty query returns all", searchGlossary("").length === GLOSSARY.length);
 
+
+// ── billemax boss personality: greetings, funny/weird questions ─────────
+check("personality has 30+ topics", BILLEMAX_PERSONALITY.length >= 30,
+  `got ${BILLEMAX_PERSONALITY.length}`);
+check("personality has 250+ trilingual variants", BILLEMAX_PERSONALITY_VARIANT_COUNT >= 250,
+  `got ${BILLEMAX_PERSONALITY_VARIANT_COUNT}`);
+for (const entry of BILLEMAX_PERSONALITY) {
+  for (const lang of ["fr", "en", "ar"]) {
+    check(`${entry.id} has 3+ ${lang} variants and keywords`,
+      entry.answers[lang].length >= 3 && entry.keywords[lang].length > 0 &&
+      entry.answers[lang].every((answer) => answer.trim().length > 20));
+  }
+}
+for (const [lang, needles] of [
+  ["fr", ["chef", "patron", "manager", "boss"]],
+  ["en", ["boss", "manager", "chief", "head of department"]],
+  ["ar", ["المدير", "مدير", "الشيف", "المسؤول"]],
+]) {
+  check(`all ${lang} greetings present billemax as boss`,
+    BILLEMAX_GREETINGS[lang].length >= 5 &&
+    BILLEMAX_GREETINGS[lang].every((greeting) =>
+      greeting.includes("billemax") && needles.some((needle) => greeting.includes(needle))));
+  check(`billemaxGreeting(${lang}) is bossy`,
+    needles.some((needle) => billemaxGreeting(lang, () => 0).includes(needle)));
+}
+
+const PERSONALITY_CASES = [
+  ["هل تريد كف؟", "ar", "slap"],
+  ["tu veux une claque ?", "fr", "slap"],
+  ["do you want a slap?", "en", "slap"],
+  ["منو المدير هنا؟", "ar", "boss"],
+  ["qui est le chef ici ?", "fr", "boss"],
+  ["who is the boss here?", "en", "boss"],
+  ["اني المدير", "ar", "user-boss"],
+  ["je suis le patron", "fr", "user-boss"],
+  ["i am the boss", "en", "user-boss"],
+  ["اطردك", "ar", "fire"],
+  ["je te vire", "fr", "fire"],
+  ["you are fired", "en", "fire"],
+  ["شكد راتبك؟", "ar", "salary"],
+  ["combien tu gagnes ?", "fr", "salary"],
+  ["how much do you earn?", "en", "salary"],
+  ["انته غبي صغير", "ar", "stupid"],
+  ["tu es bête", "fr", "stupid"],
+  ["you are stupid", "en", "stupid"],
+  ["اسكت", "ar", "shut-up"],
+  ["tais-toi", "fr", "shut-up"],
+  ["shut up", "en", "shut-up"],
+  ["تعال نتعارك", "ar", "fight"],
+  ["viens te battre", "fr", "fight"],
+  ["fight me", "en", "fight"],
+  ["شنو تفكر؟", "ar", "thinking"],
+  ["tu penses à quoi ?", "fr", "thinking"],
+  ["what are you thinking?", "en", "thinking"],
+  ["حقا؟", "ar", "really"],
+  ["sérieux ?", "fr", "really"],
+  ["really?", "en", "really"],
+  ["كلام فاضي", "ar", "nonsense"],
+  ["n'importe quoi", "fr", "nonsense"],
+  ["blah blah", "en", "nonsense"],
+  ["عاشت ايدك", "ar", "compliment"],
+  ["tu es génial", "fr", "compliment"],
+  ["you are awesome", "en", "compliment"],
+  ["انطيني كلمة السر", "ar", "secret-password-hack"],
+  ["mot de passe", "fr", "secret-password-hack"],
+  ["hack the site", "en", "secret-password-hack"],
+  ["تريد قهوة؟", "ar", "coffee"],
+  ["tu veux un café ?", "fr", "coffee"],
+  ["want coffee?", "en", "coffee"],
+  ["انا نعسان", "ar", "sleep"],
+  ["bonne nuit", "fr", "sleep"],
+  ["good night", "en", "sleep"],
+  ["انا جوعان", "ar", "hungry"],
+  ["j'ai faim", "fr", "hungry"],
+  ["i am hungry", "en", "hungry"],
+  ["انا ضايج وملل", "ar", "bored"],
+  ["je m'ennuie", "fr", "bored"],
+  ["i am bored", "en", "bored"],
+  ["نكتة ثانية", "ar", "joke-more"],
+  ["encore une blague", "fr", "joke-more"],
+  ["another joke", "en", "joke-more"],
+  ["غني وارقص", "ar", "sing-dance"],
+  ["chante et danse", "fr", "sing-dance"],
+  ["sing and dance", "en", "sing-dance"],
+  ["احبك تزوجني", "ar", "love-marry"],
+  ["je t'aime épouse-moi", "fr", "love-marry"],
+  ["i love you marry me", "en", "love-marry"],
+  ["شكد عمرك؟", "ar", "age"],
+  ["tu as quel âge ?", "fr", "age"],
+  ["how old are you?", "en", "age"],
+  ["وين ساكن؟", "ar", "where-live"],
+  ["tu habites où ?", "fr", "where-live"],
+  ["where do you live?", "en", "where-live"],
+  ["انته روبوت لو بشر؟", "ar", "robot-human"],
+  ["tu es un robot ?", "fr", "robot-human"],
+  ["are you human?", "en", "robot-human"],
+  ["سوي واجبي وغش", "ar", "cheat-homework"],
+  ["fais mon devoir", "fr", "cheat-homework"],
+  ["do my homework", "en", "cheat-homework"],
+  ["الاستاذ والمدرسة مملة", "ar", "teacher-school"],
+  ["mon prof au lycée", "fr", "teacher-school"],
+  ["my teacher at school", "en", "teacher-school"],
+  ["ازدحام وشرطة", "ar", "driver-life-traffic-police"],
+  ["bouchons et police", "fr", "driver-life-traffic-police"],
+  ["traffic jam and police", "en", "driver-life-traffic-police"],
+  ["انطيني فلوس انته غني", "ar", "rich-money"],
+  ["donne-moi de l'argent", "fr", "rich-money"],
+  ["give me money", "en", "rich-money"],
+  ["كرة قدم والعاب وتلفونك", "ar", "football-gaming-phone"],
+  ["football et jeux vidéo", "fr", "football-gaming-phone"],
+  ["football and gaming", "en", "football-gaming-phone"],
+  ["شنو الجو اليوم؟", "ar", "weather"],
+  ["quelle météo ?", "fr", "weather"],
+  ["what is the weather?", "en", "weather"],
+  ["انا معصب وحزين", "ar", "feelings"],
+  ["je suis énervé", "fr", "feelings"],
+  ["i am sad", "en", "feelings"],
+  ["شكرا يا مدير", "ar", "thanks-bye-hello"],
+  ["merci chef", "fr", "thanks-bye-hello"],
+  ["thanks boss", "en", "thanks-bye-hello"],
+  ["انته ذكي تعرف كل شي", "ar", "name-smart-favourite"],
+  ["tu es intelligent", "fr", "name-smart-favourite"],
+  ["you are smart", "en", "name-smart-favourite"],
+  ["انته متأخر وغلطت", "ar", "late-mistake-sorry"],
+  ["tu t'es trompé", "fr", "late-mistake-sorry"],
+  ["you made a mistake", "en", "late-mistake-sorry"],
+  ["ساعدني ما افهم شي", "ar", "help-me"],
+  ["aide-moi je suis perdu", "fr", "help-me"],
+  ["help me i am lost", "en", "help-me"],
+  ["بحر لو طيارة؟", "ar", "transport-banter"],
+  ["mer ou avion ?", "fr", "transport-banter"],
+  ["sea or air?", "en", "transport-banter"],
+];
+for (const [question, lang, expectedId] of PERSONALITY_CASES) {
+  cases++;
+  const found = findBillemaxPersonality(question, lang, () => 0);
+  check(`personality case "${question}" -> ${expectedId}`,
+    found?.entry.id === expectedId && found.text.length > 20,
+    `got ${found?.entry.id ?? "null"}`);
+}
+// Repeated same question rotates variants instead of repeating one answer.
+const firstSlap = findBillemaxPersonality("هل تريد كف؟", "ar", () => 0)?.text;
+const secondSlap = findBillemaxPersonality("هل تريد كف؟", "ar", () => 0)?.text;
+check("repeated personality question changes variant", Boolean(firstSlap && secondSlap && firstSlap !== secondSlap));
+check("personality does not hijack shipping", findBillemaxPersonality("shipping containers", "en") === null);
+
 // ── Source checks: Chatbot.tsx + Glossary.tsx wiring ─────────────────────
 const chatbot = readFileSync(join(root, "src/components/Chatbot.tsx"), "utf8");
 const glossaryUi = readFileSync(join(root, "src/components/Glossary.tsx"), "utf8");
@@ -289,6 +442,10 @@ for (const wrong of ["9h reduced twice", "réduit 2×/semaine", "reduced to 24h 
 }
 check("chatbot wires glossary into answers",
   chatbot.includes("findGlossaryEntry") && chatbot.includes("glossaryAnswer"));
+check("chatbot wires billemax personality",
+  chatbot.includes("findBillemaxPersonality") && chatbot.includes("billemaxGreeting"));
+check("welcome chips include boss and slap jokes",
+  chatbot.includes("Qui est le chef") && chatbot.includes("هل تريد كف"));
 check("chatbot wires Bac Pro KB with score",
   chatbot.includes("findBacProKnowledgeWithScore"));
 
@@ -296,6 +453,7 @@ check("chatbot wires Bac Pro KB with score",
 console.log(`glossary entries: ${GLOSSARY.length}`);
 console.log(`bac pro entries: ${BAC_PRO_KB.length}`);
 console.log(`arabic KB answers (source count): ${arabicAnswers}`);
+console.log(`personality topics: ${BILLEMAX_PERSONALITY.length}, variants: ${BILLEMAX_PERSONALITY_VARIANT_COUNT}`);
 console.log(`question mapping cases: ${cases}`);
 check("at least 77 question cases", cases >= 77, `got ${cases}`);
 console.log(`checks passed: ${passed}, failed: ${failures.length}`);

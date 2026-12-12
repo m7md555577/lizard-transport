@@ -6,6 +6,7 @@ import type { Lang } from "@/context/AppContext";
 import { BAC_PRO_KB, findBacProKnowledgeWithScore, getBacProCalculation } from "@/lib/bacProKnowledge";
 import { GLOSSARY, findGlossaryEntry, glossaryAnswer } from "@/lib/glossary";
 import { bestMatch, matchesAny, tokenize } from "@/lib/chatMatch";
+import { BILLEMAX_PERSONALITY, billemaxGreeting, findBillemaxPersonality } from "@/lib/billemaxPersonality";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FUTURE PROVIDER HOOK (not connected, not advertised in the UI)
@@ -49,30 +50,6 @@ function detectLang(text: string, current: Lang): Lang {
 // ═══════════════════════════════════════════════════════════════════════════
 // RANDOM GREETINGS POOL
 // ═══════════════════════════════════════════════════════════════════════════
-const GREETINGS: Record<Lang, string[]> = {
-  en: [
-    "👋 Hello! I'm **billemax**, the Lazard Transport virtual assistant.",
-    "✌️ Hi there! **billemax** here, ready to help.",
-    "🚛 Welcome aboard! I'm **billemax** from Lazard Transport.",
-    "👋 Good to see you! **billemax** at your service.",
-    "🌍 Hey! I'm **billemax**, your EU logistics expert.",
-  ],
-  fr: [
-    "👋 Bonjour ! Je suis **billemax**, l'assistant virtuel de Lazard Transport.",
-    "🚛 On y va ! Je suis **billemax**, prêt à vous aider.",
-    "✌️ Salut ! **billemax** à votre service.",
-    "🌍 Bienvenue ! Moi c'est **billemax**, votre assistant Bac Pro Transport.",
-    "👋 Bonjour à vous ! Je suis **billemax** de Lazard Transport.",
-  ],
-  ar: [
-    "👋 مرحباً! أنا **billemax**، المساعد الافتراضي للازار للنقل.",
-    "🚛 أهلاً وسهلاً! **billemax** في خدمتك.",
-    "✌️ يلا نبدأ! أنا **billemax** خبير اللوجستيك.",
-    "🌍 مرحباً بك! أنا **billemax** من لازار للنقل.",
-    "👋 سعيد بلقائك! أنا **billemax**، مساعدك اللوجستي.",
-  ],
-};
-
 const WELCOMES: Record<Lang, string> = {
   en: "\n\nI can help you with:\n• 💰 Prices & quotes · 📍 Tracking\n• 🚛 Driver regulations · 📦 Pallets\n• 📋 Incoterms 2020 · 📄 Documents\n• 🔧 Logistics calculators · ❓ Quiz mode\n\nType a question or use the quick actions!",
   fr: "\n\nJe peux vous aider avec les bases du Bac Pro Transport :\n• Glossaire : PTAC, PTRA, charge utile, BAF, CAF, LDM…\n• Fret maritime, aérien et routier, UP et poids taxable\n• Incoterms 2020, CMR, BL, AWB et documents\n• Douane, EORI, temps de conduite et de repos\n\nPour un calcul, envoyez les données et la formule de votre exercice.",
@@ -80,9 +57,16 @@ const WELCOMES: Record<Lang, string> = {
 };
 
 function randomGreeting(lang: Lang): string {
-  const pool = GREETINGS[lang];
-  return pool[Math.floor(Math.random() * pool.length)] + WELCOMES[lang];
+  return billemaxGreeting(lang) + WELCOMES[lang];
 }
+
+const WELCOME_SUGGESTS: SuggestItem[] = [
+  { label_en: "👑 Who is the boss?", label_fr: "👑 Qui est le chef ?", label_ar: "👑 منو المدير؟", query: "qui est le chef" },
+  { label_en: "👋 Want a slap?", label_fr: "👋 Tu veux une claque ?", label_ar: "👋 هل تريد كف؟", query: "هل تريد كف" },
+  { label_en: "😄 Tell a joke", label_fr: "😄 Une blague", label_ar: "😄 نكتة", query: "encore une blague" },
+  { label_en: "📋 Incoterms", label_fr: "📋 Incoterms", label_ar: "📋 إنكوترمز", query: "incoterms 2020" },
+  { label_en: "🎓 Quiz", label_fr: "🎓 Quiz", label_ar: "🎓 اختبار", query: "quiz" },
+];
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -1005,6 +989,7 @@ function getBotResponse(message: string, lang: Lang): { text: string; suggests?:
   const computed = getBacProCalculation(message);
   if (computed) return { text: computed };
 
+  const personality = findBillemaxPersonality(message, lang);
   const kb = bestMatch(KB, message, (entry) => [
     ...entry.keywords_en,
     ...entry.keywords_fr,
@@ -1017,6 +1002,14 @@ function getBotResponse(message: string, lang: Lang): { text: string; suggests?:
   interface Candidate { adjusted: number; priority: number; text: string; suggests?: SuggestItem[] }
   const candidates: Candidate[] = [];
 
+  if (personality) {
+    candidates.push({
+      adjusted: personality.score * ((gloss || bac) ? 0.4 : 1),
+      priority: 4,
+      text: personality.text,
+      suggests: WELCOME_SUGGESTS,
+    });
+  }
   if (kb) {
     // Casual small talk yields to a real topic in the same message
     // ("merci ! et c'est quoi le PTAC ?" should answer the PTAC part).
@@ -1086,7 +1079,7 @@ export default function Chatbot() {
   useEffect(() => {
     if (open && messages.length === 0) {
       const welcome = randomGreeting(lang);
-      setMessages([{ role: "bot", text: welcome, id: 0 }]);
+      setMessages([{ role: "bot", text: welcome, id: 0, suggests: WELCOME_SUGGESTS }]);
     }
   }, [open]);
 
@@ -1236,6 +1229,8 @@ export default function Chatbot() {
   }, [input, lang, setLang, addMsg, startQuiz, startDocAssistant]);
 
   const handleQuick = useCallback((query: string, label: string) => {
+    const detected = detectLang(query, lang);
+    if (detected !== lang) setLang(detected);
     setShowActions(false);
     addMsg("user", label);
     const isQuiz = matchesAny(query, ["quiz"]);
@@ -1243,10 +1238,10 @@ export default function Chatbot() {
     setTimeout(() => {
       if (isQuiz) { startQuiz(); return; }
       if (isDoc) { startDocAssistant(); return; }
-      const { text, suggests } = getBotResponse(query, lang);
+      const { text, suggests } = getBotResponse(query, detected);
       addMsg("bot", text, { suggests });
     }, 300);
-  }, [lang, addMsg, startQuiz, startDocAssistant]);
+  }, [lang, setLang, addMsg, startQuiz, startDocAssistant]);
 
   // Glossary (and any other component) can ask billemax a question by
   // dispatching: window.dispatchEvent(new CustomEvent("lazard:ask-chatbot",
@@ -1325,7 +1320,7 @@ export default function Chatbot() {
             <div className="flex-1 min-w-0">
               <p className="font-bold text-white text-sm">billemax</p>
               <p className="text-blue-200 text-xs truncate">
-                {lang === "ar" ? "المساعد الافتراضي للازار للنقل" : lang === "en" ? "Lazard Transport virtual assistant" : "Assistant virtuel Lazard Transport"}
+                {lang === "ar" ? "المدير هنا · المساعد الافتراضي للازار للنقل" : lang === "en" ? "The boss here · Lazard Transport virtual assistant" : "Le chef ici · Assistant virtuel Lazard Transport"}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -1507,7 +1502,7 @@ export default function Chatbot() {
 
           {/* Footer */}
           <div className="text-center pb-1.5 pt-0.5 text-[9px] text-slate-300 dark:text-slate-600 shrink-0 bg-white dark:bg-slate-800">
-             billemax · {lang === "en" ? "virtual assistant" : lang === "fr" ? "assistant virtuel Bac Pro Transport" : "مساعد افتراضي"} · {KB.length + BAC_PRO_KB.length + GLOSSARY.length} {lang === "en" ? "topics & glossary terms" : lang === "fr" ? "thèmes et termes du glossaire" : "موضوع ومصطلح"}
+             billemax · {lang === "en" ? "virtual assistant" : lang === "fr" ? "assistant virtuel Bac Pro Transport" : "مساعد افتراضي"} · {KB.length + BAC_PRO_KB.length + GLOSSARY.length + BILLEMAX_PERSONALITY.length} {lang === "en" ? "topics & glossary terms" : lang === "fr" ? "thèmes et termes du glossaire" : "موضوع ومصطلح"}
           </div>
         </div>
       )}
