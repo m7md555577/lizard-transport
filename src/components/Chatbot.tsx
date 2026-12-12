@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { MessageCircle, X, Send, Truck, HelpCircle, FileText, ChevronDown, ChevronUp, Bot } from "lucide-react";
+import { X, Send, HelpCircle, FileText, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useLocation } from "wouter";
 import type { Lang } from "@/context/AppContext";
@@ -1046,6 +1046,18 @@ function getBotResponse(message: string, lang: Lang): { text: string; suggests?:
 // ═══════════════════════════════════════════════════════════════════════════
 // COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════
+function BillemaxAvatar({ className = "h-full w-full" }: { className?: string }) {
+  const { lang } = useApp();
+  return (
+    <img
+      src="/billemax.svg"
+      alt={lang === "ar" ? "billemax، المدير والسائق" : lang === "en" ? "billemax, the boss and truck driver" : "billemax, le chef chauffeur"}
+      className={`${className} rounded-full object-cover`}
+      draggable={false}
+    />
+  );
+}
+
 export default function Chatbot() {
   const { lang, setLang } = useApp();
   const [, navigate] = useLocation();
@@ -1297,10 +1309,12 @@ export default function Chatbot() {
       {/* Floating button */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-[#2456a6] dark:bg-blue-700 text-white rounded-full shadow-2xl flex items-center justify-center hover:bg-[#1d478c] dark:hover:bg-blue-600 transition-all duration-200 hover:scale-110"
+        className="fixed bottom-6 right-6 z-50 h-16 w-16 rounded-full bg-[#fbf4df] p-0.5 shadow-2xl ring-2 ring-[#163a6b] transition-all duration-200 hover:scale-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#d9b75f]"
         title="Ask billemax"
+        aria-label="Ask billemax"
       >
-        {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
+        <BillemaxAvatar />
+        {open && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-[#102c52]/55 text-white"><X className="h-7 w-7" /></span>}
         {!open && (
           <span className="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-white animate-pulse" />
         )}
@@ -1314,8 +1328,8 @@ export default function Chatbot() {
         >
           {/* Header */}
           <div className="bg-gradient-to-r from-[#2456a6] to-[#1d478c] dark:from-slate-900 dark:to-slate-800 px-4 py-3 flex items-center gap-3 shrink-0">
-            <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center shrink-0">
-              <Truck className="w-5 h-5 text-white" />
+            <div className="h-12 w-12 shrink-0 rounded-full bg-[#fbf4df] p-0.5 ring-2 ring-[#d9b75f]">
+              <BillemaxAvatar />
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-white text-sm">billemax</p>
@@ -1338,8 +1352,8 @@ export default function Chatbot() {
               <div key={msg.id}>
                 <div className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                   {msg.role === "bot" && (
-                    <div className="w-7 h-7 bg-[#2456a6] dark:bg-blue-700 rounded-full flex items-center justify-center shrink-0 mr-2 mt-1">
-                      <Bot className="w-3.5 h-3.5 text-white" />
+                    <div className="mr-2 mt-1 h-9 w-9 shrink-0 rounded-full bg-[#fbf4df] ring-1 ring-[#163a6b]">
+                      <BillemaxAvatar />
                     </div>
                   )}
                   <div className={`max-w-[82%] px-3 py-2.5 rounded-2xl text-sm leading-relaxed ${
@@ -1353,7 +1367,7 @@ export default function Chatbot() {
 
                 {/* Quiz options */}
                 {msg.role === "bot" && msg.quizOptions && awaitingQuizAnswer && msg.id === messages[messages.length - 1]?.id && (
-                  <div className="mt-2 pl-9 flex flex-col gap-1.5">
+                  <div className="mt-2 pl-11 flex flex-col gap-1.5">
                     {(lang === "fr" ? msg.quizOptions.fr : msg.quizOptions.en).map((opt, i) => (
                       <button
                         key={i}
@@ -1368,7 +1382,7 @@ export default function Chatbot() {
 
                 {/* Document assistant yes/no */}
                 {msg.role === "bot" && msg.docOptions && docActive && currentDocStep && msg.id === messages[messages.length - 1]?.id && (
-                  <div className="mt-2 pl-9 flex gap-2">
+                  <div className="mt-2 pl-11 flex gap-2">
                     <button
                       onClick={() => handleDocAnswer(true)}
                       className="flex-1 px-3 py-2 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-xs rounded-xl border border-green-200 dark:border-green-700 hover:bg-green-100 dark:hover:bg-green-900/50 transition font-medium"
@@ -1386,7 +1400,7 @@ export default function Chatbot() {
 
                 {/* Smart suggestions */}
                 {msg.role === "bot" && msg.suggests && msg.suggests.length > 0 && msg.id === messages[messages.length - 1]?.id && (
-                  <div className="mt-1.5 pl-9 flex flex-wrap gap-1.5">
+                  <div className="mt-1.5 pl-11 flex flex-wrap gap-1.5">
                     {msg.suggests.map((s, i) => {
                       const label = lang === "ar" ? (s.label_ar ?? s.label_en) : lang === "fr" ? s.label_fr : s.label_en;
                       return (
@@ -1407,8 +1421,8 @@ export default function Chatbot() {
             {/* Typing indicator */}
             {typing && (
               <div className="flex justify-start">
-                <div className="w-7 h-7 bg-[#2456a6] dark:bg-blue-700 rounded-full flex items-center justify-center shrink-0 mr-2 mt-1">
-                  <Bot className="w-3.5 h-3.5 text-white" />
+                <div className="mr-2 mt-1 h-9 w-9 shrink-0 rounded-full bg-[#fbf4df] ring-1 ring-[#163a6b]">
+                  <BillemaxAvatar />
                 </div>
                 <div className="px-3 py-2.5 bg-white dark:bg-slate-700 rounded-2xl rounded-bl-sm shadow-sm border border-slate-100 dark:border-slate-600 flex gap-1 items-center">
                   <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />

@@ -1,80 +1,95 @@
-import { useEffect, useState, type ComponentType } from "react";
-import { BookOpen, Calculator, FileText, GraduationCap } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  AlertTriangle, BookOpen, Calculator, FileText, Globe, GraduationCap, Leaf, Truck,
+} from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
 import LogisticsTools from "@/pages/LogisticsTools";
 import Documents from "@/pages/Documents";
-import AdrRef from "@/components/AdrRef";
 import Glossary from "@/components/Glossary";
 import BacProQuiz from "@/components/BacProQuiz";
+import { SectionBar, SectionHub, pickTri, triText, type HubSection } from "@/components/SectionHub";
+import { resolveLogistiqueSection, type LogistiqueSection } from "@/lib/sections";
 
 /*
- * Logistique groups the former /tools and /documents pages plus a
- * definitions section: the shared Glossary component (src/components/Glossary.tsx)
- * followed by the ADR reference.
+ * Logistique is a hub of clickable subsections. The landing view shows only
+ * the cards; choosing one opens only that subsection (?section=...).
  */
 
-type Tri = { en: string; fr: string; ar: string };
-const tri = (en: string, fr: string, ar: string): Tri => ({ en, fr, ar });
-const pick = (lang: Lang, t: Tri) => (lang === "ar" ? t.ar : lang === "en" ? t.en : t.fr);
-
-function DefinitionsSection() {
-  const { lang } = useApp();
-  const L = (en: string, fr: string, ar: string) => pick(lang, tri(en, fr, ar));
-  return (
-    <div>
-      <Glossary />
-      <div className="mx-auto max-w-6xl px-4 pb-10">
-        <div className="rounded-3xl bg-[#fffaf0] p-6 ring-1 ring-[#e3d2ae] dark:bg-[#2b2521] dark:ring-[#4a3f36]">
-          <h2 className="mb-4 text-xl font-bold">
-            {L("ADR — dangerous goods classes", "ADR — classes de marchandises dangereuses", "ADR — فئات البضائع الخطرة")}
-          </h2>
-          <AdrRef />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const SECTIONS: { id: string; label: Tri; icon: ComponentType<{ className?: string }>; component: ComponentType }[] = [
-  { id: "outils", label: tri("Logistics tools", "Outils logistiques", "أدوات اللوجستيك"), icon: Calculator, component: LogisticsTools },
-  { id: "documents", label: tri("Documents", "Documents", "الوثائق"), icon: FileText, component: Documents },
-  { id: "definitions", label: tri("Definitions & ADR", "Définitions et ADR", "التعريفات وADR"), icon: BookOpen, component: DefinitionsSection },
-  { id: "quiz", label: tri("Bac Pro quiz", "Quiz Bac Pro", "اختبار البكالوريا"), icon: GraduationCap, component: BacProQuiz },
+const SECTIONS: HubSection<LogistiqueSection>[] = [
+  {
+    id: "outils", icon: Calculator,
+    label: triText("Logistics tools", "Outils logistiques", "أدوات اللوجستيك"),
+    description: triText("Truck bed, pallets, volume, LDM and cost simulation.", "Plateau camion, palettes, volume, mètres linéaires et simulation de coût.", "صندوق الشاحنة والمنصات والحجم والمتر الطولي ومحاكاة الكلفة."),
+  },
+  {
+    id: "documents", icon: FileText,
+    label: triText("Documents & CMR", "Documents et CMR", "الوثائق وCMR"),
+    description: triText("Create CMR, quotations and delivery notes.", "Créer une CMR, un devis et un bon de livraison.", "إنشاء CMR وعرض سعر ووصل تسليم."),
+  },
+  {
+    id: "adr", icon: AlertTriangle,
+    label: triText("ADR", "ADR", "ADR"),
+    description: triText("Dangerous-goods classes, UN numbers and documents.", "Classes de marchandises dangereuses, numéros ONU et documents.", "فئات البضائع الخطرة وأرقام ONU والوثائق."),
+  },
+  {
+    id: "definitions", icon: BookOpen,
+    label: triText("Definitions", "Définitions", "التعريفات"),
+    description: triText("The transport and logistics glossary, in three languages.", "Le glossaire transport et logistique, en trois langues.", "معجم النقل واللوجستيك بثلاث لغات."),
+  },
+  {
+    id: "quiz", icon: GraduationCap,
+    label: triText("Bac Pro quiz", "Quiz Bac Pro", "اختبار البكالوريا"),
+    description: triText("Train on Incoterms, CMR, ADR, driving time and calculations.", "S'entraîner aux Incoterms, à la CMR, à l'ADR, aux temps de conduite et aux calculs.", "تدرّب على الإنكوترمز وCMR وADR وأوقات القيادة والحسابات."),
+  },
+  {
+    id: "co2", icon: Leaf,
+    label: triText("CO₂", "CO₂", "CO₂"),
+    description: triText("Compare emissions by transport mode.", "Comparer les émissions selon le mode de transport.", "مقارنة الانبعاثات حسب وسيلة النقل."),
+  },
+  {
+    id: "dispatch", icon: Truck,
+    label: triText("Dispatch simulation", "Simulation dispatch", "محاكاة التنظيم"),
+    description: triText("Organise drivers, vehicles and deliveries.", "Organiser chauffeurs, véhicules et livraisons.", "تنظيم السائقين والمركبات والتسليمات."),
+  },
+  {
+    id: "geography", icon: Globe,
+    label: triText("Geo challenge", "Géo Challenge", "تحدي الجغرافيا"),
+    description: triText("Test your knowledge of places and routes.", "Tester vos connaissances des lieux et des routes.", "اختبر معرفتك بالأماكن والطرق."),
+  },
 ];
 
-function initialSection(): string {
-  const wanted = new URLSearchParams(window.location.search).get("section");
-  // Accept the old ?tab= spelling too.
-  const tab = new URLSearchParams(window.location.search).get("tab");
-  const alias: Record<string, string> = { outils: "outils", tools: "outils", documents: "documents", definitions: "definitions", adr: "definitions", apprendre: "definitions", quiz: "quiz" };
-  const found = alias[wanted ?? ""] ?? alias[tab ?? ""];
-  return SECTIONS.some(s => s.id === found) ? found : SECTIONS[0].id;
+function sectionFromUrl(): LogistiqueSection | null {
+  const params = new URLSearchParams(window.location.search);
+  return resolveLogistiqueSection(params.get("section") ?? params.get("tab"));
 }
 
 export default function Logistique() {
   const { lang } = useApp();
-  const L = (en: string, fr: string, ar: string) => pick(lang, tri(en, fr, ar));
-  const [active, setActive] = useState<string>(initialSection);
+  const L = (en: string, fr: string, ar: string) => pickTri(lang, triText(en, fr, ar));
+  const [active, setActive] = useState<LogistiqueSection | null>(sectionFromUrl);
 
   useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get("section") ?? new URLSearchParams(window.location.search).get("tab");
-    if (wanted === "incoterms") {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("section") === "incoterms" || params.get("tab") === "incoterms") {
       window.location.replace("/transport?section=incoterms#transport-incoterms");
       return;
     }
-    setActive(initialSection());
+    setActive(sectionFromUrl());
+    const onPop = () => setActive(sectionFromUrl());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const choose = (id: string) => {
+  const choose = (id: LogistiqueSection | null) => {
     setActive(id);
     const url = new URL(window.location.href);
-    url.searchParams.set("section", id);
+    if (id) url.searchParams.set("section", id);
+    else url.searchParams.delete("section");
     url.searchParams.delete("tab");
-    window.history.replaceState(null, "", url);
+    url.hash = "";
+    window.history.pushState(null, "", url);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  const Active = SECTIONS.find(s => s.id === active)?.component ?? SECTIONS[0].component;
 
   return (
     <div>
@@ -85,26 +100,42 @@ export default function Logistique() {
             {L("Logistics", "Logistique", "اللوجستيك")}
           </h1>
           <p className="mt-3 max-w-3xl text-lg text-[#5f5348] dark:text-[#d8c9ae]">
-            {L("Pallet, volume, LDM and CO₂ tools, transport documents, definitions, ADR and a Bac Pro quiz — everything around the trip itself. The Incoterms table now lives in Transport.",
-               "Outils palettes, volume, ML et CO₂, les documents de transport, les définitions, l'ADR et un quiz Bac Pro — tout ce qui entoure le trajet lui-même. La table des Incoterms est maintenant dans Transport.",
-               "أدوات المنصات والحجم والمتر الطولي وCO₂، ووثائق النقل، والتعريفات وADR واختبار البكالوريا — كل ما يحيط بالرحلة نفسها. جدول الإنكوترمز الآن في قسم النقل.")}
+            {L("Choose a subsection below. Only the part you open is displayed — no giant page to scroll through. The Incoterms table lives in Transport.",
+               "Choisissez une sous-section ci-dessous. Seule la partie ouverte s'affiche — pas de page géante à faire défiler. La table des Incoterms est dans Transport.",
+               "اختر قسمًا فرعيًا أدناه. يظهر فقط الجزء الذي تفتحه — دون صفحة ضخمة للتمرير. جدول الإنكوترمز موجود في النقل.")}
           </p>
-          <div className="mt-7 flex flex-wrap gap-2" role="tablist" aria-label={L("Logistics sections", "Sections Logistique", "أقسام اللوجستيك")}>
-            {SECTIONS.map(s => {
-              const Icon = s.icon;
-              return (
-                <button key={s.id} role="tab" aria-selected={active === s.id} onClick={() => choose(s.id)}
-                  className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition ${active === s.id
-                    ? "bg-[#2456a6] text-white dark:bg-[#2f6fb4]"
-                    : "bg-[#fffaf0] text-[#201a17] ring-1 ring-[#e3d2ae] hover:ring-[#2456a6] dark:bg-[#211d1a] dark:text-[#f7ecd2] dark:ring-[#4a3f36]"}`}>
-                  <Icon className="h-4 w-4" />{pick(lang, s.label)}
-                </button>
-              );
-            })}
-          </div>
         </div>
       </div>
-      <Active />
+
+      <div className="mx-auto max-w-6xl px-4 py-10">
+        {active === null ? (
+          <SectionHub<LogistiqueSection>
+            sections={SECTIONS}
+            onChoose={choose}
+            heading={triText("Logistics subsections", "Sous-sections Logistique", "أقسام اللوجستيك الفرعية")}
+            intro={triText("Tap a card to open only that tool or lesson.", "Touchez une carte pour ouvrir uniquement cet outil ou ce cours.", "اضغط بطاقة لفتح تلك الأداة أو الدرس فقط.")}
+          />
+        ) : (
+          <>
+            <SectionBar<LogistiqueSection>
+              sections={SECTIONS}
+              active={active}
+              onChoose={choose}
+              onBack={() => choose(null)}
+              backLabel={triText("All Logistics subsections", "Toutes les sous-sections Logistique", "كل أقسام اللوجستيك الفرعية")}
+              ariaLabel={triText("Logistics subsections", "Sous-sections Logistique", "أقسام اللوجستيك الفرعية")}
+            />
+            {active === "outils" && <LogisticsTools />}
+            {active === "documents" && <Documents />}
+            {active === "adr" && <LogisticsTools tool="adr" />}
+            {active === "definitions" && <Glossary />}
+            {active === "quiz" && <BacProQuiz />}
+            {active === "co2" && <LogisticsTools tool="co2" />}
+            {active === "dispatch" && <LogisticsTools tool="dispatch" />}
+            {active === "geography" && <LogisticsTools tool="geography" />}
+          </>
+        )}
+      </div>
     </div>
   );
 }

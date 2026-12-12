@@ -4,10 +4,12 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
   AlertCircle, ArrowRight, BedDouble, Calculator, CheckCircle2, Clock3,
-  Coffee, Copy, FolderOpen, Forklift, Loader2, MapPin, Package, Printer, Route, Save, Scale, Trash2, Truck,
+  Coffee, Copy, FileText, FolderOpen, Forklift, Loader2, MapPin, Package, Printer, Route, Save, Scale, Trash2, Truck,
 } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
 import Incoterms from "@/pages/Incoterms";
+import { SectionBar, SectionHub, triText, type HubSection } from "@/components/SectionHub";
+import { resolveTransportSection, type TransportSection } from "@/lib/sections";
 import { compareTrips, downsamplePolyline, estimateCo2Kg, loadSavedTrips, persistSavedTrips, type SavedTrip } from "@/lib/trips";
 
 /*
@@ -240,14 +242,43 @@ export function buildSchedule(o: ScheduleOptions): Schedule {
   };
 }
 
-const SECTIONS = [
-  { id: "incoterms", label: tri("Incoterms table", "Table des Incoterms", "جدول الإنكوترمز") },
-  { id: "trajet", label: tri("Trip", "Trajet", "الرحلة") },
-  { id: "prix", label: tri("Distance & cost", "Distance et prix", "المسافة والسعر") },
-  { id: "suivi", label: tri("Map & tracking", "Carte et suivi", "الخريطة والتتبع") },
-  { id: "chauffeur", label: tri("Driver schedule", "Planning chauffeur", "جدول السائق") },
-  { id: "sauvegardes", label: tri("Saved & compare", "Sauvegardés et comparer", "المحفوظة والمقارنة") },
-] as const;
+const SECTIONS: HubSection<TransportSection>[] = [
+  {
+    id: "incoterms", icon: FileText, featured: true,
+    label: tri("Incoterms table", "Table des Incoterms", "جدول الإنكوترمز"),
+    description: tri("The 11 rules, who pays what, risk transfer and the simulator.", "Les 11 règles, qui paie quoi, le transfert de risque et le simulateur.", "القواعد الـ11، من يدفع ماذا، انتقال المخاطر والمحاكاة."),
+  },
+  {
+    id: "trajet", icon: Route,
+    label: tri("Calculate a trip", "Calculer un trajet", "حساب رحلة"),
+    description: tri("Origin, destination, pallets, departure, speed and loading times.", "Départ, destination, palettes, heure de départ, vitesse et temps de chargement.", "الانطلاق والوجهة والمنصات ووقت الانطلاق والسرعة وأوقات التحميل."),
+  },
+  {
+    id: "prix", icon: Calculator,
+    label: tri("Distance & cost", "Distance et prix", "المسافة والسعر"),
+    description: tri("Road distance, estimated price and PDF export.", "Distance routière, prix estimé et export PDF.", "المسافة البرية والسعر التقديري وتصدير PDF."),
+  },
+  {
+    id: "chauffeur", icon: Truck,
+    label: tri("Driver schedule", "Planning chauffeur", "جدول السائق"),
+    description: tri("Driving, breaks and daily rest, day by day.", "Conduite, pauses et repos journalier, jour par jour.", "القيادة والاستراحات والراحة اليومية، يومًا بيوم."),
+  },
+  {
+    id: "suivi", icon: MapPin,
+    label: tri("Map & tracking", "Carte et suivi", "الخريطة والتتبع"),
+    description: tri("Route map and planned tracking milestones.", "Carte de l'itinéraire et étapes de suivi prévisionnelles.", "خريطة المسار ومراحل التتبع المخططة."),
+  },
+  {
+    id: "sauvegardes", icon: FolderOpen,
+    label: tri("Saved & compare", "Sauvegardés et comparer", "المحفوظة والمقارنة"),
+    description: tri("Save trips in this browser and compare two of them.", "Sauvegarder des trajets dans ce navigateur et en comparer deux.", "حفظ الرحلات في هذا المتصفح ومقارنة رحلتين."),
+  },
+];
+
+function sectionFromUrl(): TransportSection | null {
+  const params = new URLSearchParams(window.location.search);
+  return resolveTransportSection(params.get("section") ?? params.get("tab"));
+}
 
 function defaultDeparture(): string {
   const d = new Date();
@@ -279,30 +310,31 @@ export default function Transport() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [route, setRoute] = useState<RouteResult | null>(null);
-  const [activeSection, setActiveSection] = useState<string>("trajet");
+  const [activeSection, setActiveSection] = useState<TransportSection | null>(sectionFromUrl);
   const [savedTrips, setSavedTrips] = useState<SavedTrip[]>(() => loadSavedTrips());
   const [tripName, setTripName] = useState("");
   const [compareA, setCompareA] = useState("");
   const [compareB, setCompareB] = useState("");
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
-  // Legacy redirects land here with ?section=prix|distance|chauffeur|suivi
+  // Direct links (?section=...) open that subsection; no section = the hub.
   useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get("section");
-    const map: Record<string, string> = { incoterms: "incoterms", prix: "prix", distance: "prix", chauffeur: "chauffeur", suivi: "suivi", trajet: "trajet" };
-    const target = wanted ? map[wanted] : undefined;
-    if (target) {
-      setActiveSection(target);
-      requestAnimationFrame(() => document.getElementById(`transport-${target}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    }
+    setActiveSection(sectionFromUrl());
+    const onPop = () => setActiveSection(sectionFromUrl());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const goToSection = (id: string) => {
+  // Trip state lives in this component, so switching subsections never loses it.
+  const goToSection = (id: TransportSection | null) => {
     setActiveSection(id);
     const url = new URL(window.location.href);
-    url.searchParams.set("section", id);
-    window.history.replaceState(null, "", url);
-    document.getElementById(`transport-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (id) url.searchParams.set("section", id);
+    else url.searchParams.delete("section");
+    url.searchParams.delete("tab");
+    url.hash = id === "incoterms" ? "transport-incoterms" : "";
+    window.history.pushState(null, "", url);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const num = (v: string) => Number(v.replace(",", "."));
@@ -472,30 +504,40 @@ export default function Transport() {
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#163a6b]">Lazard Transport</p>
           <h1 className="text-4xl font-bold text-[#201a17] dark:text-[#f7ecd2] md:text-5xl">{L("Transport", "Transport", "النقل")}</h1>
           <p className="mt-3 max-w-3xl text-lg text-[#5f5348] dark:text-[#d8c9ae]">
-            {L("Enter the trip once: distance, estimated cost, map, tracking milestones and the driver's legal schedule are all calculated from the same information.",
-               "Saisissez le trajet une seule fois : la distance, le prix estimé, la carte, les étapes de suivi et le planning légal du chauffeur sont calculés à partir des mêmes informations.",
-               "أدخل الرحلة مرة واحدة: تُحسب المسافة والسعر التقديري والخريطة ومراحل التتبع والجدول القانوني للسائق من المعلومات نفسها.")}
+            {L("Choose a subsection below. Only the part you open is displayed, and your trip information is kept when you switch between subsections.",
+               "Choisissez une sous-section ci-dessous. Seule la partie ouverte s'affiche, et les informations de votre trajet sont conservées quand vous changez de sous-section.",
+               "اختر قسمًا فرعيًا أدناه. يظهر فقط الجزء الذي تفتحه، وتُحفظ معلومات رحلتك عند التنقل بين الأقسام الفرعية.")}
           </p>
-          <div className="mt-7 flex flex-wrap gap-2" role="tablist" aria-label={L("Transport sections", "Sections Transport", "أقسام النقل")}>
-            {SECTIONS.map(s => (
-              <button key={s.id} role="tab" aria-selected={activeSection === s.id} onClick={() => goToSection(s.id)}
-                className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${activeSection === s.id
-                  ? "bg-[#2456a6] text-white dark:bg-[#2f6fb4]"
-                  : "bg-[#fffaf0] text-[#201a17] ring-1 ring-[#e3d2ae] hover:ring-[#2456a6] dark:bg-[#211d1a] dark:text-[#f7ecd2] dark:ring-[#4a3f36]"}`}>
-                {pick(lang, s.label)}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-10">
+      <div className="mx-auto max-w-6xl px-4 py-10">
+        {activeSection === null ? (
+          <SectionHub<TransportSection>
+            sections={SECTIONS}
+            onChoose={goToSection}
+            heading={triText("Transport subsections", "Sous-sections Transport", "أقسام النقل الفرعية")}
+            intro={triText("Tap a card to open only that part. Start with the Incoterms table or calculate a trip.", "Touchez une carte pour ouvrir uniquement cette partie. Commencez par la table des Incoterms ou calculez un trajet.", "اضغط بطاقة لفتح ذلك الجزء فقط. ابدأ بجدول الإنكوترمز أو احسب رحلة.")}
+          />
+        ) : (
+          <SectionBar<TransportSection>
+            sections={SECTIONS}
+            active={activeSection}
+            onChoose={goToSection}
+            onBack={() => goToSection(null)}
+            backLabel={triText("All Transport subsections", "Toutes les sous-sections Transport", "كل أقسام النقل الفرعية")}
+            ariaLabel={triText("Transport subsections", "Sous-sections Transport", "أقسام النقل الفرعية")}
+          />
+        )}
         {/* ── Incoterms (table first, then simulator & details) ───── */}
+        {activeSection === "incoterms" && (
         <section id="transport-incoterms" className="scroll-mt-28">
           <Incoterms />
         </section>
+        )}
 
         {/* ── Trip form (shared state) ─────────────────────────────── */}
+        {activeSection === "trajet" && (
         <section id="transport-trajet" className="scroll-mt-28">
           <div className={cardCls}>
             <h2 className="flex items-center gap-2 text-2xl font-bold"><Route className="h-6 w-6 text-[#163a6b]" />{L("Your trip", "Votre trajet", "رحلتك")}</h2>
@@ -622,15 +664,20 @@ export default function Transport() {
             </p>
           </div>
         </section>
+        )}
 
         {/* ── Distance & cost ──────────────────────────────────────── */}
+        {activeSection === "prix" && (
         <section id="transport-prix" className="scroll-mt-28">
           <h2 className="flex items-center gap-2 text-2xl font-bold"><Calculator className="h-6 w-6 text-[#163a6b]" />{L("Distance & estimated cost", "Distance et prix estimé", "المسافة والسعر التقديري")}</h2>
           {!route ? (
             <p className={`${cardCls} mt-4 text-[#5f5348] dark:text-[#d8c9ae]`}>
-              {L("Fill in the trip above and calculate: the road distance and the price estimate will appear here.",
-                 "Remplissez le trajet ci-dessus et lancez le calcul : la distance routière et l'estimation de prix apparaîtront ici.",
-                 "املأ الرحلة أعلاه واحسب: ستظهر هنا المسافة البرية وتقدير السعر.")}
+              {L("Fill in the trip and calculate: the road distance and the price estimate will appear here.",
+                 "Remplissez le trajet et lancez le calcul : la distance routière et l'estimation de prix apparaîtront ici.",
+                 "املأ الرحلة واحسب: ستظهر هنا المسافة البرية وتقدير السعر.")}
+              <button type="button" onClick={() => goToSection("trajet")} className="mt-4 flex items-center gap-2 rounded-full bg-[#163a6b] px-5 py-3 font-bold text-white">
+                <Route className="h-4 w-4" />{L("Calculate a trip", "Calculer un trajet", "حساب رحلة")}
+              </button>
             </p>
           ) : (
             <div className={`${cardCls} mt-4`}>
@@ -677,8 +724,10 @@ export default function Transport() {
             </div>
           )}
         </section>
+        )}
 
         {/* ── Map & tracking ───────────────────────────────────────── */}
+        {activeSection === "suivi" && (
         <section id="transport-suivi" className="scroll-mt-28">
           <h2 className="flex items-center gap-2 text-2xl font-bold"><MapPin className="h-6 w-6 text-[#163a6b]" />{L("Map & tracking milestones", "Carte et étapes de suivi", "الخريطة ومراحل التتبع")}</h2>
           <div className="mt-4 grid gap-6 lg:grid-cols-5">
@@ -721,14 +770,19 @@ export default function Transport() {
                   {L("Calculate a trip to see its milestones: loading, departure, breaks/rests, arrival, delivery.",
                      "Calculez un trajet pour voir ses étapes : chargement, départ, pauses/repos, arrivée, livraison.",
                      "احسب رحلة لرؤية مراحلها: التحميل، الانطلاق، الاستراحات، الوصول، التسليم.")}
+                  <button type="button" onClick={() => goToSection("trajet")} className="mt-4 flex items-center gap-2 rounded-full bg-[#163a6b] px-5 py-3 font-bold text-white">
+                    <Route className="h-4 w-4" />{L("Calculate a trip", "Calculer un trajet", "حساب رحلة")}
+                  </button>
                 </p>
               )}
             </div>
           </div>
         </section>
+        )}
 
 
         {/* ── Saved trips & comparison ─────────────────────────────── */}
+        {activeSection === "sauvegardes" && (
         <section id="transport-sauvegardes" className="scroll-mt-28">
           <h2 className="flex items-center gap-2 text-2xl font-bold"><FolderOpen className="h-6 w-6 text-[#163a6b]" />{L("Saved trips & comparison", "Trajets sauvegardés et comparaison", "الرحلات المحفوظة والمقارنة")}</h2>
           <div className={`${cardCls} mt-4`}>
@@ -803,8 +857,10 @@ export default function Transport() {
             </div>
           </div>
         </section>
+        )}
 
         {/* ── Driver schedule ──────────────────────────────────────── */}
+        {activeSection === "chauffeur" && (
         <section id="transport-chauffeur" className="scroll-mt-28">
           <h2 className="flex items-center gap-2 text-2xl font-bold"><Truck className="h-6 w-6 text-[#163a6b]" />{L("Driver schedule (EU rules)", "Planning du chauffeur (règles UE)", "جدول السائق (قواعد الاتحاد الأوروبي)")}</h2>
 
@@ -826,6 +882,9 @@ export default function Transport() {
               {L("Calculate a trip: the day-by-day timeline (driving blocks, breaks, daily rests, arrival) will be built from your departure time and average speed.",
                  "Calculez un trajet : le planning jour par jour (blocs de conduite, pauses, repos journaliers, arrivée) sera construit à partir de votre heure de départ et de votre vitesse moyenne.",
                  "احسب رحلة: سيُبنى الجدول يومًا بيوم (القيادة والاستراحات والراحة اليومية والوصول) من وقت الانطلاق والسرعة المتوسطة.")}
+              <button type="button" onClick={() => goToSection("trajet")} className="mt-4 flex items-center gap-2 rounded-full bg-[#163a6b] px-5 py-3 font-bold text-white">
+                <Route className="h-4 w-4" />{L("Calculate a trip", "Calculer un trajet", "حساب رحلة")}
+              </button>
             </p>
           ) : (
             <>
@@ -928,6 +987,7 @@ export default function Transport() {
             </article>
           </div>
         </section>
+        )}
 
       {route && schedule && (
         <article className="trip-print" aria-hidden="true">

@@ -7,7 +7,7 @@ import LdmCalc from "@/components/LdmCalc";
 import Co2Calc from "@/components/Co2Calc";
 import AdrRef from "@/components/AdrRef";
 
-type ToolTab = "pallet" | "volume" | "costsim" | "geography" | "dispatch" | "ldm" | "co2" | "adr";
+export type ToolTab = "pallet" | "volume" | "costsim" | "geography" | "dispatch" | "ldm" | "co2" | "adr";
 
 // ─── Pallet Loading Calculator ────────────────────────────────────────────
 const TRUCK_TYPES = [
@@ -371,26 +371,24 @@ function CostSimTool({ L }: { L: (en: string, fr: string, ar?: string) => string
 }
 
 // ─── Main page ────────────────────────────────────────────────────────────
-export default function LogisticsTools() {
+export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
   const { lang } = useApp();
   const L = (en: string, fr: string, ar = en) => lang === "ar" ? ar : lang === "en" ? en : fr;
-  const [activeTab, setActiveTab] = useState<ToolTab>("pallet");
+  const [internalTab, setActiveTab] = useState<ToolTab>("pallet");
+  // When embedded from the Logistique hub, the hub chooses the single tool shown.
+  const activeTab = tool ?? internalTab;
 
   const tabs = [
     { id: "pallet" as ToolTab, label_en: "Pallet Calculator", label_fr: "Calcul palettes", icon: <Package className="w-4 h-4" /> },
     { id: "volume" as ToolTab, label_en: "Volume Calculator", label_fr: "Calcul de volume", icon: <Box className="w-4 h-4" /> },
     { id: "costsim" as ToolTab, label_en: "Cost Simulator", label_fr: "Simulateur de coût", icon: <Calculator className="w-4 h-4" /> },
     { id: "ldm" as ToolTab, label_en: "LDM Calculator", label_fr: "Calcul ML", icon: <Ruler className="w-4 h-4" /> },
-    { id: "co2" as ToolTab, label_en: "CO₂ Emissions", label_fr: "Émissions CO₂", icon: <Leaf className="w-4 h-4" /> },
-    { id: "adr" as ToolTab, label_en: "ADR Reference", label_fr: "Référence ADR", icon: <AlertTriangle className="w-4 h-4" /> },
-    { id: "geography" as ToolTab, label_en: "Geo Challenge", label_fr: "Géo Challenge", icon: <Globe className="w-4 h-4" /> },
-    { id: "dispatch" as ToolTab, label_en: "Dispatch Sim", label_fr: "Simulateur Dispatch", icon: <Truck className="w-4 h-4" /> },
   ];
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-10">
       {/* Header */}
-      <div className="mb-8 flex items-start gap-4">
+      {!tool && <div className="mb-8 flex items-start gap-4">
         <div className="w-12 h-12 bg-[#2456a6] dark:bg-blue-700 rounded-xl flex items-center justify-center flex-shrink-0">
           <Calculator className="w-6 h-6 text-white" />
         </div>
@@ -402,10 +400,10 @@ export default function LogisticsTools() {
             {L("Professional logistics calculators: pallet loading, volume, and transport cost simulation.", "Calculateurs logistiques professionnels : chargement palette, volume et simulation de coût de transport.")}
           </p>
         </div>
-      </div>
+      </div>}
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 mb-6">
+      {!tool && <div className="flex flex-wrap gap-2 mb-6">
         {tabs.map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
@@ -417,7 +415,7 @@ export default function LogisticsTools() {
             {L(tab.label_en, tab.label_fr)}
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* Content card */}
       <div className={`bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 transition-colors${activeTab === "geography" || activeTab === "dispatch" ? " hidden" : ""}`}>
@@ -516,7 +514,7 @@ export default function LogisticsTools() {
       )}
 
       {/* Standards reference */}
-      <div className="mt-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 transition-colors">
+      {(!tool || tool === "pallet" || tool === "volume") && <div className="mt-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 transition-colors">
         <h3 className="font-bold text-slate-700 dark:text-slate-300 mb-4">
           <span className="inline-flex items-center gap-2"><Package className="w-5 h-5 text-[#D9B75F]" />{L("European Pallet Standards Reference", "Référence standards palettes européennes")}</span>
         </h3>
@@ -545,7 +543,7 @@ export default function LogisticsTools() {
             </tbody>
           </table>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
