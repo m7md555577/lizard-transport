@@ -434,7 +434,7 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
       ? selected && props?.nom === (selected as RegionInfo).name
       : selected && props?.code === (selected as DeptInfo).code;
     if (isSelected) return { fillColor: "#3b82f6", fillOpacity: 0.5, color: "#1d4ed8", weight: 2 };
-    return { fillColor: "#1a2e4a", fillOpacity: 0.15, color: "#3b82f6", weight: 1 };
+    return { fillColor: "#2456a6", fillOpacity: 0.15, color: "#3b82f6", weight: 1 };
   }, [quizMode, quizTarget, feedback, selected, layer]);
 
   const onEachFeature = useCallback((feature: any, leafletLayer: Layer) => {
@@ -457,11 +457,11 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           <button onClick={() => { setLayer("regions"); setSelected(null); setQuizMode(false); }}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${layer === "regions" ? "bg-[#1a2e4a] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"}`}>
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${layer === "regions" ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"}`}>
             {L("13 Regions", "13 Régions")}
           </button>
           <button onClick={() => { setLayer("departments"); setSelected(null); setQuizMode(false); }}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${layer === "departments" ? "bg-[#1a2e4a] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"}`}>
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${layer === "departments" ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"}`}>
             {L("101 Departments", "101 Départements")}
           </button>
         </div>
@@ -515,14 +515,14 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
           )}
           {!selected && quizMode && quizTarget && (
             <div className="space-y-2">
-              <h4 className="font-bold text-[#1a2e4a] dark:text-blue-300">{L("Quiz Active", "Quiz en cours")}</h4>
+              <h4 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Quiz Active", "Quiz en cours")}</h4>
               <p className="text-sm text-slate-500 dark:text-slate-400">{L("Click on the map to identify the highlighted location.", "Cliquez sur la carte pour identifier la zone demandée.")}</p>
             </div>
           )}
           {regionInfo && (
             <div className="space-y-3">
               <div>
-                <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 text-lg">{regionInfo.name}</h3>
+                <h3 className="font-bold text-[#2456a6] dark:text-blue-300 text-lg">{regionInfo.name}</h3>
                 <p className="text-slate-500 dark:text-slate-400 text-xs">{L("INSEE code:", "Code INSEE :")} {regionInfo.code}</p>
               </div>
               {[
@@ -546,7 +546,7 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
           {deptInfo && (
             <div className="space-y-3">
               <div>
-                <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 text-lg">{deptInfo.code} — {deptInfo.name}</h3>
+                <h3 className="font-bold text-[#2456a6] dark:text-blue-300 text-lg">{deptInfo.code} — {deptInfo.name}</h3>
                 <p className="text-slate-500 dark:text-slate-400 text-xs">{deptInfo.region}</p>
               </div>
               {[
@@ -637,7 +637,7 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
             const labels = { ports: [L("Ports", "Ports"), "28"], straits: [L("Straits", "Détroits"), "9"], canals: [L("Canals", "Canaux"), "7"] };
             return (
               <button key={w} onClick={() => { setWorldLayer(w); setSelected(null); setQuizMode(false); setFeedback(null); }}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${worldLayer === w ? "bg-[#1a2e4a] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"}`}>
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${worldLayer === w ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"}`}>
                 {labels[w][0]} <span className="text-[10px] opacity-70">({labels[w][1]})</span>
               </button>
             );
@@ -709,7 +709,7 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
           {selected && (
             <div className="space-y-3">
               <div>
-                <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 text-base">{selected.name}</h3>
+                <h3 className="font-bold text-[#2456a6] dark:text-blue-300 text-base">{selected.name}</h3>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="text-xs text-slate-500 dark:text-slate-400">{selected.country}</span>
                   <span className="text-slate-300">·</span>
@@ -860,11 +860,11 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
     return (
       <div className="space-y-5">
         <div>
-          <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-1">{L("Choose a topic", "Choisissez un sujet")}</h3>
+          <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-1">{L("Choose a topic", "Choisissez un sujet")}</h3>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(catLabels) as (QuizCategory | "all")[]).map(c => (
               <button key={c} onClick={() => setCategory(c)}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${category === c ? "bg-[#1a2e4a] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300"}`}>
+                className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${category === c ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300"}`}>
                 {L(catLabels[c][0], catLabels[c][1])}
               </button>
             ))}
@@ -975,7 +975,7 @@ function ScorePanel({ s, level, reset, L }: { s: ScoreState; level: number; rese
   const xpInLevel = s.xp % 100;
   const total = s.correct + s.wrong;
   return (
-    <div className="bg-gradient-to-r from-[#1a2e4a] to-blue-700 rounded-2xl p-4 mb-6 flex flex-wrap items-center gap-4 text-white">
+    <div className="bg-gradient-to-r from-[#2456a6] to-blue-700 rounded-2xl p-4 mb-6 flex flex-wrap items-center gap-4 text-white">
       <div className="flex items-center gap-3">
         <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
           <Trophy size={24} className="text-yellow-300" />

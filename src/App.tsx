@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Redirect, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppProvider } from "@/context/AppContext";
 import Navbar from "@/components/Navbar";
@@ -6,13 +6,8 @@ import Footer from "@/components/Footer";
 import Chatbot from "@/components/Chatbot";
 import SchoolNotice from "@/components/SchoolNotice";
 import Home from "@/pages/Home";
-import Calculator from "@/pages/Calculator";
-import Distance from "@/pages/Distance";
-import Driver from "@/pages/Driver";
-import Tracking from "@/pages/Tracking";
-import Incoterms from "@/pages/Incoterms";
-import Documents from "@/pages/Documents";
-import LogisticsTools from "@/pages/LogisticsTools";
+import Transport from "@/pages/Transport";
+import Logistique from "@/pages/Logistique";
 import Contact from "@/pages/Contact";
 import NotFound from "@/pages/not-found";
 
@@ -21,15 +16,24 @@ const queryClient = new QueryClient();
 function Router() {
   return (
     <Switch>
+      {/* The four entries of the site: Accueil | Transport | Logistique | Contact */}
       <Route path="/" component={Home} />
-      <Route path="/calculator" component={Calculator} />
-      <Route path="/distance" component={Distance} />
-      <Route path="/driver" component={Driver} />
-      <Route path="/tracking" component={Tracking} />
-      <Route path="/incoterms" component={Incoterms} />
-      <Route path="/documents" component={Documents} />
-      <Route path="/tools" component={LogisticsTools} />
+      <Route path="/transport" component={Transport} />
+      <Route path="/logistique" component={Logistique} />
       <Route path="/contact" component={Contact} />
+
+      {/* Old addresses keep working and land on the right section. */}
+      <Route path="/calculator"><Redirect to="/transport?section=prix" /></Route>
+      <Route path="/distance"><Redirect to="/transport?section=distance" /></Route>
+      <Route path="/driver"><Redirect to="/transport?section=chauffeur" /></Route>
+      <Route path="/tracking"><Redirect to="/transport?section=suivi" /></Route>
+      <Route path="/calculer"><Redirect to="/transport?section=prix" /></Route>
+      <Route path="/tools"><Redirect to="/logistique?section=outils" /></Route>
+      <Route path="/incoterms"><Redirect to="/logistique?section=incoterms" /></Route>
+      <Route path="/documents"><Redirect to="/logistique?section=documents" /></Route>
+      <Route path="/apprendre"><Redirect to="/logistique?section=definitions" /></Route>
+      <Route path="/logistics"><Redirect to="/logistique" /></Route>
+
       <Route component={NotFound} />
     </Switch>
   );
@@ -40,7 +44,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AppProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <div className="min-h-screen flex flex-col bg-[#f8f9fb] dark:bg-slate-900 transition-colors duration-200">
+          <div className="flex min-h-screen flex-col bg-[#fbf4df] text-[#201a17] transition-colors duration-200 dark:bg-[#211d1a] dark:text-[#f7ecd2]">
             <Navbar />
             <SchoolNotice />
             <main className="flex-1">

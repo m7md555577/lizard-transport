@@ -30,7 +30,7 @@ async function getRouteDistance(from: { lat: number; lon: number }, to: { lat: n
   return Math.round(data.routes[0].distance / 1000);
 }
 
-const input = "w-full px-4 py-3 border border-slate-200 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-700 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40 dark:focus:ring-blue-500/40 transition";
+const input = "w-full px-4 py-3 border border-slate-200 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-700 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 dark:focus:ring-blue-500/40 transition";
 
 export default function Calculator() {
   const { lang } = useApp();
@@ -70,7 +70,7 @@ export default function Calculator() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-[#1a2e4a] dark:text-blue-300">{tx.title}</h1>
+        <h1 className="text-2xl font-bold text-[#2456a6] dark:text-blue-300">{tx.title}</h1>
         <p className="text-slate-500 dark:text-slate-400 mt-1">{tx.subtitle}</p>
       </div>
 
@@ -128,7 +128,7 @@ export default function Calculator() {
           </div>
 
           <button onClick={handleCalculate} disabled={!canCalculate || loading}
-            className="mt-5 w-full bg-[#1a2e4a] hover:bg-[#243d62] dark:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-400 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer disabled:cursor-not-allowed">
+            className="mt-5 w-full bg-[#2456a6] hover:bg-[#1d478c] dark:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-400 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer disabled:cursor-not-allowed">
             {loading ? <><Loader2 className="w-4 h-4 animate-spin" />{tx.btnLoading}</> : <>{tx.btn} <ArrowRight className="w-4 h-4" /></>}
           </button>
         </div>
@@ -194,7 +194,7 @@ export default function Calculator() {
                 </div>
               )}
               <div className="flex justify-between text-sm font-bold pt-2 border-t border-slate-100 dark:border-slate-700">
-                <span className="text-[#1a2e4a] dark:text-blue-300">{tx.totalEstimate}</span>
+                <span className="text-[#2456a6] dark:text-blue-300">{tx.totalEstimate}</span>
                 <span className="text-green-700 dark:text-green-400 text-base">{result.totalCost.toFixed(2)} €</span>
               </div>
             </div>

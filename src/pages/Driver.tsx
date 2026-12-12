@@ -110,7 +110,7 @@ function FitBounds({ points }: { points: [number, number][] }) {
 const blockColor: Record<string, string> = {
   blue: "bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300",
   amber: "bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300",
-  purple: "bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300",
+  purple: "bg-rose-50 dark:bg-rose-900/30 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300",
 };
 
 export default function Driver() {
@@ -149,17 +149,17 @@ export default function Driver() {
   const mapCenter: [number, number] = [46.5, 2.5];
   const allPolylinePoints = route?.polyline ?? [];
 
-  const inp = "flex-1 px-3 py-2.5 border border-slate-200 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-700 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/30 dark:focus:ring-blue-500/40 transition";
+  const inp = "flex-1 px-3 py-2.5 border border-slate-200 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-700 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/30 dark:focus:ring-blue-500/40 transition";
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
       {/* Header */}
       <div className="mb-8 flex items-center gap-4">
-        <div className="w-12 h-12 bg-[#1a2e4a] dark:bg-blue-700 rounded-xl flex items-center justify-center flex-shrink-0">
+        <div className="w-12 h-12 bg-[#2456a6] dark:bg-blue-700 rounded-xl flex items-center justify-center flex-shrink-0">
           <span className="text-2xl">🚛</span>
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-[#1a2e4a] dark:text-blue-300">{tx.title}</h1>
+          <h1 className="text-2xl font-bold text-[#2456a6] dark:text-blue-300">{tx.title}</h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">{tx.subtitle}</p>
         </div>
       </div>
@@ -167,7 +167,7 @@ export default function Driver() {
       {/* EU badges */}
       <div className="flex flex-wrap gap-2 mb-6">
         {tx.badges.map(r => (
-          <span key={r} className="text-xs bg-[#1a2e4a]/10 dark:bg-blue-900/40 text-[#1a2e4a] dark:text-blue-300 font-medium px-3 py-1 rounded-full border border-[#1a2e4a]/20 dark:border-blue-700">
+          <span key={r} className="text-xs bg-[#2456a6]/10 dark:bg-blue-900/40 text-[#2456a6] dark:text-blue-300 font-medium px-3 py-1 rounded-full border border-[#2456a6]/20 dark:border-blue-700">
             ✓ {r}
           </span>
         ))}
@@ -197,16 +197,16 @@ export default function Driver() {
               ))}
             </div>
             <button onClick={addWaypoint}
-              className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 border border-dashed border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-500 dark:text-slate-400 hover:border-[#1a2e4a] dark:hover:border-blue-500 hover:text-[#1a2e4a] dark:hover:text-blue-400 transition">
+              className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 border border-dashed border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-500 dark:text-slate-400 hover:border-[#2456a6] dark:hover:border-blue-500 hover:text-[#2456a6] dark:hover:text-blue-400 transition">
               <Plus className="w-3.5 h-3.5" /> {tx.addStop}
             </button>
             <div className="mt-4 flex items-center gap-3">
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">{tx.departureTime}</label>
               <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)}
-                className="flex-1 px-3 py-2 border border-slate-200 dark:border-slate-600 rounded-xl text-sm bg-white dark:bg-slate-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/30 dark:focus:ring-blue-500/40" />
+                className="flex-1 px-3 py-2 border border-slate-200 dark:border-slate-600 rounded-xl text-sm bg-white dark:bg-slate-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/30 dark:focus:ring-blue-500/40" />
             </div>
             <button onClick={handlePlan} disabled={loading}
-              className="mt-4 w-full bg-[#1a2e4a] hover:bg-[#243d62] dark:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-400 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+              className="mt-4 w-full bg-[#2456a6] hover:bg-[#1d478c] dark:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-400 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer">
               {loading ? <><Loader2 className="w-4 h-4 animate-spin" />{tx.planBtnLoading}</> : <><Navigation className="w-4 h-4" />{tx.planBtn}</>}
             </button>
           </div>
@@ -256,7 +256,7 @@ export default function Driver() {
             <div style={{ height: "400px" }}>
               <MapContainer center={mapCenter} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
                 <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                {allPolylinePoints.length > 0 && (<><Polyline positions={allPolylinePoints} color="#1a2e4a" weight={4} opacity={0.85} /><FitBounds points={allPolylinePoints} /></>)}
+                {allPolylinePoints.length > 0 && (<><Polyline positions={allPolylinePoints} color="#2456a6" weight={4} opacity={0.85} /><FitBounds points={allPolylinePoints} /></>)}
                 {route?.waypoints.map(([lat, lon], i) => (
                   <Marker key={i} position={[lat, lon]}>
                     <Popup>{i === 0 ? "📍 " + tx.pickupPh.split(" ")[0] : i === route.waypoints.length - 1 ? "🏁 " + tx.destPh.split(" ")[0] : `🔵 ${tx.stopPh} ${i}`}</Popup>
@@ -273,7 +273,7 @@ export default function Driver() {
                 <div className="flex gap-1">
                   {schedule.days.map((_, i) => (
                     <button key={i} onClick={() => setActiveDay(i)}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition ${activeDay === i ? "bg-[#1a2e4a] dark:bg-blue-700 text-white" : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600"}`}>
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition ${activeDay === i ? "bg-[#2456a6] dark:bg-blue-700 text-white" : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600"}`}>
                       {tx.dayLabel} {i + 1}
                     </button>
                   ))}
@@ -282,7 +282,7 @@ export default function Driver() {
               <div className="flex items-center gap-4 mb-4 p-3 bg-slate-50 dark:bg-slate-700/50 rounded-xl">
                 <div className="text-center">
                   <p className="text-xs text-slate-400 mb-0.5">{tx.driving}</p>
-                  <p className="font-bold text-[#1a2e4a] dark:text-blue-300 text-sm">{formatDuration(schedule.days[activeDay].drivenMin)}</p>
+                  <p className="font-bold text-[#2456a6] dark:text-blue-300 text-sm">{formatDuration(schedule.days[activeDay].drivenMin)}</p>
                 </div>
                 <div className="w-px h-8 bg-slate-200 dark:bg-slate-600" />
                 <div className="text-center">
@@ -293,7 +293,7 @@ export default function Driver() {
                 <div className="flex-1">
                   <p className="text-xs text-slate-400 mb-1">{tx.dailyUsage}</p>
                   <div className="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2">
-                    <div className="h-2 rounded-full bg-[#1a2e4a] dark:bg-blue-500 transition-all"
+                    <div className="h-2 rounded-full bg-[#2456a6] dark:bg-blue-500 transition-all"
                       style={{ width: `${Math.min(100, schedule.days[activeDay].drivenMin / EU.MAX_DAILY_DRIVE_MIN * 100)}%` }} />
                   </div>
                 </div>
@@ -319,7 +319,7 @@ export default function Driver() {
             </div>
           )}
 
-          <div className="bg-[#1a2e4a] dark:bg-slate-800 dark:border dark:border-slate-700 text-white rounded-2xl p-5 transition-colors">
+          <div className="bg-[#2456a6] dark:bg-slate-800 dark:border dark:border-slate-700 text-white rounded-2xl p-5 transition-colors">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-blue-200 mb-3">{tx.euRefTitle}</h3>
             <div className="grid grid-cols-2 gap-3 text-sm">
               {tx.euRules.map(({ icon, rule, val }) => (

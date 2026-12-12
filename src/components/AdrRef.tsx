@@ -60,7 +60,7 @@ const ADR_CLASSES: AdrClass[] = [
   },
   {
     num: "6", label_en: "Toxic & Infectious Substances", label_fr: "Matières toxiques et infectieuses",
-    placard: "☠️", bg: "bg-purple-100 dark:bg-purple-900/30", text: "text-purple-800 dark:text-purple-200", border: "border-purple-300 dark:border-purple-700",
+    placard: "☠️", bg: "bg-rose-100 dark:bg-rose-900/30", text: "text-rose-800 dark:text-rose-200", border: "border-rose-300 dark:border-rose-700",
     examples_en: "Pesticides, cyanides, medical waste, biological samples, viral cultures", examples_fr: "Pesticides, cyanures, déchets médicaux, échantillons biologiques, cultures virales",
     req_en: ["6.1 (toxic): DGD + safety data sheet", "6.2 (infectious): UN 2814/2900 — Category A pathogens require specific packaging P650", "Special training for infectious substances", "Triple packaging required (primary + secondary + outer)", "Keep refrigerated for Category A biological agents"],
     req_fr: ["6.1 (toxique) : DGD + fiche de données de sécurité", "6.2 (infectieux) : ONU 2814/2900 — agents catégorie A requièrent emballage P650", "Formation spécifique pour matières infectieuses", "Triple emballage requis (primaire + secondaire + externe)", "Maintenir réfrigéré pour agents biologiques catégorie A"],
@@ -141,7 +141,7 @@ export default function AdrRef() {
           const labels = { classes: ["9 Classes", "9 Classes"], un: ["UN Numbers", "Numéros ONU"], doc: ["Required Docs", "Documents requis"], lq: ["Limited Qty", "Quantités limitées"] };
           return (
             <button key={t} onClick={() => setTab(t)}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${tab === t ? "bg-[#1a2e4a] dark:bg-blue-700 text-white border-transparent" : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300"}`}>
+              className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${tab === t ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300"}`}>
               {L(labels[t][0], labels[t][1])}
             </button>
           );
@@ -203,7 +203,7 @@ export default function AdrRef() {
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input type="text" placeholder={L("Search by UN number, name…", "Rechercher par numéro ONU, nom…")} value={search} onChange={e => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40" />
+              className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -217,7 +217,7 @@ export default function AdrRef() {
               <tbody>
                 {filteredUn.map(u => (
                   <tr key={u.un} className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-3 py-2.5 font-mono font-bold text-[#1a2e4a] dark:text-blue-400">UN {u.un}</td>
+                    <td className="px-3 py-2.5 font-mono font-bold text-[#2456a6] dark:text-blue-400">UN {u.un}</td>
                     <td className="px-3 py-2.5 text-slate-700 dark:text-slate-200">{L(u.name_en, u.name_fr)}</td>
                     <td className="px-3 py-2.5">
                       <span className="font-bold text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">{L("Class", "Cl.")} {u.class}</span>
@@ -236,7 +236,7 @@ export default function AdrRef() {
       {/* Required Documents tab */}
       {tab === "doc" && (
         <div className="space-y-3">
-          <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300">{L("Mandatory ADR Documents", "Documents ADR obligatoires")}</h3>
+          <h3 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Mandatory ADR Documents", "Documents ADR obligatoires")}</h3>
           {[
             { icon: "📄", title: L("Dangerous Goods Transport Document (DGD)", "Lettre de voiture / Document de transport MDR"), desc: L("Mandatory for all dangerous goods shipments. Must include: UN number, proper shipping name, hazard class, packing group, quantity.", "Obligatoire pour tout envoi MDR. Doit mentionner : numéro ONU, désignation officielle, classe de danger, groupe d'emballage, quantité."), req: true },
             { icon: "💊", title: L("Safety Data Sheets (SDS / MSDS)", "Fiches de données de sécurité (FDS)"), desc: L("Required for hazardous chemicals (Classes 3, 6.1, 8). 16-section format per EU REACH Regulation (EC) 1907/2006.", "Requises pour produits chimiques dangereux (classes 3, 6.1, 8). Format 16 rubriques selon REACH (CE) 1907/2006."), req: true },

@@ -23,7 +23,7 @@ async function getRoute(from: { lat: number; lon: number }, to: { lat: number; l
 
 interface Result { distanceKm: number; durationMin: number; fromDisplay: string; toDisplay: string; fromInput: string; toInput: string }
 
-const input = "w-full pl-10 pr-4 py-3 border border-slate-200 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-700 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40 dark:focus:ring-blue-500/40 transition";
+const input = "w-full pl-10 pr-4 py-3 border border-slate-200 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-700 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 dark:focus:ring-blue-500/40 transition";
 
 export default function Distance() {
   const { lang } = useApp();
@@ -57,7 +57,7 @@ export default function Distance() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-[#1a2e4a] dark:text-blue-300">{tx.title}</h1>
+        <h1 className="text-2xl font-bold text-[#2456a6] dark:text-blue-300">{tx.title}</h1>
         <p className="text-slate-500 dark:text-slate-400 mt-1">{tx.subtitle}</p>
       </div>
 
@@ -83,7 +83,7 @@ export default function Distance() {
           </div>
           <p className="mt-4 text-xs text-slate-400 dark:text-slate-500">{tx.apiNote}</p>
           <button onClick={handleCalculate} disabled={!canCalc || loading}
-            className="mt-5 w-full bg-[#1a2e4a] hover:bg-[#243d62] dark:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-400 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer disabled:cursor-not-allowed">
+            className="mt-5 w-full bg-[#2456a6] hover:bg-[#1d478c] dark:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-400 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer disabled:cursor-not-allowed">
             {loading ? <><Loader2 className="w-4 h-4 animate-spin" />{tx.btnLoading}</> : <><Navigation className="w-4 h-4" />{tx.btn}</>}
           </button>
         </div>
@@ -111,9 +111,9 @@ export default function Distance() {
                 <p className="text-4xl font-black text-blue-700 dark:text-blue-300">{result.distanceKm}</p>
                 <p className="text-sm text-blue-400 mt-1">{tx.km}</p>
               </div>
-              <div className="bg-[#1a2e4a]/5 dark:bg-slate-700/50 border border-[#1a2e4a]/10 dark:border-slate-600 rounded-xl p-6 text-center">
-                <p className="text-xs text-[#1a2e4a] dark:text-blue-400 font-semibold uppercase tracking-wide mb-2">{tx.travelTime}</p>
-                <p className="text-4xl font-black text-[#1a2e4a] dark:text-blue-300">
+              <div className="bg-[#2456a6]/5 dark:bg-slate-700/50 border border-[#2456a6]/10 dark:border-slate-600 rounded-xl p-6 text-center">
+                <p className="text-xs text-[#2456a6] dark:text-blue-400 font-semibold uppercase tracking-wide mb-2">{tx.travelTime}</p>
+                <p className="text-4xl font-black text-[#2456a6] dark:text-blue-300">
                   {hours > 0 ? `${hours}h${mins.toString().padStart(2, "0")}` : `${mins}min`}
                 </p>
                 <p className="text-sm text-slate-400 mt-1">{tx.estimatedDriving}</p>

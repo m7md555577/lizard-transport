@@ -51,7 +51,7 @@ export default function SchoolNotice() {
           visible ? "translate-y-0" : "translate-y-8"
         }`}
       >
-        <div className="h-1 bg-gradient-to-r from-[#1A2E4A] via-[#D9B75F] to-[#C94C4C]" />
+        <div className="h-1 bg-gradient-to-r from-[#2456a6] via-[#f3e3bd] to-[#ff5964]" />
 
         <div className="flex gap-3 p-4 sm:gap-5 sm:p-6">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1A2E4A] text-[#F8F0E1] sm:h-12 sm:w-12">

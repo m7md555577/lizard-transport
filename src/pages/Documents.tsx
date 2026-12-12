@@ -31,19 +31,19 @@ function printDoc(title: string, bodyHtml: string) {
     <style>
       *{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
       body{padding:24px;color:#111;font-size:13px;line-height:1.5}
-      h1{font-size:20px;font-weight:900;color:#1a2e4a;margin-bottom:4px}
-      h2{font-size:14px;font-weight:700;color:#1a2e4a;border-bottom:2px solid #1a2e4a;padding-bottom:4px;margin:16px 0 8px}
-      .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #1a2e4a}
-      .logo-block{font-weight:900;font-size:18px;color:#1a2e4a}
+      h1{font-size:20px;font-weight:900;color:#2456a6;margin-bottom:4px}
+      h2{font-size:14px;font-weight:700;color:#2456a6;border-bottom:2px solid #2456a6;padding-bottom:4px;margin:16px 0 8px}
+      .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #2456a6}
+      .logo-block{font-weight:900;font-size:18px;color:#2456a6}
       .logo-block span{display:block;font-size:11px;font-weight:400;color:#666}
-      .badge{background:#1a2e4a;color:#fff;padding:4px 12px;border-radius:4px;font-weight:700;font-size:16px}
+      .badge{background:#2456a6;color:#fff;padding:4px 12px;border-radius:4px;font-weight:700;font-size:16px}
       .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}
       .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
       .field{margin-bottom:6px}
       .field label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#666;display:block}
       .field span{font-weight:600;border-bottom:1px solid #ccc;display:block;padding:2px 0;min-height:20px}
       table{width:100%;border-collapse:collapse;margin-top:8px}
-      th{background:#1a2e4a;color:#fff;padding:6px 8px;text-align:left;font-size:11px}
+      th{background:#2456a6;color:#fff;padding:6px 8px;text-align:left;font-size:11px}
       td{padding:6px 8px;border-bottom:1px solid #ddd;font-size:12px}
       .sig-block{margin-top:24px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}
       .sig-box{border-top:2px solid #333;padding-top:8px;font-size:11px;color:#555}
@@ -73,7 +73,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
   const [d, setD] = useState<CMRData>({
     senderName: "", senderAddress: "", senderCountry: "France", senderPhone: "",
     receiverName: "", receiverAddress: "", receiverCountry: "",
-    carrierName: "Lazard Transport SARL", carrierAddress: "Lycée Simon Lazard, France",
+    carrierName: "Lazard Transport (projet scolaire)", carrierAddress: "Lycée Simon Lazard, France",
     loadingPlace: "", loadingDate: today(),
     deliveryPlace: "", goodsDesc: "", pallets: "", weight: "", volume: "",
     driverName: "", vehicleReg: "",
@@ -154,7 +154,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
       <input type="text" value={d[key]}
         onChange={e => setD(prev => ({ ...prev, [key]: e.target.value }))}
         placeholder={ph}
-        className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40 transition" />
+        className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 transition" />
     </div>
   );
   const fd = (key: keyof CMRData, label_en: string, label_fr: string) => (
@@ -162,7 +162,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
       <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L(label_en, label_fr)}</label>
       <input type="date" value={d[key]}
         onChange={e => setD(prev => ({ ...prev, [key]: e.target.value }))}
-        className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40 transition" />
+        className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 transition" />
     </div>
   );
 
@@ -179,10 +179,10 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
 
       {/* Sender */}
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">1. {L("Sender (Consignor)", "Expéditeur (Chargeur)")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">1. {L("Sender (Consignor)", "Expéditeur (Chargeur)")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {f("senderName", "Company name", "Raison sociale", "Lazard Transport SARL")}
-          {f("senderPhone", "Phone", "Téléphone", "+33 1 00 00 00 00")}
+          {f("senderName", "Company name", "Raison sociale", "Lazard Transport (projet scolaire)")}
+          {f("senderPhone", "Phone", "Téléphone", "")}
           {f("senderAddress", "Address", "Adresse", "10 Rue de la Logistique, Paris")}
           {f("senderCountry", "Country", "Pays", "France")}
         </div>
@@ -190,7 +190,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
 
       {/* Receiver */}
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">2. {L("Consignee (Receiver)", "Destinataire")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">2. {L("Consignee (Receiver)", "Destinataire")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {f("receiverName", "Company name", "Raison sociale")}
           {f("receiverCountry", "Country", "Pays")}
@@ -200,7 +200,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
 
       {/* Carrier */}
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">3. {L("Carrier", "Transporteur")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">3. {L("Carrier", "Transporteur")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {f("carrierName", "Carrier company", "Société transporteur")}
           {f("carrierAddress", "Carrier address", "Adresse transporteur")}
@@ -209,7 +209,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
 
       {/* Loading & delivery */}
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">4. {L("Transport Details", "Détails du transport")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">4. {L("Transport Details", "Détails du transport")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {f("loadingPlace", "Loading place", "Lieu de chargement")}
           {fd("loadingDate", "Loading date", "Date de chargement")}
@@ -219,7 +219,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
 
       {/* Goods */}
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">5. {L("Goods Description", "Désignation des marchandises")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">5. {L("Goods Description", "Désignation des marchandises")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
           {f("goodsDesc", "Goods description", "Nature des marchandises", lang === "en" ? "Industrial components, palletized" : "Composants industriels palettisés")}
         </div>
@@ -232,7 +232,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
 
       {/* Driver */}
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">6. {L("Driver & Vehicle", "Chauffeur & Véhicule")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">6. {L("Driver & Vehicle", "Chauffeur & Véhicule")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {f("driverName", "Driver name", "Nom du chauffeur")}
           {f("vehicleReg", "Vehicle registration", "Immatriculation")}
@@ -240,7 +240,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
       </div>
 
       <button onClick={generate}
-        className="w-full flex items-center justify-center gap-2 bg-[#1a2e4a] dark:bg-blue-700 hover:bg-[#243d62] dark:hover:bg-blue-600 text-white font-bold py-4 rounded-xl transition text-sm">
+        className="w-full flex items-center justify-center gap-2 bg-[#2456a6] dark:bg-blue-700 hover:bg-[#1d478c] dark:hover:bg-blue-600 text-white font-bold py-4 rounded-xl transition text-sm">
         <Printer className="w-5 h-5" />
         {L("Generate & Print CMR Document", "Générer et imprimer le document CMR")}
       </button>
@@ -307,7 +307,7 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
         <tr style="background:#f8f9fa;font-weight:700">
           <td colspan="3">${L("TOTAL EXCL. VAT", "TOTAL HT")}</td><td>${total.toFixed(2)} €</td>
         </tr>
-        <tr style="background:#1a2e4a;color:#fff;font-weight:700">
+        <tr style="background:#2456a6;color:#fff;font-weight:700">
           <td colspan="3">${L("TOTAL INCL. VAT (20%)", "TOTAL TTC (TVA 20%)")}</td><td>${(total * 1.2).toFixed(2)} €</td>
         </tr>
       </table>
@@ -332,7 +332,7 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
       <input type="text" value={d[key]}
         onChange={e => setD(prev => ({ ...prev, [key]: e.target.value }))}
         placeholder={ph}
-        className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40 transition" />
+        className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 transition" />
     </div>
   );
 
@@ -347,7 +347,7 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
       </div>
 
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">{L("Customer Information", "Informations client")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">{L("Customer Information", "Informations client")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {f("customerName", "Contact name", "Nom du contact")}
           {f("customerCompany", "Company", "Société")}
@@ -356,7 +356,7 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
       </div>
 
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">{L("Transport Route", "Itinéraire de transport")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">{L("Transport Route", "Itinéraire de transport")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {f("from", "From (city)", "De (ville)", "Paris, France")}
           {f("to", "To (city)", "À (ville)", "Berlin, Germany")}
@@ -365,12 +365,12 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
       </div>
 
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">{L("Cargo & Vehicle", "Marchandise & Véhicule")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">{L("Cargo & Vehicle", "Marchandise & Véhicule")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Vehicle type", "Type de véhicule")}</label>
             <select value={d.vehicleType} onChange={e => setD(prev => ({ ...prev, vehicleType: e.target.value }))}
-              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40 transition">
+              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 transition">
               <option>{L("Delivery Van (1.5t)", "Camionnette (1,5t)")}</option>
               <option>{L("Freight Truck (20t)", "Camion de fret (20t)")}</option>
               <option>{L("European Trailer (24t)", "Semi-remorque (24t)")}</option>
@@ -383,13 +383,13 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
 
       {/* Price preview */}
       {distKm > 0 && (
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-[#1a2e4a] dark:border-blue-700 p-5">
-          <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">{L("Price Estimate", "Estimation du prix")}</h3>
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-[#2456a6] dark:border-blue-700 p-5">
+          <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">{L("Price Estimate", "Estimation du prix")}</h3>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-slate-600 dark:text-slate-400">{L("Road freight", "Transport routier")} ({distKm} km × 1.20 €)</span><span className="font-semibold">{freightCost.toFixed(2)} €</span></div>
             <div className="flex justify-between"><span className="text-slate-600 dark:text-slate-400">{L("Pallet surcharge", "Supplément palette")} ({pallets} × 5.00 €)</span><span className="font-semibold">{palletSurcharge.toFixed(2)} €</span></div>
             <div className="border-t border-slate-200 dark:border-slate-600 pt-2 flex justify-between font-bold text-base">
-              <span>{L("Total excl. VAT", "Total HT")}</span><span className="text-[#1a2e4a] dark:text-blue-300">{total.toFixed(2)} €</span>
+              <span>{L("Total excl. VAT", "Total HT")}</span><span className="text-[#2456a6] dark:text-blue-300">{total.toFixed(2)} €</span>
             </div>
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
               <span>{L("Total incl. VAT (20%)", "Total TTC (TVA 20%)")}</span><span>{(total * 1.2).toFixed(2)} €</span>
@@ -482,7 +482,7 @@ function DeliveryTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; 
       <input type="text" value={d[key]}
         onChange={e => setD(prev => ({ ...prev, [key]: e.target.value }))}
         placeholder={ph}
-        className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40 transition" />
+        className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 transition" />
     </div>
   );
 
@@ -497,7 +497,7 @@ function DeliveryTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; 
       </div>
 
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-4">{L("Customer & Delivery Info", "Client & Info livraison")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-4">{L("Customer & Delivery Info", "Client & Info livraison")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {fld("customerName", "Contact name", "Nom du contact")}
           {fld("customerCompany", "Company", "Société")}
@@ -507,7 +507,7 @@ function DeliveryTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; 
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Delivery date", "Date de livraison")}</label>
             <input type="date" value={d.deliveryDate}
               onChange={e => setD(prev => ({ ...prev, deliveryDate: e.target.value }))}
-              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40 transition" />
+              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 transition" />
           </div>
           {fld("orderRef", "Order reference (optional)", "Référence commande (optionnel)")}
         </div>
@@ -515,8 +515,8 @@ function DeliveryTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; 
 
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300">{L("Items Delivered", "Articles livrés")}</h3>
-          <button onClick={addItem} className="flex items-center gap-1.5 text-xs text-[#1a2e4a] dark:text-blue-400 font-semibold hover:underline">
+          <h3 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Items Delivered", "Articles livrés")}</h3>
+          <button onClick={addItem} className="flex items-center gap-1.5 text-xs text-[#2456a6] dark:text-blue-400 font-semibold hover:underline">
             <Plus className="w-3.5 h-3.5" /> {L("Add item", "Ajouter un article")}
           </button>
         </div>
@@ -525,11 +525,11 @@ function DeliveryTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; 
             <div key={i} className="flex gap-2 items-center">
               <input type="text" value={item.description} onChange={e => updateItem(i, "description", e.target.value)}
                 placeholder={L("Description", "Désignation")}
-                className="flex-1 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40" />
+                className="flex-1 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
               <input type="text" value={item.qty} onChange={e => updateItem(i, "qty", e.target.value)}
-                placeholder={L("Qty", "Qté")} className="w-16 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40" />
+                placeholder={L("Qty", "Qté")} className="w-16 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
               <input type="text" value={item.unit} onChange={e => updateItem(i, "unit", e.target.value)}
-                placeholder={L("Unit", "Unité")} className="w-28 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40" />
+                placeholder={L("Unit", "Unité")} className="w-28 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
               {items.length > 1 && (
                 <button onClick={() => removeItem(i)} className="text-red-400 hover:text-red-600 transition flex-shrink-0">
                   <Trash2 className="w-4 h-4" />
@@ -598,7 +598,7 @@ function HistoryTab({ history, onClear, lang }: { history: DocHistoryEntry[]; on
             <tbody>
               {[...history].reverse().map((entry) => (
                 <tr key={entry.id} className="border-b border-slate-100 dark:border-slate-700 last:border-b-0 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
-                  <td className="px-5 py-3 font-mono font-semibold text-[#1a2e4a] dark:text-blue-300">{entry.ref}</td>
+                  <td className="px-5 py-3 font-mono font-semibold text-[#2456a6] dark:text-blue-300">{entry.ref}</td>
                   <td className="px-5 py-3">
                     <span className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full ${typeBg[entry.type]}`}>
                       {typeLabel[entry.type]}
@@ -653,11 +653,11 @@ export default function Documents() {
     <div className="max-w-5xl mx-auto px-4 py-10">
       {/* Header */}
       <div className="mb-8 flex items-start gap-4">
-        <div className="w-12 h-12 bg-[#1a2e4a] dark:bg-blue-700 rounded-xl flex items-center justify-center flex-shrink-0">
+        <div className="w-12 h-12 bg-[#2456a6] dark:bg-blue-700 rounded-xl flex items-center justify-center flex-shrink-0">
           <FileText className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-[#1a2e4a] dark:text-blue-300">
+          <h1 className="text-2xl font-bold text-[#2456a6] dark:text-blue-300">
             {L("Transport Documents", "Documents de transport")}
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">

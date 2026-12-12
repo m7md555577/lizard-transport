@@ -1,3 +1,5 @@
+import { normalizeText, scoreKeywords } from "./chatMatch.ts";
+
 export interface BacProKnowledgeEntry {
   keywords: string[];
   answer: string;
@@ -5,11 +7,7 @@ export interface BacProKnowledgeEntry {
 
 const entry = (keywords: string[], answer: string): BacProKnowledgeEntry => ({ keywords, answer });
 
-const normalize = (value: string) =>
-  value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+const normalize = normalizeText;
 
 const maritimeEntries: BacProKnowledgeEntry[] = [
   entry(["baf", "bunker adjustment factor"], `**BAF — Bunker Adjustment Factor**\n\nLe BAF est un supplément lié au prix du carburant utilisé par le navire.\n\n**Exemple :** si le fret de base est de 800 € et que le BAF est de 10 %, le BAF vaut 80 €.\n\nPour un exercice, applique toujours le taux et la formule donnés.`),
@@ -50,16 +48,19 @@ const roadEntries: BacProKnowledgeEntry[] = [
   entry(["livraison"], `**Livraison**\n\nLa livraison est la remise de la marchandise au destinataire, au lieu prévu.\n\n**Exemple :** le client vérifie les colis et signe la CMR.`),
   entry(["enlèvement", "enlevement"], `**Enlèvement**\n\nL'enlèvement est la prise en charge de la marchandise chez l'expéditeur.\n\n**Exemple :** le camion enlève 8 palettes chez le fournisseur.`),
   entry(["tournée"], `**Tournée**\n\nUne tournée regroupe plusieurs enlèvements ou livraisons réalisés par le même véhicule.\n\n**Exemple :** un conducteur livre trois clients dans la même matinée.`),
-  entry(["charge utile"], `**Charge utile**\n\nLa charge utile est le poids maximum de marchandises que le véhicule peut transporter.\n\n**Formule fréquente :** PTAC − poids à vide.\n\nVérifie la formule et les valeurs de l'exercice.`),
+  entry(["charge utile", "cu"], `**Charge utile (CU)**\n\nLa charge utile est le poids maximum de marchandises que le véhicule peut transporter.\n\n**Formule :** CU = PTAC − masse à vide (PV). Pour un ensemble tracteur + remorque : CU = PTRA − masse à vide de l'ensemble, sans dépasser les PTAC.\n\nVérifie la formule et les valeurs de l'exercice.`),
   entry(["ptac"], `**PTAC — Poids Total Autorisé en Charge**\n\nC'est le poids maximum autorisé du véhicule chargé : véhicule, conducteur, carburant et marchandise compris.\n\n**Exemple :** un véhicule avec un PTAC de 3,5 t ne doit pas dépasser 3,5 t au total.`),
-  entry(["ptra"], `**PTRA — Poids Total Roulant Autorisé**\n\nC'est le poids maximum autorisé de l'ensemble véhicule tracteur + remorque, lorsqu'il y en a une.\n\n**Exemple :** on compare le poids réel de l'ensemble au PTRA indiqué par le constructeur.`),
+  entry(["ptra", "poids total roulant autorisé", "poids total roulant"], `**PTRA — Poids Total Roulant Autorisé**\n\nC'est le poids maximum autorisé de l'ensemble complet : véhicule tracteur + remorque ou semi-remorque, chargés. Il est fixé par le constructeur et indiqué sur la carte grise (F.3, MMA de l'ensemble).\n\n**À vérifier :** le poids réel de l'ensemble ne doit pas dépasser le PTRA, et chaque véhicule doit aussi respecter son propre PTAC.\n\n**Formule :** charge utile de l'ensemble = PTRA − masse à vide de l'ensemble, sans dépasser les PTAC.\n\n**Erreur fréquente :** le PTRA n'est pas automatiquement PTAC tracteur + PTAC remorque ; c'est la limite la plus basse qui compte.`),
+  entry(["mma", "masse maximale autorisée", "masse maximale autorisee"], `**MMA — Masse Maximale Autorisée**\n\nTerme européen pour la masse maximale autorisée. Sur la carte grise : F.2 = MMA du véhicule seul (équivalent du PTAC), F.3 = MMA de l'ensemble (équivalent du PTRA).`),
+  entry(["masse à vide", "poids à vide", "pv"], `**Masse à vide / poids à vide (PV)**\n\nC'est le poids du véhicule sans marchandise, en ordre de marche.\n\n**Formule :** charge utile (CU) = PTAC − masse à vide (PV).\n\n**Exemple :** PTAC 19 t, PV 7 t : CU = 12 t.`),
   entry(["poids brut"], `**Poids brut**\n\nC'est le poids de la marchandise avec son emballage.\n\n**Exemple :** produit 100 kg + emballage 5 kg = poids brut 105 kg.`),
   entry(["poids net"], `**Poids net**\n\nC'est le poids de la marchandise sans son emballage.\n\n**Exemple :** si le brut est 105 kg et l'emballage 5 kg, le net est 100 kg.`),
   entry(["péage", "peage"], `**Péage**\n\nLe péage est le prix payé pour utiliser certaines autoroutes ou infrastructures.\n\n**Calcul simple :** distance à péage × tarif au kilomètre, si l'exercice donne un tarif kilométrique.`),
   entry(["carburant", "gazole", "diesel"], `**Carburant**\n\nLe carburant permet au véhicule de rouler. Pour calculer sa consommation, on utilise la distance, la consommation en L/100 km et le prix du litre.\n\n**Formule fréquente :** litres consommés = distance × consommation ÷ 100.`),
   entry(["coût kilométrique", "cout kilometrique", "coût au kilomètre", "cout au kilometre"], `**Coût kilométrique**\n\nC'est le coût du transport pour un kilomètre.\n\n**Formule :** coût kilométrique = coût total ÷ distance.\n\n**Exemple :** 600 € pour 300 km = 2 €/km.`),
-  entry(["temps de conduite", "conduite"], `**Temps de conduite**\n\nC'est le temps pendant lequel le conducteur conduit le véhicule. Dans un exercice, additionne les temps de conduite des différentes étapes.`),
-  entry(["temps de repos", "repos"], `**Temps de repos**\n\nC'est une période pendant laquelle le conducteur ne travaille pas et récupère. L'exercice peut demander de le distinguer du temps de pause.`),
+  entry(["temps de conduite", "conduite"], `**Temps de conduite**\n\nC'est le temps pendant lequel le conducteur conduit le véhicule. Règles UE : 4 h 30 de conduite continue maximum, puis pause d'au moins 45 minutes (ou 15 + 30 minutes dans cet ordre) ; 9 h de conduite par jour maximum, prolongeable à 10 h deux fois par semaine ; 56 h par semaine et 90 h sur deux semaines maximum.`),
+  entry(["temps de repos", "repos"], `**Temps de repos**\n\nC'est une période pendant laquelle le conducteur ne travaille pas et récupère. Repos journalier normal : 11 h par période de 24 h. Repos hebdomadaire normal : 45 h. Le repos est différent d'une simple pause de 45 minutes.`),
+  entry(["repos journalier réduit", "repos journalier reduit", "repos réduit", "repos reduit"], `**Repos journalier réduit**\n\nLe repos journalier normal est de 11 h dans chaque période de 24 h. Il peut être réduit à 9 h minimum, au maximum 3 fois entre deux repos hebdomadaires. Contrairement au repos hebdomadaire réduit, cette réduction ne se compense pas.\n\n**Erreur fréquente :** ce n'est pas « 2 fois par semaine ». On peut aussi fractionner le repos journalier : 3 h + 9 h = 12 h au total.`),
   entry(["temps de pause", "pause"], `**Temps de pause**\n\nC'est un arrêt prévu pendant le travail ou la conduite. La durée et le moment à respecter sont ceux indiqués dans le cours ou l'exercice.`),
 ];
 
@@ -104,7 +105,141 @@ const incotermEntries = incotermData.map(([code, name, payer, responsibility, ri
   )
 );
 
+
+const rich = (title: string, definition: string, example: string, formula: string, mistake: string, followUp: string) =>
+  `**${title}**\n\n**En simple :** ${definition}\n\n**Exemple concret :** ${example}\n\n**À retenir / formule :** ${formula}\n\n**Erreur fréquente :** ${mistake}\n\n**Question pour continuer :** ${followUp}`;
+
+const routeAndMethodEntries: BacProKnowledgeEntry[] = [
+  entry(["canal de suez", "suez"], rich("Canal de Suez",
+    "passage maritime en Égypte qui relie la mer Méditerranée à la mer Rouge, donc l’Europe à l’Asie sans contourner l’Afrique.",
+    "un conteneur parti de Shanghai pour Rotterdam peut passer par Singapour, l’océan Indien, Bab el-Mandeb, la mer Rouge, Suez, puis la Méditerranée.",
+    "itinéraire Asie → Europe = océan Indien + Bab el-Mandeb + mer Rouge + Suez + Méditerranée.",
+    "confondre Suez avec Panama : Suez est en Égypte et fonctionne sans écluses classiques, contrairement à Panama.",
+    "veux-tu que je compare Suez avec le passage par le cap de Bonne-Espérance ?")),
+  entry(["canal de panama", "panama"], rich("Canal de Panama",
+    "canal avec écluses qui relie l’océan Atlantique à l’océan Pacifique en traversant le Panama.",
+    "un navire venant de la côte Est des États-Unis peut rejoindre l’Asie sans descendre jusqu’au cap Horn.",
+    "itinéraire Atlantique → Pacifique = Caraïbes + écluses de Panama + Pacifique.",
+    "oublier les écluses : le navire est soulevé puis redescendu, ce qui limite aussi la taille des bateaux acceptés.",
+    "veux-tu un exemple de route Asie → côte Est des États-Unis ?")),
+  entry(["detroit de malacca", "malacca", "malaca"], rich("Détroit de Malacca",
+    "passage maritime étroit entre la Malaisie, Singapour et l’Indonésie, très utilisé entre l’océan Indien et la mer de Chine méridionale.",
+    "beaucoup de conteneurs entre l’Europe, le Moyen-Orient et la Chine passent près de Singapour par Malacca.",
+    "itinéraire Europe → Chine = Suez + océan Indien + Malacca + mer de Chine méridionale.",
+    "penser que c’est un canal creusé : c’est un détroit naturel, mais très fréquenté et stratégique.",
+    "veux-tu que je place Malacca dans une route complète Rotterdam → Shanghai ?")),
+  entry(["detroit de gibraltar", "gibraltar"], rich("Détroit de Gibraltar",
+    "passage entre l’Espagne et le Maroc qui relie l’océan Atlantique à la mer Méditerranée.",
+    "un navire venant de l’Atlantique entre en Méditerranée par Gibraltar avant de rejoindre Marseille, Gênes ou Suez.",
+    "itinéraire Atlantique → Méditerranée = Gibraltar, puis ports méditerranéens ou canal de Suez.",
+    "le confondre avec le pas de Calais, qui se trouve entre la France et le Royaume-Uni.",
+    "veux-tu comparer Gibraltar, Calais et le Bosphore ?")),
+  entry(["detroit d'ormuz", "ormuz", "hormuz"], rich("Détroit d’Ormuz",
+    "passage stratégique entre l’Iran et Oman, à la sortie du golfe Persique vers le golfe d’Oman et l’océan Indien.",
+    "une grande partie du pétrole et du gaz exportés depuis le Golfe passe par Ormuz.",
+    "itinéraire Golfe → Asie/Europe = golfe Persique + Ormuz + océan Indien.",
+    "le situer en Méditerranée : Ormuz concerne surtout l’énergie du Moyen-Orient.",
+    "veux-tu que je t’explique pourquoi un blocage d’Ormuz ferait monter les prix ?")),
+  entry(["bab el-mandeb", "bab el mandeb", "mandeb"], rich("Bab el-Mandeb",
+    "détroit entre le Yémen et Djibouti/Érythrée qui relie la mer Rouge au golfe d’Aden et à l’océan Indien.",
+    "sur une route Asie → Europe par Suez, le navire passe par Bab el-Mandeb avant d’entrer en mer Rouge.",
+    "itinéraire Asie → Europe = océan Indien + Bab el-Mandeb + mer Rouge + Suez.",
+    "oublier ce passage et ne citer que Suez dans une route Asie-Europe.",
+    "veux-tu la route complète Shanghai → Rotterdam, étape par étape ?")),
+  entry(["bosphore", "dardanelles", "pas de calais", "detroit de calais"], rich("Bosphore, Dardanelles et pas de Calais",
+    "le Bosphore et les Dardanelles relient la mer Noire à la Méditerranée via la Turquie ; le pas de Calais relie la Manche à la mer du Nord entre la France et le Royaume-Uni.",
+    "un navire chargé en mer Noire traverse le Bosphore, la mer de Marmara et les Dardanelles avant la Méditerranée.",
+    "mer Noire → Méditerranée = Bosphore + mer de Marmara + Dardanelles + mer Égée.",
+    "mettre le pas de Calais en Méditerranée : il concerne la Manche et la mer du Nord.",
+    "veux-tu un petit quiz sur les détroits européens ?")),
+  entry(["route de la soie", "nouvelle route de la soie", "silk road", "train chine europe", "ferroviaire chine"], rich("Nouvelle Route de la Soie ferroviaire",
+    "ensemble de corridors ferroviaires et logistiques entre la Chine, l’Asie centrale et l’Europe, plus rapide que le maritime mais souvent plus coûteux.",
+    "un train de conteneurs peut partir de Chongqing ou Xi’an, traverser le Kazakhstan et arriver en Europe, par exemple à Duisbourg ou Łódź.",
+    "choix du mode = délai ferroviaire souvent intermédiaire entre maritime lent et aérien rapide/coûteux.",
+    "croire qu’il existe une seule ligne directe unique : il y a plusieurs corridors, frontières et changements d’écartement de voie.",
+    "veux-tu comparer maritime, ferroviaire et aérien pour Chine → Europe ?")),
+  entry(["transsiberien", "trans-siberien", "transsiberian"], rich("Transsibérien",
+    "grande ligne ferroviaire russe qui traverse la Sibérie et relie l’Europe de l’Est au Pacifique, notamment Vladivostok.",
+    "des conteneurs peuvent circuler entre l’Asie du Nord-Est et l’Europe via la Russie, selon le contexte géopolitique et les services ouverts.",
+    "corridor terrestre = Europe de l’Est + Sibérie + Pacifique.",
+    "le confondre avec la Route de la Soie par le Kazakhstan : les itinéraires et les pays traversés diffèrent.",
+    "veux-tu que je compare Transsibérien et corridor par l’Asie centrale ?")),
+  entry(["hub aerien", "hubs aeriens", "fret aerien route", "routes aeriennes", "corridor aerien"], rich("Routes et hubs du fret aérien",
+    "le fret aérien suit de grands corridors entre hubs : par exemple Europe–Amérique du Nord par l’Atlantique Nord, Europe–Asie via Dubaï ou Doha, et Asie–Amérique du Nord par le Pacifique via Anchorage.",
+    "un colis urgent parti de Paris-CDG peut passer par Dubaï avant d’arriver en Asie ; un fret Asie–États-Unis peut transiter par Anchorage.",
+    "choix aérien = délai très court + forte valeur/urgence, mais coût au kg élevé et capacité limitée.",
+    "penser que l’avion va toujours en ligne directe : le fret passe souvent par un hub de correspondance.",
+    "veux-tu que je t’aide à choisir entre aérien, maritime et ferroviaire pour un cas précis ?")),
+  entry(["grandes routes", "routes maritimes", "passages maritimes", "corridors transport", "routes du transport mondial"], rich("Les grandes routes du transport mondial",
+    "les marchandises suivent des corridors : détroits et canaux pour la mer, axes ferroviaires et routiers pour la terre, hubs et couloirs aériens pour l’avion.",
+    "Shanghai → Rotterdam passe souvent par Malacca, l’océan Indien, Bab el-Mandeb, Suez et Gibraltar ou la Méditerranée selon le port final.",
+    "méthode = origine → passages obligés → hubs/ports → destination, puis coût, délai et risque.",
+    "citer seulement les pays de départ et d’arrivée sans les passages stratégiques entre les deux.",
+    "donne-moi une origine et une destination, et je te construis l’itinéraire probable.")),
+  entry(["cmr", "lettre de voiture"], rich("CMR — lettre de voiture internationale",
+    "document du transport routier international qui prouve le contrat de transport et décrit l’expéditeur, le destinataire, le transporteur et la marchandise.",
+    "pour un camion Sarreguemines → Stuttgart, la CMR accompagne les palettes et sert de preuve de prise en charge et de livraison.",
+    "à vérifier = parties, lieux de prise en charge/livraison, nature, quantité, poids, réserves éventuelles et signatures.",
+    "signer sans réserve alors que les palettes sont abîmées ou incomplètes à la livraison.",
+    "veux-tu que je te fasse une check-list CMR avant départ et à l’arrivée ?")),
+  entry(["incoterms", "incoterm"], rich("Incoterms",
+    "règles internationales (Incoterms 2020, 11 termes) qui répartissent entre vendeur et acheteur : qui organise et paie le transport, qui paie l’assurance, qui fait la douane export/import, et où le risque passe de l’un à l’autre. Tous modes : EXW, FCA, CPT, CIP, DAP, DPU, DDP. Maritime et fluvial uniquement : FAS, FOB, CFR, CIF.",
+    "en EXW, l’acheteur organise presque tout ; en DDP, le vendeur livre jusqu’à destination avec les droits d’importation prévus.",
+    "méthode = qui paie le transport ? qui organise ? qui fait la douane ? où le risque change-t-il ?",
+    "croire que l’Incoterm règle tout le contrat : il ne remplace ni le prix des marchandises, ni l’assurance complète, ni les conditions de paiement.",
+    "donne-moi un Incoterm précis, par exemple FCA, DAP ou CIF, et je te l’explique avec un exemple.")),
+  entry(["adr", "matieres dangereuses", "marchandises dangereuses"], rich("ADR — marchandises dangereuses par la route",
+    "accord européen qui classe les matières dangereuses et impose des règles d’emballage, d’étiquetage, de documents, de véhicule et de formation du chauffeur.",
+    "des peintures inflammables ou des batteries au lithium ne se chargent pas comme des cartons ordinaires : classe, numéro ONU et consignes doivent être vérifiés.",
+    "à vérifier = numéro ONU, classe de danger, groupe d’emballage, quantité, étiquettes, document de transport et équipements.",
+    "mélanger des produits incompatibles ou oublier de signaler la dangerosité au transporteur.",
+    "veux-tu que je t’explique les 9 classes ADR avec des exemples simples ?")),
+  entry(["ldm", "metre lineaire", "mètre linéaire"], rich("LDM — mètre linéaire de chargement",
+    "le LDM mesure la longueur de plancher de remorque occupée par la marchandise, utile en groupage routier.",
+    "une palette EUR de 1,20 m × 0,80 m placée dans le sens de la longueur occupe souvent environ 0,4 LDM selon la largeur utile et l’empilabilité.",
+    "formule courante = surface au sol de la marchandise ÷ largeur utile de la remorque, si l’exercice donne cette méthode.",
+    "compter seulement le nombre de palettes sans regarder si elles sont empilables ou non.",
+    "donne-moi les dimensions et le nombre de palettes, et je calcule avec toi.")),
+  entry(["poids taxable", "chargeable weight", "poids volumetrique"], rich("Poids taxable",
+    "c’est le poids retenu pour facturer lorsque la marchandise prend beaucoup de place par rapport à son poids réel, surtout en aérien et en groupage.",
+    "un carton léger mais très volumineux peut être facturé sur son poids volumétrique plutôt que sur ses kilos réels.",
+    "méthode = calculer le poids volumétrique avec le diviseur de l’exercice, puis retenir le plus élevé entre poids réel et poids volumétrique.",
+    "utiliser un diviseur au hasard : 5000, 6000 ou une autre règle dépendent du mode et de l’énoncé.",
+    "envoie-moi dimensions, poids réel et diviseur, et je fais le calcul pas à pas.")),
+  entry(["temps de conduite", "reglementation chauffeur", "repos chauffeur"], rich("Temps de conduite et de repos",
+    "en Europe, les règles limitent la conduite pour la sécurité : en général 9 h de conduite par jour, pause après 4 h 30, et repos journalier/hebdomadaire encadrés, avec des exceptions précises.",
+    "après 4 h 30 de conduite, le chauffeur doit prendre une pause d’au moins 45 minutes, sauf règles de fractionnement applicables.",
+    "contrôle simple = conduite accumulée + pauses + repos, toujours avec le tachygraphe comme preuve.",
+    "confondre temps de service, temps de travail et temps de conduite : ce ne sont pas les mêmes compteurs.",
+    "veux-tu un exemple de journée chauffeur conforme, heure par heure ?")),
+  entry(["douane", "dedouanement", "eori", "code douanier"], rich("Douane et dédouanement",
+    "la douane contrôle les marchandises qui entrent ou sortent d’un territoire : identité des entreprises, classement du produit, valeur, origine, taxes et interdictions éventuelles.",
+    "pour importer des produits de Chine en France, il faut notamment un numéro EORI, une facture, le code douanier et les documents de transport.",
+    "à préparer = facture, liste de colisage, document de transport, origine, valeur, code douanier et EORI.",
+    "sous-estimer la valeur ou choisir un mauvais code douanier pour payer moins : cela peut bloquer la marchandise et entraîner des sanctions.",
+    "veux-tu la différence entre droits de douane, TVA à l’import et frais de dédouanement ?")),
+  entry(["co2 transport", "empreinte carbone transport", "emissions transport"], rich("CO₂ dans le transport",
+    "les émissions dépendent du mode, de la distance, du poids transporté, du taux de remplissage et du carburant ou de l’énergie utilisée.",
+    "pour une même marchandise, l’aérien émet en général beaucoup plus par tonne-kilomètre que le maritime ou le ferroviaire.",
+    "méthode simple = distance × poids en tonnes × facteur d’émission donné dans l’exercice.",
+    "comparer seulement les kilomètres sans tenir compte du poids ni du mode de transport.",
+    "donne-moi distance, poids et facteur d’émission, et je calcule les émissions.")),
+  entry(["choisir mode transport", "choix du mode", "quel mode de transport", "maritime ou aerien"], rich("Choisir un mode de transport",
+    "on choisit selon le délai, le coût, le volume, la valeur, la fragilité, la distance et les documents ou contraintes réglementaires.",
+    "des pièces urgentes pour une usine arrêtée peuvent justifier l’aérien ; des meubles volumineux non urgents iront plutôt par mer puis route.",
+    "méthode = urgence + valeur + volume/poids + distance + budget + risque, puis comparaison des modes possibles.",
+    "choisir le moins cher sans regarder le délai, ou le plus rapide sans regarder le coût total.",
+    "décris-moi ta marchandise, l’origine, la destination et le délai : je te proposerai un mode argumenté.")),
+  entry(["chronologie chauffeur", "heure de départ", "heure d'arrivée", "calculer l'arrivée"], rich("Chronologie chauffeur : départ, pauses, arrivée",
+    "pour calculer une arrivée, il faut la date et l’heure de départ, la distance, la vitesse moyenne (temps de conduite = distance ÷ vitesse moyenne), les pauses après 4 h 30 de conduite (45 minutes, ou 15 + 30), la limite journalière de 9 h de conduite (10 h deux fois par semaine), le repos journalier de 11 h (9 h réduit, 3 fois maximum entre deux repos hebdomadaires), plus les temps de chargement, déchargement et attente.",
+    "départ lundi 6 h, 900 km à 75 km/h de moyenne = 12 h de conduite : pause de 45 min après 4 h 30, repos journalier après 9 h de conduite, arrivée le mardi après la fin du trajet.",
+    "arrivée = départ + conduite + pauses + repos + chargement/attente ; totaux à donner : conduite, pauses, repos, durée totale et date/heure d’arrivée.",
+    "oublier les pauses et le repos : l’arrivée réelle est toujours plus tard que distance ÷ vitesse.",
+    "donne-moi départ, distance, vitesse moyenne et temps de chargement, et je construis la chronologie avec toi.")),
+];
+
 export const BAC_PRO_KB: BacProKnowledgeEntry[] = [
+  ...routeAndMethodEntries,
   ...maritimeEntries,
   ...airEntries,
   ...roadEntries,
@@ -288,20 +423,68 @@ export function getBacProCalculation(message: string): string | null {
     }
   }
 
+  if ((text.includes("charge utile") || /\bcu\b/.test(text)) && asksForCalculation) {
+    const ptac = numberAfter(text, ["ptac", "mma"]);
+    const pv = numberAfter(text, ["masse a vide", "poids a vide", "pv"]);
+    if (ptac !== null && pv !== null) {
+      return calculation(
+        "Calcul de la charge utile",
+        `PTAC = ${formatNumber(ptac)} ; masse à vide (PV) = ${formatNumber(pv)}`,
+        "Charge utile (CU) = PTAC − masse à vide (PV)",
+        `${formatNumber(ptac)} − ${formatNumber(pv)}`,
+        `${formatNumber(ptac - pv)} (même unité que les données)`
+      );
+    }
+  }
+
+  if (text.includes("ptra") && asksForCalculation) {
+    const ptra = numberAfter(text, ["ptra"]);
+    const ensemble = numberAfter(text, ["poids de l'ensemble", "ensemble", "poids reel"]);
+    if (ptra !== null && ensemble !== null) {
+      const ok = ensemble <= ptra;
+      return calculation(
+        "Contrôle du PTRA",
+        `poids réel de l'ensemble = ${formatNumber(ensemble)} ; PTRA = ${formatNumber(ptra)}`,
+        "Le poids réel de l'ensemble (tracteur + remorque chargés) ne doit pas dépasser le PTRA",
+        `${formatNumber(ensemble)} ${ok ? "≤" : ">"} ${formatNumber(ptra)}`,
+        ok ? "conforme au PTRA (vérifier aussi chaque PTAC)" : "NON conforme : l'ensemble dépasse le PTRA"
+      );
+    }
+  }
+
   return null;
 }
 
-export function findBacProKnowledge(message: string): BacProKnowledgeEntry | null {
-  const text = normalize(message);
-  let best: { score: number; entry: BacProKnowledgeEntry | null } = { score: 0, entry: null };
+export interface BacProMatch {
+  entry: BacProKnowledgeEntry;
+  score: number;
+  /** Answer text; tied top entries are merged so no knowledge is orphaned. */
+  answer: string;
+}
 
-  for (const candidate of BAC_PRO_KB) {
-    const score = candidate.keywords
-      .map(normalize)
-      .filter(keyword => text.includes(keyword))
-      .length;
-    if (score > best.score) best = { score, entry: candidate };
+export function findBacProKnowledgeWithScore(message: string): BacProMatch | null {
+  let bestScore = 0;
+  const scored = BAC_PRO_KB.map((entry) => ({
+    entry,
+    score: scoreKeywords(message, entry.keywords),
+  })).filter((candidate) => candidate.score > 0);
+  if (scored.length === 0) return null;
+  bestScore = Math.max(...scored.map((candidate) => candidate.score));
+  const tied = scored.filter((candidate) => candidate.score === bestScore);
+  // Most specific first (fewest keywords), then merge distinct tied answers:
+  // duplicate-topic entries (e.g. CMR, douane) stay reachable instead of
+  // being shadowed forever by the first entry with the same keywords.
+  tied.sort((a, b) => a.entry.keywords.length - b.entry.keywords.length);
+  const answers: string[] = [];
+  for (const { entry } of tied.slice(0, 3)) {
+    if (!answers.some((answer) => answer.includes(entry.answer) || entry.answer.includes(answer))) {
+      answers.push(entry.answer);
+    }
   }
+  return { entry: tied[0].entry, score: bestScore, answer: answers.join("\n\n---\n\n") };
+}
 
-  return best.entry;
+export function findBacProKnowledge(message: string): BacProKnowledgeEntry | null {
+  const match = findBacProKnowledgeWithScore(message);
+  return match ? { ...match.entry, answer: match.answer } : null;
 }

@@ -77,20 +77,20 @@ export default function Co2Calc() {
           <div key={label}>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{label}</label>
             <input type="number" min={min} max={max} step={step} value={val} onChange={e => set(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40" />
+              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
           </div>
         ))}
         <div>
           <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Primary transport mode", "Mode de transport principal")}</label>
           <select value={primaryMode} onChange={e => setPrimaryMode(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40">
+            className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40">
             {MODES.map(m => <option key={m.key} value={m.key}>{m.emoji} {L(m.label_en, m.label_fr)}</option>)}
           </select>
         </div>
       </div>
 
       {/* Primary result */}
-      <div className="bg-gradient-to-br from-[#1a2e4a] to-blue-700 rounded-2xl p-5 text-white">
+      <div className="bg-gradient-to-br from-[#2456a6] to-blue-700 rounded-2xl p-5 text-white">
         <div className="flex items-center gap-2 mb-4">
           <span className="text-2xl">{primary.emoji}</span>
           <div>
@@ -125,7 +125,7 @@ export default function Co2Calc() {
 
       {/* Comparison table */}
       <div>
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-3">{L("All modes comparison", "Comparaison tous modes")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-3">{L("All modes comparison", "Comparaison tous modes")}</h3>
         <div className="space-y-2">
           {result.sort((a, b) => a.co2Kg - b.co2Kg).map(m => {
             const pct = maxCo2 > 0 ? Math.round((m.co2Kg / maxCo2) * 100) : 0;

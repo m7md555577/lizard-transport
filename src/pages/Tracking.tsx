@@ -148,11 +148,11 @@ export default function Tracking() {
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-4 mb-2">
-          <div className="w-12 h-12 bg-[#1a2e4a] dark:bg-blue-700 rounded-xl flex items-center justify-center flex-shrink-0">
+          <div className="w-12 h-12 bg-[#2456a6] dark:bg-blue-700 rounded-xl flex items-center justify-center flex-shrink-0">
             <Package className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-[#1a2e4a] dark:text-blue-300">{tx.title}</h1>
+            <h1 className="text-2xl font-bold text-[#2456a6] dark:text-blue-300">{tx.title}</h1>
             <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">{tx.subtitle}</p>
           </div>
         </div>
@@ -168,16 +168,16 @@ export default function Tracking() {
               type="text" value={input} onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleTrack()}
               placeholder={tx.inputPh}
-              className="w-full pl-10 pr-4 py-3 border border-slate-200 dark:border-slate-600 rounded-xl text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40 dark:focus:ring-blue-500/40 transition"
+              className="w-full pl-10 pr-4 py-3 border border-slate-200 dark:border-slate-600 rounded-xl text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 dark:focus:ring-blue-500/40 transition"
             />
           </div>
           <button onClick={handleTrack}
-            className="bg-[#1a2e4a] hover:bg-[#243d62] dark:bg-blue-700 dark:hover:bg-blue-600 text-white font-semibold px-6 py-3 rounded-xl transition text-sm flex items-center gap-2">
+            className="bg-[#2456a6] hover:bg-[#1d478c] dark:bg-blue-700 dark:hover:bg-blue-600 text-white font-semibold px-6 py-3 rounded-xl transition text-sm flex items-center gap-2">
             <Search className="w-4 h-4" /> {tx.btn}
           </button>
         </div>
         <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
-          {tx.demo} <span className="font-mono text-[#1a2e4a] dark:text-blue-400 font-semibold">
+          {tx.demo} <span className="font-mono text-[#2456a6] dark:text-blue-400 font-semibold">
             {Object.keys(SHIPMENTS).join(" · ")}
           </span>
         </p>
@@ -198,7 +198,7 @@ export default function Tracking() {
             {/* Tracking number */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 transition-colors">
               <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-1">Tracking #</p>
-              <p className="font-mono font-bold text-xl text-[#1a2e4a] dark:text-blue-300">{trackingNum}</p>
+              <p className="font-mono font-bold text-xl text-[#2456a6] dark:text-blue-300">{trackingNum}</p>
             </div>
 
             {/* Status timeline */}
@@ -269,7 +269,7 @@ export default function Tracking() {
               <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
                 <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
                   <span>{shipment.origin.split(",")[0]}</span>
-                  <span className="font-semibold text-[#1a2e4a] dark:text-blue-300">{shipment.distKm} km</span>
+                  <span className="font-semibold text-[#2456a6] dark:text-blue-300">{shipment.distKm} km</span>
                   <span>{shipment.dest.split(",")[0]}</span>
                 </div>
                 <div className="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2 relative overflow-hidden">
@@ -308,7 +308,7 @@ export default function Tracking() {
                       {/* Completed portion */}
                       <Polyline
                         positions={routePoints.slice(0, shipment.status === "delivered" ? routePoints.length : Math.floor(routePoints.length * 0.55))}
-                        color="#1a2e4a" weight={4} opacity={0.85}
+                        color="#2456a6" weight={4} opacity={0.85}
                       />
                       <FitRoute points={[routePoints[0], routePoints[routePoints.length - 1]]} />
                       {/* Origin marker */}
@@ -334,7 +334,7 @@ export default function Tracking() {
       {!shipment && !notFound && (
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-16 text-center transition-colors">
           <div className="text-6xl mb-4">🚛</div>
-          <h3 className="text-lg font-bold text-[#1a2e4a] dark:text-blue-300 mb-2">
+          <h3 className="text-lg font-bold text-[#2456a6] dark:text-blue-300 mb-2">
             {lang === "en" ? "Enter a tracking number to get started" : "Entrez un numéro de suivi pour commencer"}
           </h3>
           <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm mx-auto">
@@ -345,7 +345,7 @@ export default function Tracking() {
           <div className="flex flex-wrap justify-center gap-2 mt-5">
             {Object.keys(SHIPMENTS).map(k => (
               <button key={k} onClick={() => { setInput(k); }}
-                className="font-mono text-xs bg-slate-100 dark:bg-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-[#1a2e4a] dark:text-blue-300 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 transition">
+                className="font-mono text-xs bg-slate-100 dark:bg-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-[#2456a6] dark:text-blue-300 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 transition">
                 {k}
               </button>
             ))}

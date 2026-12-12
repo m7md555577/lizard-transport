@@ -3,12 +3,15 @@ import { MessageCircle, X, Send, Truck, HelpCircle, FileText, ChevronDown, Chevr
 import { useApp } from "@/context/AppContext";
 import { useLocation } from "wouter";
 import type { Lang } from "@/context/AppContext";
-import { BAC_PRO_KB, findBacProKnowledge, getBacProCalculation } from "@/lib/bacProKnowledge";
+import { BAC_PRO_KB, findBacProKnowledgeWithScore, getBacProCalculation } from "@/lib/bacProKnowledge";
+import { GLOSSARY, findGlossaryEntry, glossaryAnswer } from "@/lib/glossary";
+import { bestMatch, matchesAny, tokenize } from "@/lib/chatMatch";
 
 // ═══════════════════════════════════════════════════════════════════════════
-// FUTURE-READY AI PROVIDER HOOK
-// Set VITE_AI_PROVIDER_URL in .env to connect a real AI model.
-// Falls back to the knowledge base when not configured.
+// FUTURE PROVIDER HOOK (not connected, not advertised in the UI)
+// billemax is a virtual assistant running on the built-in knowledge base
+// and glossary below. A provider URL could be wired here later, in a
+// separately-scoped change; until then callAI is never used for answers.
 // ═══════════════════════════════════════════════════════════════════════════
 async function callAI(message: string, lang: Lang): Promise<string | null> {
   const url = import.meta.env.VITE_AI_PROVIDER_URL as string | undefined;
@@ -32,9 +35,14 @@ async function callAI(message: string, lang: Lang): Promise<string | null> {
 // ═══════════════════════════════════════════════════════════════════════════
 function detectLang(text: string, current: Lang): Lang {
   if (/[\u0600-\u06FF]/.test(text)) return "ar";
-  const lower = text.toLowerCase();
-  const frWords = ["bonjour","salut","merci","comment","qu'est","est-ce","c'est","quoi","je veux","vous","nous","les","des","du","une","palette","camion","devis","chauffeur","livraison","combien","quel","quelle","fret","poids","volume","calculer","douane"];
-  if (frWords.filter(w => lower.includes(w)).length >= 2) return "fr";
+  const tokens = new Set(tokenize(text));
+  const count = (words: string[]) => words.filter((w) => tokens.has(w)).length;
+  const fr = count(["bonjour", "salut", "merci", "comment", "quoi", "palette", "camion", "devis", "chauffeur", "livraison", "combien", "quel", "quelle", "fret", "poids", "calculer", "douane", "est", "les", "des", "une", "pour"]);
+  const en = count(["hello", "hi", "thanks", "thank", "what", "how", "price", "pallet", "truck", "driver", "delivery", "customs", "please", "the", "is", "for"]);
+  if (fr >= 2 && fr > en) return "fr";
+  if (en >= 2 && en > fr) return "en";
+  if (tokens.has("bonjour") || tokens.has("merci")) return "fr";
+  if (tokens.has("hello") || tokens.has("thanks")) return "en";
   return current;
 }
 
@@ -43,21 +51,21 @@ function detectLang(text: string, current: Lang): Lang {
 // ═══════════════════════════════════════════════════════════════════════════
 const GREETINGS: Record<Lang, string[]> = {
   en: [
-    "👋 Hello! I'm **billemax**, your Lazard Transport assistant.",
+    "👋 Hello! I'm **billemax**, the Lazard Transport virtual assistant.",
     "✌️ Hi there! **billemax** here, ready to help.",
     "🚛 Welcome aboard! I'm **billemax** from Lazard Transport.",
     "👋 Good to see you! **billemax** at your service.",
     "🌍 Hey! I'm **billemax**, your EU logistics expert.",
   ],
   fr: [
-    "👋 Bonjour ! Je suis **billemax**, votre assistant Lazard Transport.",
+    "👋 Bonjour ! Je suis **billemax**, l'assistant virtuel de Lazard Transport.",
     "🚛 On y va ! Je suis **billemax**, prêt à vous aider.",
     "✌️ Salut ! **billemax** à votre service.",
     "🌍 Bienvenue ! Moi c'est **billemax**, votre assistant Bac Pro Transport.",
     "👋 Bonjour à vous ! Je suis **billemax** de Lazard Transport.",
   ],
   ar: [
-    "👋 مرحباً! أنا **billemax**، مساعدك في لازار للنقل.",
+    "👋 مرحباً! أنا **billemax**، المساعد الافتراضي للازار للنقل.",
     "🚛 أهلاً وسهلاً! **billemax** في خدمتك.",
     "✌️ يلا نبدأ! أنا **billemax** خبير اللوجستيك.",
     "🌍 مرحباً بك! أنا **billemax** من لازار للنقل.",
@@ -67,7 +75,7 @@ const GREETINGS: Record<Lang, string[]> = {
 
 const WELCOMES: Record<Lang, string> = {
   en: "\n\nI can help you with:\n• 💰 Prices & quotes · 📍 Tracking\n• 🚛 Driver regulations · 📦 Pallets\n• 📋 Incoterms 2020 · 📄 Documents\n• 🔧 Logistics calculators · ❓ Quiz mode\n\nType a question or use the quick actions!",
-  fr: "\n\nJe peux vous aider avec les bases du Bac Pro Transport :\n• Fret maritime, aérien et routier\n• UP, volume, poids taxable, BAF, CAF et fret total\n• Incoterms, CMR, BL, AWB et documents\n• Douane, TVA, EORI et codes douaniers\n\nPour un calcul, envoyez les données et la formule de votre exercice.",
+  fr: "\n\nJe peux vous aider avec les bases du Bac Pro Transport :\n• Glossaire : PTAC, PTRA, charge utile, BAF, CAF, LDM…\n• Fret maritime, aérien et routier, UP et poids taxable\n• Incoterms 2020, CMR, BL, AWB et documents\n• Douane, EORI, temps de conduite et de repos\n\nPour un calcul, envoyez les données et la formule de votre exercice.",
   ar: "\n\nيمكنني مساعدتك في:\n• 💰 الأسعار والعروض · 📍 تتبع الشحنات\n• 🚛 لوائح السائقين · 📦 المنصات\n• 📋 إنكوترمز 2020 · 📄 الوثائق\n• 🔧 الحاسبات · ❓ وضع الاختبار\n\nاكتب سؤالاً أو استخدم الأزرار السريعة!",
 };
 
@@ -101,6 +109,7 @@ interface KBEntry {
   answer_en: string;
   answer_fr: string;
   answer_ar?: string;
+  casual?: boolean;
   suggests?: SuggestItem[];
 }
 
@@ -117,6 +126,9 @@ interface QuizQuestion {
 interface DocStep {
   q_en: string;
   q_fr: string;
+  q_ar?: string;
+  yes_ar?: string;
+  no_ar?: string;
   yes_en: string;
   yes_fr: string;
   no_en: string;
@@ -141,14 +153,14 @@ interface Message {
 // NAVIGATION QUICK ACTIONS
 // ═══════════════════════════════════════════════════════════════════════════
 const NAV_ACTIONS: NavAction[] = [
-  { emoji: "💰", label_en: "Calculate Price",     label_fr: "Calculer un devis",    label_ar: "حساب السعر",       path: "/calculator" },
-  { emoji: "📍", label_en: "Track Shipment",      label_fr: "Suivre un envoi",      label_ar: "تتبع الشحنة",      path: "/tracking"   },
-  { emoji: "📋", label_en: "Incoterms",           label_fr: "Incoterms",            label_ar: "إنكوترمز",         path: "/incoterms"  },
-  { emoji: "🚛", label_en: "Driver Rules",        label_fr: "Règles chauffeur",     label_ar: "قواعد السائق",     path: "/driver"     },
-  { emoji: "📄", label_en: "Documents",           label_fr: "Documents",            label_ar: "الوثائق",          path: "/documents"  },
-  { emoji: "🔧", label_en: "Logistics Tools",     label_fr: "Outils logistiques",   label_ar: "أدوات لوجستية",   path: "/tools"      },
-  { emoji: "📏", label_en: "Distance Calculator", label_fr: "Calculateur distance", label_ar: "حساب المسافة",    path: "/distance"   },
-  { emoji: "📞", label_en: "Contact",             label_fr: "Contact",              label_ar: "اتصل بنا",         path: "/contact"    },
+  { emoji: "🚛", label_en: "Transport",          label_fr: "Transport",            label_ar: "النقل",            path: "/transport"                },
+  { emoji: "📍", label_en: "Track Shipment",     label_fr: "Suivre un envoi",      label_ar: "تتبع الشحنة",      path: "/transport?section=suivi"      },
+  { emoji: "🧑‍✈️", label_en: "Driver Rules",       label_fr: "Règles chauffeur",     label_ar: "قواعد السائق",     path: "/transport?section=chauffeur"  },
+  { emoji: "📦", label_en: "Logistics",          label_fr: "Logistique",           label_ar: "اللوجستيك",        path: "/logistique"               },
+  { emoji: "🔧", label_en: "Logistics Tools",    label_fr: "Outils logistiques",   label_ar: "أدوات لوجستية",    path: "/logistique?section=outils"    },
+  { emoji: "📋", label_en: "Incoterms",          label_fr: "Incoterms",            label_ar: "إنكوترمز",         path: "/logistique?section=incoterms" },
+  { emoji: "📄", label_en: "Documents",          label_fr: "Documents",            label_ar: "الوثائق",          path: "/logistique?section=documents" },
+  { emoji: "📞", label_en: "Contact",            label_fr: "Contact",              label_ar: "اتصل بنا",         path: "/contact"                  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -211,12 +223,12 @@ const LEGACY_QUIZ: QuizQuestion[] = [
   },
   {
     q_en: "⚖️ What is the **maximum GVW** for a standard articulated truck (semi) in the EU?",
-    q_fr: "⚖️ Quel est le **PTAC maximum** d'un camion articulé (semi) en UE ?",
+    q_fr: "⚖️ Quelle est la **masse maximale de l'ensemble** articulé (tracteur + semi) en UE ?",
     options_en: ["32 tonnes", "36 tonnes", "40 tonnes", "44 tonnes"],
     options_fr: ["32 tonnes", "36 tonnes", "40 tonnes", "44 tonnes"],
     correct: 2,
-    explain_en: "✅ Correct! **40 tonnes GVW** for a standard articulated truck. It can be up to **44t** when carrying an ISO container on combined transport.",
-    explain_fr: "✅ Correct ! **40 tonnes PTAC** pour un camion articulé standard. Il peut aller jusqu'à **44t** lors du transport combiné avec conteneur ISO.",
+    explain_en: "✅ Correct! **40 tonnes** maximum combination mass (GCW/PTRA) for a standard articulated truck, up to **44t** in combined transport with an ISO container.",
+    explain_fr: "✅ Correct ! **40 tonnes** de masse maximale d'ensemble (PTRA/MMA ensemble) pour un articulé standard, jusqu'à **44t** en transport combiné avec conteneur ISO.",
   },
   {
     q_en: "⏰ What is the **minimum weekly rest** for EU truck drivers?",
@@ -224,12 +236,12 @@ const LEGACY_QUIZ: QuizQuestion[] = [
     options_en: ["24 hours", "36 hours", "45 hours", "56 hours"],
     options_fr: ["24 heures", "36 heures", "45 heures", "56 heures"],
     correct: 2,
-    explain_en: "✅ Correct! Minimum weekly rest is **45 hours**. It can be reduced to 24h maximum twice per 4-week period, but the reduction must be compensated within 3 weeks.",
-    explain_fr: "✅ Correct ! Le repos hebdomadaire minimum est **45 heures**. Il peut être réduit à 24h max 2 fois par période de 4 semaines, mais la réduction doit être compensée dans les 3 semaines.",
+    explain_en: "✅ Correct! Normal weekly rest is **45 hours**. In two consecutive weeks you need two regular 45h rests, or one regular plus one reduced rest of at least 24h; the reduction must be compensated before the end of the third following week.",
+    explain_fr: "✅ Correct ! Le repos hebdomadaire normal est **45 heures**. Sur deux semaines consécutives : deux repos de 45h, ou un repos normal + un repos réduit d'au moins 24h ; la réduction doit être compensée avant la fin de la 3e semaine suivante.",
   },
 ];
 
-const QUIZ: QuizQuestion[] = [
+const CURRENT_QUIZ: QuizQuestion[] = [
   {
     q_en: "What does **BAF** mean in maritime transport?",
     q_fr: "Que signifie **BAF** dans le transport maritime ?",
@@ -304,16 +316,25 @@ const QUIZ: QuizQuestion[] = [
   },
 ];
 
+// Legacy + current questions merged (duplicate CMR question dropped),
+// so no quiz knowledge is orphaned.
+const QUIZ: QuizQuestion[] = [
+  ...LEGACY_QUIZ.filter((q) => !q.q_en.includes("What is the **CMR**")),
+  ...CURRENT_QUIZ,
+];
+
 // ═══════════════════════════════════════════════════════════════════════════
 // DOCUMENT ASSISTANT FLOW
 // ═══════════════════════════════════════════════════════════════════════════
-const LEGACY_DOC_FLOW: DocStep[] = [
+const DOC_FLOW: DocStep[] = [
   // Step 0
   {
     q_en: "📄 **Document Assistant** — Let's find the right documents for your shipment.\n\nIs this an **international shipment** (crossing a border)?",
     q_fr: "📄 **Assistant documentaire** — Trouvons les bons documents pour votre envoi.\n\nS'agit-il d'un **envoi international** (franchissement de frontière) ?",
     yes_en: "Yes, international", no_en: "No, domestic (France only)",
     yes_fr: "Oui, international", no_fr: "Non, national (France uniquement)",
+    q_ar: "📄 **مساعد الوثائق** — لنجد الوثائق المناسبة لشحنتك.\n\nهل هي **شحنة دولية** تعبر حدوداً؟",
+    yes_ar: "نعم، دولية", no_ar: "لا، داخل فرنسا فقط",
     yes_next: 1, no_next: "result",
     no_docs: ["Commercial invoice / Bon de livraison", "Packing list", "Driver's licence", "Vehicle registration (carte grise)"],
   },
@@ -323,6 +344,8 @@ const LEGACY_DOC_FLOW: DocStep[] = [
     q_fr: "La destination est-elle **dans l'UE** (marché unique) ?",
     yes_en: "Yes, EU country", no_en: "No, outside EU (UK, CH, TR…)",
     yes_fr: "Oui, pays UE", no_fr: "Non, hors UE (UK, CH, TR…)",
+    q_ar: "هل الوجهة **داخل الاتحاد الأوروبي**؟",
+    yes_ar: "نعم، دولة أوروبية", no_ar: "لا، خارج الاتحاد الأوروبي",
     yes_next: 2, no_next: "result",
     no_docs: ["CMR consignment note ⭐ MANDATORY", "Commercial invoice", "Packing list", "Export customs declaration (DAU/SAD)", "EUR 1 certificate (if applicable)", "EORI number", "Driver CPC certificate", "Community licence"],
   },
@@ -332,31 +355,14 @@ const LEGACY_DOC_FLOW: DocStep[] = [
     q_fr: "Transportez-vous des **marchandises de valeur ou fragiles** (électronique, pharma, art) ?",
     yes_en: "Yes, sensitive goods", no_en: "No, standard goods",
     yes_fr: "Oui, marchandises sensibles", no_fr: "Non, marchandises standard",
+    q_ar: "هل تنقل **بضائع ثمينة أو هشة** (إلكترونيات، أدوية، أعمال فنية)؟",
+    yes_ar: "نعم، بضائع حساسة", no_ar: "لا، بضائع عادية",
     yes_next: "result", no_next: "result",
     yes_docs: ["CMR consignment note ⭐ MANDATORY", "Commercial invoice", "Packing list", "All-risks cargo insurance certificate", "Driver CPC certificate", "Community licence", "Tachograph records"],
     no_docs: ["CMR consignment note ⭐ MANDATORY", "Commercial invoice", "Packing list", "Driver CPC certificate", "Community licence", "Tachograph records"],
   },
 ];
 
-const DOC_FLOW: DocStep[] = [
-  {
-    q_en: "Document Assistant — Is this an international shipment crossing a border?",
-    q_fr: "Assistant documentaire — Votre envoi traverse-t-il une frontière ?",
-    yes_en: "Yes, international", no_en: "No, France only",
-    yes_fr: "Oui, international", no_fr: "Non, France uniquement",
-    yes_next: 1, no_next: "result",
-    no_docs: ["CMR / lettre de voiture", "Facture commerciale", "Packing list / liste de colisage"],
-  },
-  {
-    q_en: "Is a customs document required for this shipment?",
-    q_fr: "Un document douanier est-il nécessaire pour cet envoi ?",
-    yes_en: "Yes, customs involved", no_en: "No customs document",
-    yes_fr: "Oui, passage en douane", no_fr: "Non, pas de document douanier",
-    yes_next: "result", no_next: "result",
-    yes_docs: ["CMR / lettre de voiture", "Facture commerciale", "Packing list / liste de colisage", "Document douanier"],
-    no_docs: ["CMR / lettre de voiture", "Facture commerciale", "Packing list / liste de colisage"],
-  },
-];
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KNOWLEDGE BASE
@@ -369,6 +375,7 @@ const KB: KBEntry[] = [
     answer_en: "😊 I'm doing great, thanks for asking! Just here ready to help with anything transport & logistics related. How about you — what can I help you with today?",
     answer_fr: "😊 Ça va très bien, merci de demander ! Je suis là pour vous aider sur tout ce qui touche au transport et à la logistique. Et vous, qu'est-ce que je peux faire pour vous ?",
     answer_ar: "😊 الحمدلله تمام، شكراً على سؤالك! أنا هنا جاهز أساعدك بأي شي يخص النقل واللوجستيك. وانته شلونك؟ وش تحتاج اليوم؟",
+    casual: true,
   },
   {
     keywords_en: ["thank you","thanks","thx","appreciate","much appreciated","great job","well done"],
@@ -377,30 +384,34 @@ const KB: KBEntry[] = [
     answer_en: "🙏 You're very welcome! Happy to help anytime. Let me know if you have any other question about transport, logistics, or anything on the site!",
     answer_fr: "🙏 Avec plaisir ! N'hésitez pas si vous avez d'autres questions sur le transport, la logistique ou le site.",
     answer_ar: "🙏 العفو، أي وقت تحتاج فيه! لا تتردد تسألني عن أي شي يخص النقل أو اللوجستيك أو أي صفحة بالموقع.",
+    casual: true,
   },
   {
-    keywords_en: ["bye","goodbye","see you","see ya","gotta go","i'm leaving","take care","later"],
+    keywords_en: ["bye","goodbye","see you","see ya","gotta go","take care"],
     keywords_fr: ["au revoir","à bientôt","à plus","je m'en vais","bonne journée","bonne soirée"],
     keywords_ar: ["مع السلامة","باي","تصبح على خير","الله وياك","إلى اللقاء","خلاص باي","سلامات","اشوفك بعدين"],
     answer_en: "👋 Take care! Come back anytime you need help with transport or logistics — I'll be right here.",
     answer_fr: "👋 Prenez soin de vous ! Revenez quand vous voulez pour toute question de transport ou logistique.",
     answer_ar: "👋 مع السلامة! ارجعلي أي وقت تحتاج مساعدة بالنقل أو اللوجستيك، راح أكون هنا.",
+    casual: true,
   },
   {
-    keywords_en: ["who are you","what is your name","your name","are you a robot","are you ai","are you human"],
-    keywords_fr: ["qui es-tu","quel est ton nom","comment tu t'appelles","es-tu un robot","es-tu une ia"],
+    keywords_en: ["who are you","what is your name","your name","are you a robot","are you ai","are you an ai","are you human","virtual assistant"],
+    keywords_fr: ["qui es-tu","quel est ton nom","comment tu t'appelles","es-tu un robot","es-tu une ia","assistant virtuel"],
     keywords_ar: ["مين انته","شو اسمك","ما اسمك","انته روبوت","انته ذكاء اصطناعي","مين حضرتك","منو انته"],
-    answer_en: "🤖 I'm **billemax**, the virtual assistant for Lazard Transport! I run on a built-in knowledge base to answer your questions about transport, logistics, pricing, documents, and more — instantly and for free.",
-    answer_fr: "🤖 Je suis **billemax**, l'assistant virtuel de Lazard Transport ! Je fonctionne avec une base de connaissances intégrée pour répondre à vos questions sur le transport, la logistique, les tarifs, les documents, et plus — instantanément et gratuitement.",
+    answer_en: "🤖 I'm **billemax**, the virtual assistant for Lazard Transport — not an AI model. I answer from a built-in knowledge base and glossary about transport, logistics, documents and school exercises, instantly and for free.",
+    answer_fr: "🤖 Je suis **billemax**, l'assistant virtuel de Lazard Transport — pas un modèle d'IA. Je réponds à partir d'une base de connaissances et d'un glossaire intégrés : transport, logistique, documents et exercices de Bac Pro, instantanément et gratuitement.",
     answer_ar: "🤖 أنا **billemax**، المساعد الافتراضي لشركة Lazard Transport! أشتغل بقاعدة معرفة مدمجة أجاوبك فيها على أسئلتك عن النقل واللوجستيك والأسعار والوثائق وغيرها — بشكل فوري ومجاني.",
+    casual: true,
   },
   {
-    keywords_en: ["joke","make me laugh","funny","tell me something funny"],
-    keywords_fr: ["blague","fais-moi rire","raconte une blague","quelque chose de drôle"],
+    keywords_en: ["joke","make me laugh","tell me something funny"],
+    keywords_fr: ["blague","fais-moi rire","raconte une blague"],
     keywords_ar: ["نكتة","ضحكني","قول نكتة","شي مضحك"],
     answer_en: "😄 Why did the truck driver bring a ladder to work? Because he heard the delivery was **going up** in the world! 🚛📈\n\nOkay, back to business — need help with anything transport-related?",
     answer_fr: "😄 Pourquoi le camionneur a-t-il apporté une échelle au travail ? Parce qu'il avait entendu que la livraison allait **monter** en flèche ! 🚛📈\n\nBon, revenons au sérieux — besoin d'aide sur un sujet transport ?",
     answer_ar: "😄 ليش السائق حط سلم بالشاحنة؟ لأنه سمع إن التوصيل رايح **يطلع** فوق! 🚛📈\n\nطيب نرجع للجد، تحتاج مساعدة بشي يخص النقل؟",
+    casual: true,
   },
   {
     keywords_en: ["how old are you","when were you created","who made you","who built you","who created you"],
@@ -409,13 +420,15 @@ const KB: KBEntry[] = [
     answer_en: "🛠️ I was built as part of the Lazard Transport project to help visitors quickly with logistics questions. I don't have an age, but I'm always ready to help!",
     answer_fr: "🛠️ J'ai été créé dans le cadre du projet Lazard Transport pour aider rapidement les visiteurs sur les questions de logistique. Je n'ai pas d'âge, mais je suis toujours prêt à aider !",
     answer_ar: "🛠️ أنا اتسويت كجزء من مشروع Lazard Transport عشان أساعد الزوار بسرعة بأسئلة اللوجستيك. ماعندي عمر، بس دايماً جاهز أساعد!",
+    casual: true,
   },
   {
-    keywords_en: ["hello","hi","hey","good morning","greet","start","help","what can"],
-    keywords_fr: ["bonjour","salut","coucou","bonsoir","aide","comment","qu'est-ce"],
+    keywords_en: ["hello","hi","hey","good morning","good afternoon","good evening"],
+    keywords_fr: ["bonjour","salut","coucou","bonsoir"],
     keywords_ar: ["مرحبا","هلا","السلام عليكم","صباح الخير","مساء الخير","اهلين","هاي","سلام"],
     answer_en: "👋 Hello! I'm **billemax**, your logistics assistant.\n\nAsk me about pricing, tracking, Incoterms, driver rules, pallets, documents, or type **quiz** to test your logistics knowledge!",
     answer_fr: "👋 Bonjour ! Je suis **billemax**, votre assistant logistique.\n\nPosez-moi des questions sur les tarifs, le suivi, les Incoterms, les règles chauffeur, les palettes, les documents, ou tapez **quiz** pour tester vos connaissances !",
+    answer_ar: "👋 مرحباً! أنا **billemax**، المساعد الافتراضي للوجستيك.\n\nاسألني عن الأسعار أو التتبع أو إنكوترمز أو قواعد السائق أو المنصات أو الوثائق، أو اكتب **اختبار** لتجربة معلوماتك!",
     suggests: [
       { label_en: "💰 Prices", label_fr: "💰 Tarifs", label_ar: "💰 الأسعار", query: "price cost rate" },
       { label_en: "📍 Track", label_fr: "📍 Suivi", label_ar: "📍 تتبع", query: "track shipment" },
@@ -423,10 +436,12 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["price","cost","rate","how much","charge","fee","tariff","pricing","quote","estimate"],
+    keywords_en: ["price","cost","rate","how much","pricing","quote","estimate","transport price"],
     keywords_fr: ["prix","coût","tarif","combien","frais","tarification","devis","estimation"],
+    keywords_ar: ["السعر","الأسعار","كم يكلف","التكلفة","عرض سعر","التسعيرة"],
     answer_en: "📊 **Our transport rates:**\n• Base rate: **1.20 €/km**\n• Pallet surcharge: **5.00 €/pallet**\n• Fuel surcharge: ~28–36 L/100km (truck)\n• Tolls: 0.12–0.22 €/km depending on vehicle\n\n**Formula:** (distance × 1.20) + (pallets × 5.00)\n\n💡 Use the **Cost Simulator** for a full breakdown!",
     answer_fr: "📊 **Nos tarifs de transport :**\n• Tarif de base : **1,20 €/km**\n• Supplément palette : **5,00 €/palette**\n• Surcharge carburant : ~28–36 L/100km (camion)\n• Péages : 0,12–0,22 €/km selon le véhicule\n\n**Formule :** (distance × 1,20) + (palettes × 5,00)\n\n💡 Utilisez le **Simulateur de coût** pour le détail complet !",
+    answer_ar: "📊 **أسعار النقل عندنا:**\n• السعر الأساسي: **1.20 يورو/كم**\n• إضافة المنصة: **5.00 يورو/منصة**\n• الوقود: حوالي 28–36 لتر/100كم (شاحنة)\n• رسوم الطرق: 0.12–0.22 يورو/كم حسب المركبة\n\n**الصيغة:** (المسافة × 1.20) + (المنصات × 5.00)",
     suggests: [
       { label_en: "📏 Calc distance", label_fr: "📏 Calculer km", query: "distance km" },
       { label_en: "📦 Pallet specs", label_fr: "📦 Palettes", query: "pallet eur size" },
@@ -434,30 +449,36 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["delivery","time","long","duration","when","arrive","days","hours","fast","deadline"],
-    keywords_fr: ["livraison","délai","temps","combien de temps","arriver","jours","heures","rapide"],
+    keywords_en: ["delivery","delivery time","how long","transit time","delivery deadline"],
+    keywords_fr: ["livraison","délai","délai de livraison","combien de temps"],
+    keywords_ar: ["التوصيل","مدة التوصيل","كم يستغرق","وقت التسليم","التسليم"],
     answer_en: "⏱️ **Estimated delivery times:**\n• Within France: **1–2 business days**\n• Neighbouring EU (BE, DE, ES, IT): **2–3 days**\n• EU cross-border (PL, RO, PT): **3–5 days**\n• UK (post-Brexit + customs): **4–6 days**\n\n⚠️ Times depend on route, traffic, and customs clearance.",
     answer_fr: "⏱️ **Délais de livraison estimés :**\n• En France : **1–2 jours ouvrés**\n• UE limitrophe (BE, DE, ES, IT) : **2–3 jours**\n• UE transfrontalier (PL, RO, PT) : **3–5 jours**\n• Royaume-Uni (Brexit + douanes) : **4–6 jours**",
+    answer_ar: "⏱️ **أوقات التوصيل التقديرية:**\n• داخل فرنسا: **1–2 يوم عمل**\n• دول أوروبية مجاورة: **2–3 أيام**\n• عبر أوروبا: **3–5 أيام**\n• بريطانيا (مع الجمارك): **4–6 أيام**\n\n⚠️ تعتمد الأوقات على الطريق والازدحام والتخليص الجمركي.",
     suggests: [
       { label_en: "📍 Track shipment", label_fr: "📍 Suivre envoi", query: "track shipment" },
       { label_en: "🌍 International", label_fr: "🌍 International", query: "international transport europe" },
     ],
   },
   {
-    keywords_en: ["track","tracking","shipment","where","package","status","locate","find","number","follow"],
-    keywords_fr: ["suivi","suivre","expédition","où","colis","statut","localiser","numéro","tracer"],
+    keywords_en: ["tracking","track shipment","shipment status","tracking number","where is my shipment"],
+    keywords_fr: ["suivi","suivre un envoi","suivi colis","numéro de suivi","où est mon colis"],
+    keywords_ar: ["تتبع الشحنة","التتبع","أين شحنتي","رقم التتبع","تتبع"],
     answer_en: "📍 **Track your shipment:**\n1. Click **Tracking** in the navigation\n2. Enter your tracking number (e.g. LT2025001)\n3. Watch the **live animated map**!\n\nDemo numbers: **LT2025001** to **LT2025005**",
     answer_fr: "📍 **Suivre votre expédition :**\n1. Cliquez sur **Suivi** dans la navigation\n2. Entrez votre numéro de suivi (ex. LT2025001)\n3. Regardez la **carte animée en direct** !\n\nNuméros de démo : **LT2025001** à **LT2025005**",
+    answer_ar: "📍 **تتبع شحنتك:**\n1. اضغط **النقل** ثم قسم التتبع\n2. أدخل رقم التتبع (مثال LT2025001)\n3. شاهد **الخريطة المتحركة مباشرة**!\n\nأرقام تجريبية: **LT2025001** إلى **LT2025005**",
     suggests: [
       { label_en: "💰 Estimate cost", label_fr: "💰 Estimer coût", query: "price cost rate" },
       { label_en: "📄 CMR doc", label_fr: "📄 Document CMR", query: "cmr document" },
     ],
   },
   {
-    keywords_en: ["driver","break","rest","regulation","eu","rules","hours","continuous","driving","561","tachograph"],
-    keywords_fr: ["chauffeur","pause","repos","réglementation","ue","règles","heures","conduite","561","tachygraphe"],
-    answer_en: "🚛 **EU Driving Regulations (Reg. 561/2006):**\n\n**Daily limits:**\n• Max **4h30** continuous driving → mandatory **45 min break**\n• Max **9h/day** (10h twice per week)\n• Min **11h daily rest** (9h reduced twice/week)\n\n**Weekly:**\n• Max **56h** per week / **90h** per 2 weeks\n• Min **45h** weekly rest\n\n🚛 Use the **Driver Panel** for a full schedule!",
-    answer_fr: "🚛 **Réglementation UE conduite (Rég. 561/2006) :**\n\n**Limites journalières :**\n• Max **4h30** de conduite continue → pause **45 min** obligatoire\n• Max **9h/jour** (10h 2×/semaine)\n• Repos journalier min **11h** (réduit 2×/semaine)\n\n**Hebdomadaires :**\n• Max **56h**/semaine · **90h**/2 semaines\n• Repos hebdo min **45h**\n\n🚛 Utilisez le **Panneau Chauffeur** !",
+    keywords_en: ["driver","driver rules","driving hours","continuous driving","rest rules","eu regulation 561","561"],
+    keywords_fr: ["chauffeur","règles chauffeur","réglementation chauffeur","conduite continue","temps de conduite","temps de repos","561"],
+    keywords_ar: ["السائق","قواعد السائق","أوقات القيادة","الراحة اليومية","استراحة السائق"],
+    answer_en: "🚛 **EU Driving Regulations (Reg. 561/2006):**\n\n**Daily limits:**\n• Max **4h30** continuous driving → mandatory **45 min break**\n• Max **9h/day** (10h twice per week)\n• Min **11h daily rest** (reduced to **9h max 3 times between two weekly rests**, no compensation)\n\n**Weekly:**\n• Max **56h** per week / **90h** per 2 weeks\n• Normal weekly rest **45h** (reduced ≥24h only with compensation)\n\n🚛 Use the **Driver Panel** for a full schedule!",
+    answer_fr: "🚛 **Réglementation UE conduite (Rég. 561/2006) :**\n\n**Limites journalières :**\n• Max **4h30** de conduite continue → pause **45 min** obligatoire\n• Max **9h/jour** (10h 2×/semaine)\n• Repos journalier normal **11h** (réduit à **9h, 3 fois maximum entre deux repos hebdomadaires**, sans compensation)\n\n**Hebdomadaires :**\n• Max **56h**/semaine · **90h**/2 semaines\n• Repos hebdomadaire normal **45h** (réduit ≥24h seulement avec compensation)\n\n🚛 Utilisez le **Panneau Chauffeur** !",
+    answer_ar: "🚛 **قواعد القيادة الأوروبية (561/2006):**\n\n• قيادة متواصلة **4 ساعات و30 دقيقة** كحد أقصى ثم استراحة **45 دقيقة** (أو 15 + 30)\n• قيادة يومية **9 ساعات** كحد أقصى (10 ساعات مرتين أسبوعياً)\n• راحة يومية عادية **11 ساعة** (مخفضة إلى **9 ساعات، 3 مرات كحد أقصى بين راحتين أسبوعيتين**، دون تعويض)\n• راحة أسبوعية عادية **45 ساعة**\n• بحد أقصى **56 ساعة** قيادة أسبوعياً و**90 ساعة** خلال أسبوعين",
     suggests: [
       { label_en: "📟 Tachograph", label_fr: "📟 Tachygraphe", query: "tachograph digital card" },
       { label_en: "❓ Quiz me!", label_fr: "❓ Testez-moi !", query: "quiz" },
@@ -466,28 +487,34 @@ const KB: KBEntry[] = [
   {
     keywords_en: ["tachograph","tacho","digital","record","card","download","driver card"],
     keywords_fr: ["tachygraphe","chronotachygraphe","numérique","enregistrement","carte chauffeur","téléchargement"],
+    keywords_ar: ["التاكوغراف","مسجل القيادة","بطاقة السائق"],
     answer_en: "📟 **Tachograph rules (EU):**\n• All trucks >3.5t: **digital tachograph** mandatory\n• Driver card download: every **28 days** max\n• Vehicle unit download: every **90 days** max\n• Data kept: **1 year** (driver) / **1 year** (company)\n• Since 2019: **Smart tachograph** (2nd gen) on new vehicles",
     answer_fr: "📟 **Règles tachygraphe (UE) :**\n• Tous camions >3,5t : **tachygraphe numérique** obligatoire\n• Téléchargement carte : tous les **28 jours** max\n• Téléchargement appareil : tous les **90 jours** max\n• Données conservées : **1 an** (chauffeur & entreprise)\n• Depuis 2019 : **tachygraphe intelligent** (2e gen) sur nouveaux véhicules",
+    answer_ar: "📟 **قواعد التاكوغراف (الاتحاد الأوروبي):**\n• كل شاحنة فوق 3.5 طن: **تاكوغراف رقمي** إلزامي\n• تنزيل بطاقة السائق: كل **28 يوماً** كحد أقصى\n• تنزيل بيانات الجهاز: كل **90 يوماً** كحد أقصى\n• حفظ البيانات: **سنة واحدة**\n• منذ 2019: **تاكوغراف ذكي** في المركبات الجديدة",
     suggests: [
       { label_en: "🚛 Driver rules", label_fr: "🚛 Règles conduite", query: "driver break rest eu regulation" },
       { label_en: "🌍 International", label_fr: "🌍 International", query: "international transport" },
     ],
   },
   {
-    keywords_en: ["pallet","eur","size","dimension","weight","load","standard","epal"],
-    keywords_fr: ["palette","eur","taille","dimension","poids","charge","standard","epal"],
+    keywords_en: ["pallet","eur pallet","epal","pallet size","pallet dimensions","pallet weight"],
+    keywords_fr: ["palette","palette eur","epal","taille palette","dimensions palette","poids palette"],
+    keywords_ar: ["المنصة الأوروبية","المنصات","مقاس المنصة","منصة يورو"],
     answer_en: "📦 **EUR Pallet (EPAL) specs:**\n• Size: **120 × 80 cm**\n• Max static load: **1,500 kg**\n• Max dynamic load: **1,000 kg**\n• Max stacked height: **220 cm** loaded\n• Pallet weight: ~25 kg\n\n**Other types:** UK (120×100), Half (80×60)\n\n📐 Use the **Pallet Calculator** to check truck fit!",
     answer_fr: "📦 **Spécifications palette EUR (EPAL) :**\n• Taille : **120 × 80 cm**\n• Charge statique max : **1 500 kg**\n• Charge dynamique max : **1 000 kg**\n• Hauteur max chargée : **220 cm**\n• Poids palette : ~25 kg\n\n**Autres :** UK (120×100), Demi (80×60)\n\n📐 Utilisez le **Calculateur palettes** !",
+    answer_ar: "📦 **المنصة الأوروبية EUR:**\n• المقاس: **120 × 80 سم**\n• حمولة ثابتة قصوى: **1500 كغ**\n• حمولة متحركة قصوى: **1000 كغ**\n• وزن المنصة: حوالي 25 كغ\n\nالمقطورة القياسية تتسع لـ**33 منصة** على الأرضية.",
     suggests: [
       { label_en: "🚛 Truck capacity", label_fr: "🚛 Capacité camion", query: "truck capacity semi pallets" },
       { label_en: "📐 Volume/LDM", label_fr: "📐 Volume/LDM", query: "volume loading metre ldm" },
     ],
   },
   {
-    keywords_en: ["truck","vehicle","capacity","semi","trailer","van","payload","max weight","how many pallets"],
-    keywords_fr: ["camion","véhicule","capacité","semi-remorque","camionnette","charge utile","poids max","combien de palettes"],
+    keywords_en: ["truck","truck capacity","how many pallets","truck types","semi trailer capacity"],
+    keywords_fr: ["camion","capacité camion","combien de palettes","types de camions"],
+    keywords_ar: ["الشاحنة","سعة الشاحنة","كم منصة","أنواع الشاحنات"],
     answer_en: "🚛 **European truck capacities:**\n\n• **Van (3.5t):** 4 pallets · ~900 kg\n• **Light Truck (7.5t):** 8 pallets · ~4,500 kg\n• **Freight Truck (20t):** 16 pallets · ~12,000 kg\n• **Semi-trailer (24t):** **33 pallets** · ~24,000 kg\n\n📏 Trailer dimensions: **13.6m × 2.4m × 2.7m**",
     answer_fr: "🚛 **Capacités des camions européens :**\n\n• **Camionnette (3,5t) :** 4 palettes · ~900 kg\n• **Porteur léger (7,5t) :** 8 palettes · ~4 500 kg\n• **Camion de fret (20t) :** 16 palettes · ~12 000 kg\n• **Semi-remorque (24t) :** **33 palettes** · ~24 000 kg\n\n📏 Remorque : **13,6m × 2,4m × 2,7m**",
+    answer_ar: "🚛 **سعات الشاحنات الأوروبية:**\n• **فان (3.5 طن):** 4 منصات · حوالي 900 كغ\n• **شاحنة خفيفة (7.5 طن):** 8 منصات · حوالي 4500 كغ\n• **شاحنة شحن (20 طناً):** 16 منصة · حوالي 12000 كغ\n• **نصف مقطورة:** **33 منصة** · حوالي 24000 كغ\n\n📏 أبعاد المقطورة: **13.6م × 2.4م × 2.7م**",
     suggests: [
       { label_en: "📦 Pallet specs", label_fr: "📦 Palettes", query: "pallet eur size dimension" },
       { label_en: "📐 Volume", label_fr: "📐 Volume", query: "volume m3 loading metre" },
@@ -495,67 +522,81 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["volume","m3","cubic","loading metre","ldm","linear","space"],
-    keywords_fr: ["volume","m3","cubique","mètre linéaire","ldm","linéaire","espace"],
+    keywords_en: ["volume","m3","loading metre","ldm","cubic metres"],
+    keywords_fr: ["volume","m3","mètre linéaire","ldm"],
+    keywords_ar: ["الحجم","المتر الطولي","حساب الحجم"],
     answer_en: "📐 **Volume & Loading Metres:**\n\n**Volume:** L × W × H (metres) = m³\n\n**Loading metres (ldm):** floor area ÷ 2.4m\n• 1 EUR pallet = **0.4 ldm**\n• Full trailer = 33 pallets = **13.2 ldm**\n• 1 m² floor = **0.417 ldm**\n\n💡 Use the **Volume Calculator** in Logistics Tools!",
     answer_fr: "📐 **Volume et mètres linéaires :**\n\n**Volume :** L × l × H (mètres) = m³\n\n**Mètres linéaires (ldm) :** surface au sol ÷ 2,4m\n• 1 palette EUR = **0,4 ldm**\n• Remorque complète = **13,2 ldm**\n• 1 m² = **0,417 ldm**\n\n💡 Utilisez le **Calculateur de volume** !",
+    answer_ar: "📐 **الحجم والمتر الطولي:**\n\n**الحجم:** الطول × العرض × الارتفاع (بالمتر) = م³\n\n**المتر الطولي LDM:** مساحة الأرضية ÷ 2.4م\n• منصة أوروبية واحدة = حوالي **0.4 LDM**\n• مقطورة كاملة = حوالي **13.6 LDM**",
     suggests: [
       { label_en: "🚛 Truck capacity", label_fr: "🚛 Capacité camion", query: "truck vehicle capacity semi" },
     ],
   },
   {
-    keywords_en: ["weight","limit","max","kg","ton","gross","total weight","axle"],
-    keywords_fr: ["poids","limite","max","kg","tonne","brut","poids total","essieu"],
+    keywords_en: ["weight limit","weight limits","max weight","gross weight","axle load"],
+    keywords_fr: ["limite de poids","limites de poids","poids maximum","poids total","essieu"],
+    keywords_ar: ["حد الوزن","الوزن الأقصى","حدود الوزن","وزن المحور"],
     answer_en: "⚖️ **EU Weight limits:**\n• **Semi (articulated):** 40 t GVW (44t with ISO container)\n• **Rigid truck:** 18 t GVW\n• **Van:** 3.5 t GVW\n• **Max axle load:** 11.5 t\n\n⚠️ Overloading is penalized at roadside inspections!",
     answer_fr: "⚖️ **Limites de poids UE :**\n• **Semi articulé :** 40 t PTAC (44t avec conteneur ISO)\n• **Porteur rigide :** 18 t PTAC\n• **Camionnette :** 3,5 t PTAC\n• **Essieu moteur max :** 11,5 t\n\n⚠️ Surcharges sanctionnées aux contrôles routiers !",
+    answer_ar: "⚖️ **حدود الوزن في الاتحاد الأوروبي:**\n• **مجموعة جرار + نصف مقطورة:** 40 طناً كحد أقصى (44 طناً في النقل المركب مع حاوية)\n• **شاحنة صلبة:** حتى 18 طناً\n• **فان:** 3.5 طن\n• **محور القيادة:** 11.5 طن كحد أقصى\n\n⚠️ الحمولة الزائدة تُعاقب عند التفتيش على الطريق!",
     suggests: [
       { label_en: "🚛 Truck types", label_fr: "🚛 Types de camions", query: "truck vehicle capacity semi" },
     ],
   },
   {
-    keywords_en: ["type","mode","road","sea","air","rail","multimodal","combined","intermodal"],
-    keywords_fr: ["type","mode","route","mer","air","rail","multimodal","combiné","intermodal"],
+    keywords_en: ["transport modes","mode of transport","modes of transport","multimodal","intermodal","combined transport"],
+    keywords_fr: ["modes de transport","type de transport","multimodal","intermodal","transport combiné","transport multimodal"],
+    keywords_ar: ["وسائل النقل","أنواع النقل","النقل متعدد الوسائط"],
     answer_en: "🌍 **Transport modes in Europe:**\n\n• 🚚 **Road (FTL/LTL):** Most common, door-to-door\n• 🚢 **Sea:** Containers, long distances, low cost/kg\n• ✈️ **Air:** Fast, expensive, urgent/high-value goods\n• 🚂 **Rail:** Heavy/bulk, eco-friendly\n• 🔀 **Multimodal:** Combines road + sea/rail\n\nLazard Transport specialises in **EU road freight**.",
     answer_fr: "🌍 **Modes de transport en Europe :**\n\n• 🚚 **Route (FTL/LTL) :** Le plus courant, porte-à-porte\n• 🚢 **Mer :** Conteneurs, longues distances, faible coût/kg\n• ✈️ **Air :** Rapide, coûteux, marchandises urgentes\n• 🚂 **Rail :** Charges lourdes, écologique\n• 🔀 **Multimodal :** Route + mer/rail combinés\n\nLazard Transport se spécialise dans le **fret routier UE**.",
+    answer_ar: "🌍 **وسائل النقل في أوروبا:**\n• 🚚 **الطريق:** الأكثر شيوعاً، من الباب إلى الباب\n• 🚢 **البحر:** حاويات ومسافات طويلة وتكلفة منخفضة\n• ✈️ **الجو:** سريع وغالي للبضائع العاجلة\n• 🚂 **السكك الحديدية:** أحمال ثقيلة وصديقة للبيئة\n• 🔀 **متعدد الوسائط:** يجمع الطريق مع البحر أو السكك",
     suggests: [
       { label_en: "📦 FTL vs LTL", label_fr: "📦 FTL vs LTL", query: "ftl ltl full load groupage" },
       { label_en: "🌍 International", label_fr: "🌍 International", query: "international cross border europe" },
     ],
   },
   {
-    keywords_en: ["ftl","ltl","full load","groupage","part load","full truck"],
-    keywords_fr: ["ftl","ltl","chargement complet","groupage","charge partielle"],
+    keywords_en: ["ftl","ltl","full truck load","full load","part load","groupage"],
+    keywords_fr: ["ftl","ltl","chargement complet","camion complet","groupage","charge partielle"],
+    keywords_ar: ["شاحنة كاملة","حمولة جزئية","الشحن المجمع"],
     answer_en: "📦 **FTL vs LTL:**\n\n**FTL (Full Truck Load):**\n• You fill the entire truck\n• Faster, more secure\n• Best for 18+ pallets\n• Direct delivery, no stops\n\n**LTL (Groupage):**\n• Share space with other shippers\n• More economical for small loads\n• Best for 1–10 pallets",
     answer_fr: "📦 **FTL vs LTL :**\n\n**FTL (Chargement complet) :**\n• Vous remplissez tout le camion\n• Plus rapide, plus sécurisé\n• Idéal pour 18+ palettes\n• Livraison directe\n\n**LTL (Groupage) :**\n• Vous partagez l'espace\n• Plus économique pour petits volumes\n• Idéal pour 1–10 palettes",
+    answer_ar: "📦 **شاحنة كاملة FTL مقابل حمولة جزئية LTL:**\n\n**FTL:** الشاحنة كاملة لبضاعتك، توصيل مباشر وأسرع، مناسب لأكثر من 18 منصة.\n\n**LTL / الشحن المجمع:** تتقاسم المساحة مع شاحنين آخرين، اقتصادي من منصة إلى 10 منصات لكنه أبطأ.",
     suggests: [
       { label_en: "💰 Get quote", label_fr: "💰 Obtenir un devis", query: "price cost rate" },
     ],
   },
   {
-    keywords_en: ["document","papers","required","invoice","packing list","certificate","needed","which document","what document"],
-    keywords_fr: ["document","papiers","requis","facture","liste de colisage","certificat","nécessaire","quel document"],
+    keywords_en: ["documents","documents required","required documents","transport documents","packing list","commercial invoice","which documents"],
+    keywords_fr: ["documents","documents requis","documents de transport","facture commerciale","liste de colisage","quels documents"],
+    keywords_ar: ["الوثائق","الوثائق المطلوبة","وثائق النقل","الفاتورة التجارية"],
     answer_en: "📄 **Common transport documents:**\n\n**Always needed:**\n• Commercial invoice · Packing list\n• Driver licence & CPC card\n• Vehicle registration + insurance\n\n**Cross-border (mandatory):**\n• **CMR** consignment note\n• Tachograph records\n\n**Non-EU shipments:**\n• Export customs declaration · EUR 1 certificate · EORI\n\n💡 Type **document assistant** to find exactly what you need!",
     answer_fr: "📄 **Documents de transport courants :**\n\n**Toujours nécessaires :**\n• Facture commerciale · Liste de colisage\n• Permis + carte CPC chauffeur\n• Carte grise + assurance\n\n**Transfrontalier (obligatoire) :**\n• **CMR** lettre de voiture\n• Enregistrements tachygraphe\n\n**Hors UE :**\n• DAU/SAD · Certificat EUR 1 · EORI\n\n💡 Tapez **assistant documentaire** pour un guide personnalisé !",
+    answer_ar: "📄 **وثائق النقل الشائعة:**\n• فاتورة تجارية · قائمة تعبئة\n• رخصة السائق وبطاقة الكفاءة المهنية\n• وثيقة تسجيل المركبة والتأمين\n\n**عبر الحدود:** وثيقة **CMR** إلزامية وسجلات التاكوغراف.\n\n**خارج الاتحاد الأوروبي:** إقرار جمركي وشهادة EUR 1 ورقم EORI.",
     suggests: [
       { label_en: "📜 CMR details", label_fr: "📜 Détails CMR", query: "cmr consignment note waybill" },
       { label_en: "📄 Doc assistant", label_fr: "📄 Assistant docs", query: "document assistant" },
     ],
   },
   {
-    keywords_en: ["cmr","consignment note","waybill","international transport","cmr form"],
-    keywords_fr: ["cmr","lettre de voiture","transport international","formulaire cmr","convention cmr"],
+    keywords_en: ["cmr","consignment note","waybill","cmr form"],
+    keywords_fr: ["cmr","lettre de voiture","convention cmr"],
+    keywords_ar: ["بوليصة الشحن البري","وثيقة النقل البري"],
     answer_en: "📜 **CMR — International Consignment Note:**\n\nBased on the Geneva Convention (19 May 1956).\n\n**Contains:**\n• Sender & receiver details\n• Carrier information\n• Loading & delivery places\n• Goods: description, pallets, weight\n• Driver name & vehicle registration\n• 3 signature fields (sender, carrier, consignee)\n\n⚠️ Mandatory for all international road transport in 55+ countries.\n\n📋 Generate your CMR on the **Documents** page!",
     answer_fr: "📜 **CMR — Lettre de voiture internationale :**\n\nBasée sur la Convention de Genève (19 mai 1956).\n\n**Contient :**\n• Coordonnées expéditeur & destinataire\n• Informations transporteur\n• Lieux chargement & livraison\n• Marchandises : description, palettes, poids\n• Chauffeur & immatriculation\n• 3 espaces de signature\n\n⚠️ Obligatoire dans 55+ pays.\n\n📋 Générez votre CMR sur la page **Documents** !",
+    answer_ar: "📜 **CMR — بوليصة الشحن البري الدولية:**\n\nاتفاقية جنيف لعام 1956. تحتوي على بيانات المرسل والمستلم والناقل ومكاني التحميل والتسليم ووصف البضاعة وعدد المنصات والوزن واسم السائق ولوحة المركبة وثلاثة أماكن للتوقيع.\n\n⚠️ إلزامية في النقل البري الدولي في أكثر من 55 دولة، ووقّع مع تحفظ إذا كانت البضاعة تالفة أو ناقصة.",
     suggests: [
       { label_en: "🛡️ Insurance", label_fr: "🛡️ Assurance", query: "insurance transport cover" },
       { label_en: "📋 Incoterms", label_fr: "📋 Incoterms", query: "incoterm" },
     ],
   },
   {
-    keywords_en: ["incoterm","incoterms","trade term","trade","import","export","seller","buyer","risk"],
-    keywords_fr: ["incoterm","incoterms","terme commercial","commerce","import","export","vendeur","acheteur","risque"],
-    answer_en: "📋 **Incoterms 2020 — Quick overview:**\n\n**Buyer pays main freight:**\n• **EXW** — Ex Works (max buyer obligation)\n• **FCA** — Free Carrier ✅ Best for EU road\n• **FAS / FOB** — Sea only\n\n**Seller pays main freight:**\n• **CFR / CIF** — Sea only\n• **CPT / CIP** — All modes\n• **DAP / DPU / DDP** — DDP = max seller obligation\n\n💡 Go to **Incoterms** page for the full comparison!",
-    answer_fr: "📋 **Incoterms 2020 — Vue d'ensemble :**\n\n**Acheteur paie le fret :**\n• **EXW** — À l'usine (max obligation acheteur)\n• **FCA** — Franco transporteur ✅ Idéal route UE\n• **FAS / FOB** — Maritime uniquement\n\n**Vendeur paie le fret :**\n• **CFR / CIF** — Maritime uniquement\n• **CPT / CIP** — Tous modes\n• **DAP / DPU / DDP** — DDP = max obligation vendeur\n\n💡 Consultez la page **Incoterms** pour le détail !",
+    keywords_en: ["incoterm","incoterms","incoterms 2020","trade terms"],
+    keywords_fr: ["incoterm","incoterms","incoterms 2020","termes commerciaux"],
+    keywords_ar: ["إنكوترمز","الإنكوترمز","شروط التجارة الدولية"],
+    answer_en: "📋 **Incoterms 2020 — all 11 terms:**\n\n**Any mode of transport (7):**\n• **EXW** Ex Works · **FCA** Free Carrier\n• **CPT** Carriage Paid To · **CIP** + insurance\n• **DAP** Delivered At Place · **DPU** Delivered Unloaded · **DDP** Delivered Duty Paid\n\n**Sea & inland waterway only (4):**\n• **FAS** Free Alongside Ship · **FOB** Free On Board\n• **CFR** Cost and Freight · **CIF** + insurance\n\nEach term says who organises/pays transport, who pays insurance, who does export/import customs, and where risk passes. Always name the place, e.g. **FCA Lyon Incoterms 2020**.\n\n💡 Ask me about any single term, e.g. « what is CIP? »",
+    answer_fr: "📋 **Incoterms 2020 — les 11 termes :**\n\n**Tous modes de transport (7) :**\n• **EXW** À l'usine · **FCA** Franco transporteur\n• **CPT** Port payé jusqu'à · **CIP** + assurance\n• **DAP** Rendu au lieu de destination · **DPU** Rendu déchargé · **DDP** Rendu droits acquittés\n\n**Maritime et fluvial uniquement (4) :**\n• **FAS** Franco le long du navire · **FOB** Franco à bord\n• **CFR** Coût et fret · **CIF** Coût, assurance et fret\n\nChaque terme dit qui organise et paie le transport, qui paie l'assurance, qui fait la douane export/import, et où le risque passe du vendeur à l'acheteur. Toujours préciser le lieu nommé, ex. **FCA Lyon Incoterms 2020**.\n\n💡 Demandez-moi un terme précis, ex. « c'est quoi le CIP ? »",
+    answer_ar: "📋 **إنكوترمز 2020 — المصطلحات الأحد عشر:**\n\n**لجميع وسائل النقل (7):** EXW · FCA · CPT · CIP · DAP · DPU · DDP\n\n**للنقل البحري والنهري فقط (4):** FAS · FOB · CFR · CIF\n\nكل مصطلح يحدد من ينظم النقل ويدفعه، ومن يدفع التأمين، ومن يقوم بجمارك التصدير والاستيراد، وأين تنتقل المخاطر. اذكر دائماً المكان المحدد، مثل **FCA Lyon Incoterms 2020**.",
     suggests: [
       { label_en: "🏭 EXW", label_fr: "🏭 EXW", query: "exw ex works factory" },
       { label_en: "🚚 FCA", label_fr: "🚚 FCA", query: "fca free carrier" },
@@ -563,30 +604,36 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["exw","ex works","factory","seller premises"],
+    keywords_en: ["exw","ex works","seller premises"],
     keywords_fr: ["exw","à l'usine","départ usine","locaux vendeur"],
+    keywords_ar: ["التسليم في المصنع","exw"],
     answer_en: "🏭 **EXW — Ex Works:**\n\n• Seller: goods ready **at their premises only**\n• Buyer: responsible for **ALL** — loading, export customs, main freight, insurance, import customs\n• Risk transfers: **at seller's premises**\n\n⚠️ Often impractical for international trade — consider **FCA** instead.",
     answer_fr: "🏭 **EXW — À l'usine :**\n\n• Vendeur : marchandises disponibles dans **ses locaux uniquement**\n• Acheteur : responsable de **TOUT** — chargement, douane export, fret, assurance, douane import\n• Transfert de risque : **dans les locaux du vendeur**\n\n⚠️ Souvent peu pratique — préférez **FCA** pour l'international.",
+    answer_ar: "🏭 **EXW — التسليم في مقر البائع:**\n• البائع: يضع البضاعة تحت تصرف المشتري في مقره فقط، دون تحميل\n• المشتري: مسؤول عن **كل شيء**: التحميل وجمارك التصدير والنقل والتأمين وجمارك الاستيراد\n• المخاطر تنتقل في مقر البائع\n\n⚠️ غالباً يسبب مشكلة في إقرار التصدير، لذا يُفضل FCA.",
     suggests: [
       { label_en: "🚚 FCA instead?", label_fr: "🚚 FCA plutôt ?", query: "fca free carrier" },
       { label_en: "📋 All Incoterms", label_fr: "📋 Tous Incoterms", query: "incoterm incoterms trade" },
     ],
   },
   {
-    keywords_en: ["fca","free carrier","carrier"],
+    keywords_en: ["fca","free carrier"],
     keywords_fr: ["fca","franco transporteur"],
+    keywords_ar: ["التسليم للناقل","fca"],
     answer_en: "🚚 **FCA — Free Carrier:**\n\n• Seller: delivers to **named carrier** at specified place, handles export customs\n• Buyer: pays main freight, insurance, import customs\n• Risk transfers: **when handed to carrier**\n• All transport modes\n\n✅ **Most versatile Incoterm** for EU road freight",
     answer_fr: "🚚 **FCA — Franco transporteur :**\n\n• Vendeur : livre au **transporteur désigné** au lieu convenu, gère la douane export\n• Acheteur : paie fret, assurance, douane import\n• Transfert de risque : **lors de la remise au transporteur**\n• Tous modes de transport\n\n✅ **Incoterm le plus polyvalent** pour le routier UE",
+    answer_ar: "🚚 **FCA — التسليم للناقل:**\n• البائع: يسلّم إلى الناقل الذي يعينه المشتري في المكان المحدد ويقوم بجمارك التصدير\n• المشتري: يدفع النقل الرئيسي والتأمين وجمارك الاستيراد\n• المخاطر تنتقل عند التسليم للناقل\n• لجميع وسائل النقل، وهو بديل FOB للحاويات المسلّمة في المحطة.",
     suggests: [
       { label_en: "🏠 DAP", label_fr: "🏠 DAP", query: "dap delivered at place" },
       { label_en: "✅ DDP", label_fr: "✅ DDP", query: "ddp delivered duty paid" },
     ],
   },
   {
-    keywords_en: ["dap","delivered at place","destination","door delivery"],
+    keywords_en: ["dap","delivered at place"],
     keywords_fr: ["dap","rendu au lieu","destination","livraison domicile"],
+    keywords_ar: ["التسليم في مكان الوصول","dap"],
     answer_en: "🏠 **DAP — Delivered at Place:**\n\n• Seller: handles everything including main freight to destination\n• Buyer: unloads + import customs & duties\n• Risk transfers: **when goods arrive at destination ready to unload**\n\n💡 Very common for EU B2B deliveries",
     answer_fr: "🏠 **DAP — Rendu au lieu de destination :**\n\n• Vendeur : gère tout y compris le fret jusqu'à destination\n• Acheteur : décharge + douane & droits import\n• Transfert de risque : **à l'arrivée à destination, prêt à décharger**\n\n💡 Très courant pour les livraisons B2B UE",
+    answer_ar: "🏠 **DAP — التسليم في مكان الوصول:**\n• البائع: ينظم النقل ويدفعه حتى الوجهة والبضاعة جاهزة للتفريغ\n• المشتري: يفرّغ ويدفع جمارك الاستيراد ورسومها\n• المخاطر تنتقل عند الوصول قبل التفريغ",
     suggests: [
       { label_en: "✅ DDP (go further)", label_fr: "✅ DDP (aller plus loin)", query: "ddp delivered duty paid" },
       { label_en: "🚚 FCA (less)", label_fr: "🚚 FCA (moins)", query: "fca free carrier" },
@@ -595,94 +642,114 @@ const KB: KBEntry[] = [
   {
     keywords_en: ["ddp","delivered duty paid","all inclusive","customs paid"],
     keywords_fr: ["ddp","rendu droits acquittés","tout inclus","droits payés"],
+    keywords_ar: ["التسليم مع دفع الرسوم","ddp"],
     answer_en: "✅ **DDP — Delivered Duty Paid:**\n\nMaximum obligation for the seller.\n\n• Seller: pays **everything** — transport, insurance, export customs, main freight, import customs & duties/taxes\n• Buyer: simply receives the goods\n• Risk transfers: **at destination, import cleared**\n\n⚠️ Seller must have import registration in destination country",
     answer_fr: "✅ **DDP — Rendu droits acquittés :**\n\nObligation maximale pour le vendeur.\n\n• Vendeur : paie **tout** — transport, assurance, douane export, fret, douane import ET droits/taxes\n• Acheteur : reçoit simplement les marchandises\n• Transfert de risque : **à destination, dédouané**\n\n⚠️ Le vendeur doit avoir un enregistrement import dans le pays de destination",
+    answer_ar: "✅ **DDP — التسليم مع دفع الرسوم:**\n\nأقصى التزام على البائع: يدفع النقل والتأمين وجمارك التصدير والاستيراد ورسومها وضرائبها، ويستلم المشتري البضاعة في الوجهة ويفرّغها.\n\n⚠️ يجب أن يستطيع البائع الاستيراد في بلد الوجهة، وإلا اختر DAP.",
     suggests: [
       { label_en: "🏠 DAP (less)", label_fr: "🏠 DAP (moins)", query: "dap delivered at place" },
       { label_en: "📋 All Incoterms", label_fr: "📋 Tous Incoterms", query: "incoterm overview" },
     ],
   },
   {
-    keywords_en: ["cif","cost insurance freight","maritime","sea freight"],
-    keywords_fr: ["cif","coût assurance fret","maritime","fret maritime"],
+    keywords_en: ["cif","cost insurance freight","cost insurance and freight"],
+    keywords_fr: ["cif","coût assurance fret","coût assurance et fret"],
+    keywords_ar: ["التكلفة والتأمين والشحن","cif"],
     answer_en: "🚢 **CIF — Cost, Insurance & Freight:**\n\n**Maritime and inland waterway ONLY!**\n\n• Seller: pays freight AND minimum insurance to destination port\n• Buyer: handles destination port costs, import customs\n• Risk transfers: **when goods on board at origin port**\n\n⚠️ For road transport, use **CIP** instead",
     answer_fr: "🚢 **CIF — Coût, assurance et fret :**\n\n**Maritime et fluvial UNIQUEMENT !**\n\n• Vendeur : paie le fret ET l'assurance minimum jusqu'au port destination\n• Acheteur : frais portuaires + douane import\n• Transfert de risque : **lors du chargement sur navire**\n\n⚠️ Pour la route, utilisez **CIP**",
+    answer_ar: "🚢 **CIF — التكلفة والتأمين وأجرة الشحن:**\n\n**للنقل البحري والنهري فقط!**\n• البائع: يدفع أجرة الشحن حتى ميناء الوصول وتأميناً بحرياً بالحد الأدنى لصالح المشتري\n• المشتري: رسوم ميناء الوصول وجمارك الاستيراد\n• المخاطر تنتقل على متن السفينة في ميناء الشحن\n\n⚠️ للطريق أو الجو استخدم **CIP**.",
     suggests: [
       { label_en: "⚓ FOB", label_fr: "⚓ FOB", query: "fob free on board vessel" },
       { label_en: "📋 All Incoterms", label_fr: "📋 Tous Incoterms", query: "incoterm overview" },
     ],
   },
   {
-    keywords_en: ["fob","free on board","on board","vessel","ship"],
-    keywords_fr: ["fob","franco à bord","navire","bateau"],
+    keywords_en: ["fob","free on board"],
+    keywords_fr: ["fob","franco à bord"],
+    keywords_ar: ["التسليم على متن السفينة","fob"],
     answer_en: "⚓ **FOB — Free On Board:**\n\n**Maritime ONLY!**\n\n• Seller: delivers goods on board the vessel, handles export customs\n• Buyer: pays main freight, insurance, import customs\n• Risk transfers: **when goods are on board vessel**\n\n💡 Very common for sea container from Asia — use **FCA** for EU road",
     answer_fr: "⚓ **FOB — Franco à bord :**\n\n**Maritime UNIQUEMENT !**\n\n• Vendeur : livre à bord du navire, gère la douane export\n• Acheteur : fret, assurance, douane import\n• Transfert de risque : **lors du chargement à bord**\n\n💡 Très courant pour les conteneurs depuis l'Asie — utilisez **FCA** pour la route UE",
+    answer_ar: "⚓ **FOB — التسليم على متن السفينة:**\n\n**للنقل البحري فقط!**\n• البائع: يحمّل البضاعة على متن السفينة في ميناء الشحن ويقوم بجمارك التصدير\n• المشتري: يدفع أجرة الشحن البحري والتأمين وجمارك الاستيراد\n• المخاطر تنتقل عندما تصبح البضاعة على متن السفينة\n\n💡 للحاويات المسلّمة في المحطة استخدم **FCA**.",
     suggests: [
       { label_en: "🚢 CIF", label_fr: "🚢 CIF", query: "cif cost insurance freight" },
       { label_en: "🚚 FCA (road)", label_fr: "🚚 FCA (route)", query: "fca free carrier" },
     ],
   },
   {
-    keywords_en: ["distance","km","kilometre","route","calculate","far","how far","itinerary"],
-    keywords_fr: ["distance","km","kilomètre","itinéraire","calculer","loin","combien de km"],
+    keywords_en: ["distance","km","kilometre","how far","itinerary","road distance"],
+    keywords_fr: ["distance","km","kilomètre","itinéraire","combien de km"],
+    keywords_ar: ["المسافة","كم كيلومتر","حساب المسافة"],
     answer_en: "📏 **Calculate road distance:**\n1. Go to **Distance Calculator**\n2. Enter origin & destination\n3. Get real road distance + travel time!\n\n🗺️ Powered by OSRM + OpenStreetMap.\n\n**Example distances:**\n• Paris → Lyon: ~465 km\n• Paris → Berlin: ~1,050 km\n• Paris → Madrid: ~1,270 km",
     answer_fr: "📏 **Calculer la distance routière :**\n1. Allez sur **Calculateur de distance**\n2. Entrez origine & destination\n3. Obtenez la distance réelle + temps de trajet !\n\n🗺️ Propulsé par OSRM + OpenStreetMap.\n\n**Exemples :**\n• Paris → Lyon : ~465 km\n• Paris → Berlin : ~1 050 km\n• Paris → Madrid : ~1 270 km",
+    answer_ar: "📏 **حساب مسافة الطريق:**\nاذهب إلى قسم **اللوجستيك** وأدوات الحساب، أدخل نقطة الانطلاق والوجهة لتحصل على المسافة الحقيقية ووقت الرحلة.\n\n**أمثلة:** باريس ← ليون حوالي 465 كم · باريس ← برلين حوالي 1050 كم · باريس ← مدريد حوالي 1270 كم",
     suggests: [
       { label_en: "💰 Then calculate cost", label_fr: "💰 Puis calculer le coût", query: "price cost rate" },
     ],
   },
   {
-    keywords_en: ["service","offer","provide","specialize","about","company","lazard"],
-    keywords_fr: ["service","offre","proposer","spécialité","à propos","entreprise","lazard"],
-    answer_en: "🌍 **Lazard Transport — Our services:**\n• 🚚 Road freight France & EU\n• 📦 EUR pallet transport\n• 📍 Real-time shipment tracking\n• 📐 Distance & cost calculation\n• 📋 Incoterms guidance\n• 📄 Document generation (CMR, quotes)\n• 🔧 Logistics calculators\n• 🤖 AI assistant (billemax)\n\n🎓 School project — Lycée Simon Lazard",
-    answer_fr: "🌍 **Lazard Transport — Nos services :**\n• 🚚 Transport routier France & UE\n• 📦 Transport palettes EUR\n• 📍 Suivi d'expédition temps réel\n• 📐 Calcul distance & coût\n• 📋 Conseils Incoterms\n• 📄 Génération documents (CMR, devis)\n• 🔧 Calculateurs logistiques\n• 🤖 Assistant IA (billemax)\n\n🎓 Projet scolaire — Lycée Simon Lazard",
+    keywords_en: ["services","our services","what do you offer","about lazard","lazard transport services"],
+    keywords_fr: ["services","nos services","que proposez-vous","à propos de lazard"],
+    keywords_ar: ["خدماتكم","الخدمات","ماذا تقدمون"],
+    answer_en: "🌍 **Lazard Transport — Our services:**\n• 🚚 Road freight France & EU\n• 📦 EUR pallet transport\n• 📍 Real-time shipment tracking\n• 📐 Distance & cost calculation\n• 📋 Incoterms guidance\n• 📄 Document generation (CMR, quotes)\n• 🔧 Logistics calculators\n• 🤖 Virtual assistant (billemax)\n\n🎓 School project — Lycée Simon Lazard",
+    answer_fr: "🌍 **Lazard Transport — Nos services :**\n• 🚚 Transport routier France & UE\n• 📦 Transport palettes EUR\n• 📍 Suivi d'expédition temps réel\n• 📐 Calcul distance & coût\n• 📋 Conseils Incoterms\n• 📄 Génération documents (CMR, devis)\n• 🔧 Calculateurs logistiques\n• 🤖 Assistant virtuel (billemax)\n\n🎓 Projet scolaire — Lycée Simon Lazard",
+    answer_ar: "🌍 **لازار للنقل — خدماتنا:**\n• 🚚 نقل بري في فرنسا وأوروبا\n• 📦 نقل المنصات الأوروبية\n• 📍 تتبع الشحنات\n• 📐 حساب المسافة والتكلفة\n• 📋 شرح إنكوترمز والوثائق\n• 🔧 أدوات لوجستية ومعجم مصطلحات\n• 🤖 مساعد افتراضي (billemax)\n\n🎓 مشروع مدرسي — ثانوية سيمون لازار",
     suggests: [
       { label_en: "💰 Get a quote", label_fr: "💰 Obtenir un devis", query: "price cost rate" },
       { label_en: "📞 Contact us", label_fr: "📞 Nous contacter", query: "contact phone email" },
     ],
   },
   {
-    keywords_en: ["contact","phone","email","address","reach","call","write"],
-    keywords_fr: ["contact","téléphone","email","adresse","joindre","appeler","écrire"],
-    answer_en: "📞 **Contact Lazard Transport:**\n• Email: contact@lazard-transport.fr\n• Phone: +33 1 00 00 00 00\n• School: Lycée Simon Lazard, France\n\n📅 Use the **Contact** page to book an appointment!",
-    answer_fr: "📞 **Contacter Lazard Transport :**\n• Email : contact@lazard-transport.fr\n• Tél. : +33 1 00 00 00 00\n• École : Lycée Simon Lazard, France\n\n📅 Utilisez la page **Contact** pour prendre rendez-vous !",
+    keywords_en: ["contact","phone number","email address","contact us"],
+    keywords_fr: ["contact","téléphone","adresse email","nous contacter"],
+    keywords_ar: ["اتصل بنا","رقم الهاتف","البريد الإلكتروني","التواصل"],
+    answer_en: "📞 **Contact Lazard Transport:**\n• School project: Lycée Simon Lazard, France\n• No commercial phone or email is published on this demo site\n\n📅 Use the **Contact** page to book an appointment!",
+    answer_fr: "📞 **Contacter Lazard Transport :**\n• Projet scolaire : Lycée Simon Lazard, France\n• Aucun téléphone ni e-mail commercial n’est publié sur ce site de démonstration\n\n📅 Utilisez la page **Contact** pour prendre rendez-vous !",
+    answer_ar: "📞 **التواصل مع لازار للنقل:**\n• مشروع مدرسي: ثانوية سيمون لازار، فرنسا\n• لا يوجد رقم هاتف أو بريد تجاري منشور على هذا الموقع التجريبي\n\n📅 استخدم صفحة **اتصل بنا** لحجز موعد!",
     suggests: [
       { label_en: "💰 Request quote", label_fr: "💰 Demander devis", query: "price cost rate" },
     ],
   },
   {
-    keywords_en: ["customs","duty","clearance","import tax","vat","tariff"],
-    keywords_fr: ["douane","droit","dédouanement","taxe import","tva","tarif douanier"],
+    keywords_en: ["customs","customs duty","customs clearance","import tax","vat","customs tariff"],
+    keywords_fr: ["douane","droits de douane","dédouanement","tva","tarif douanier"],
+    keywords_ar: ["الجمارك","الرسوم الجمركية","التخليص الجمركي","ضريبة القيمة المضافة"],
     answer_en: "🛃 **EU Customs & Duties:**\n\n**Within EU:** No customs — free movement\n\n**Non-EU imports:**\n• Import duty: 0–20%+ depending on product\n• VAT at destination country rate (~20%)\n• EORI number required\n• Customs declaration (SAD/DAU) mandatory\n\n⚠️ Post-Brexit: UK ↔ EU requires full customs",
     answer_fr: "🛃 **Douanes & droits UE :**\n\n**Au sein de l'UE :** Pas de douane — libre circulation\n\n**Importations hors UE :**\n• Droits d'importation : 0–20%+ selon produit\n• TVA au taux du pays destination (~20%)\n• Numéro EORI requis\n• Déclaration douanière (DAU) obligatoire\n\n⚠️ Post-Brexit : UK ↔ UE = procédures douanières complètes",
+    answer_ar: "🛃 **الجمارك والرسوم:**\n\n**داخل الاتحاد الأوروبي:** لا جمارك، حركة حرة.\n\n**الاستيراد من خارج الاتحاد:** رسوم استيراد حسب المنتج، وضريبة قيمة مضافة بنسبة بلد الوجهة، ورقم **EORI** إلزامي، وإقرار جمركي إلزامي.",
     suggests: [
       { label_en: "📋 Incoterms", label_fr: "📋 Incoterms", query: "incoterm" },
       { label_en: "🌍 International", label_fr: "🌍 International", query: "international cross border europe" },
     ],
   },
   {
-    keywords_en: ["insurance","assurance","cover","liability","damage","loss"],
-    keywords_fr: ["assurance","couverture","responsabilité","dommage","perte"],
+    keywords_en: ["insurance","transport insurance","cargo insurance","liability","damage claim"],
+    keywords_fr: ["assurance","assurance transport","responsabilité","dommage marchandise"],
+    keywords_ar: ["التأمين","تأمين النقل","تأمين البضائع"],
     answer_en: "🛡️ **Transport Insurance:**\n\n• **CMR liability:** Limited to 8.33 SDR/kg (~€11/kg) — often insufficient\n• **All-risks insurance:** Covers all loss/damage causes\n• **CIF & CIP:** Seller must provide minimum insurance\n\n💡 Always take all-risks cargo insurance for valuable goods!\n\nRemember: Incoterms define **who arranges** insurance, not who pays.",
     answer_fr: "🛡️ **Assurance transport :**\n\n• **Responsabilité CMR :** Limitée à 8,33 DTS/kg (~11€/kg) — souvent insuffisante\n• **Tous risques :** Couvre toutes causes de perte/dommage\n• **CIF & CIP :** Le vendeur doit fournir l'assurance minimale\n\n💡 Souscrivez toujours une assurance tous risques pour les envois de valeur !\n\nLes Incoterms définissent **qui doit souscrire**, pas qui paie.",
+    answer_ar: "🛡️ **تأمين النقل:**\n• مسؤولية الناقل في CMR محدودة بحوالي 8.33 وحدة حقوق سحب خاصة لكل كغ، وغالباً لا تكفي\n• تأمين **جميع المخاطر** يغطي أسباب الفقد والتلف\n• في CIF وCIP يجب على البائع توفير تأمين\n\n💡 أمّن دائماً على البضائع الثمينة بتأمين جميع المخاطر!",
     suggests: [
       { label_en: "📜 CMR document", label_fr: "📜 Document CMR", query: "cmr consignment note" },
     ],
   },
   {
-    keywords_en: ["fuel","diesel","petrol","consumption","litre","tank","fuel cost"],
-    keywords_fr: ["carburant","diesel","gazole","consommation","litre","réservoir","coût carburant"],
+    keywords_en: ["fuel","diesel","fuel consumption","fuel cost"],
+    keywords_fr: ["carburant","diesel","gazole","consommation carburant","coût carburant"],
+    keywords_ar: ["الوقود","الديزل","استهلاك الوقود","تكلفة الوقود"],
     answer_en: "⛽ **Fuel consumption:**\n• Delivery Van: ~9 L/100km\n• Light Truck (7.5t): ~18 L/100km\n• Freight Truck (20t): ~28 L/100km\n• Semi-trailer (24t): ~36 L/100km\n\n**At 1.65 €/L:**\n• Van: ~14.85 €/100km\n• Semi: ~59.40 €/100km\n\n💰 Use the **Cost Simulator** for exact route estimates!",
     answer_fr: "⛽ **Consommation carburant :**\n• Camionnette : ~9 L/100km\n• Porteur léger (7,5t) : ~18 L/100km\n• Camion de fret (20t) : ~28 L/100km\n• Semi-remorque (24t) : ~36 L/100km\n\n**À 1,65 €/L :**\n• Camionnette : ~14,85 €/100km\n• Semi : ~59,40 €/100km\n\n💰 Utilisez le **Simulateur de coût** !",
+    answer_ar: "⛽ **استهلاك الوقود:**\n• فان: حوالي 9 لتر/100كم\n• شاحنة خفيفة (7.5 طن): حوالي 18 لتر/100كم\n• شاحنة شحن (20 طناً): حوالي 28 لتر/100كم\n• نصف مقطورة: حوالي 36 لتر/100كم",
     suggests: [
       { label_en: "💰 Full cost estimate", label_fr: "💰 Estimation complète", query: "price cost rate" },
     ],
   },
   {
-    keywords_en: ["international","cross border","europe","abroad","foreign","import export transport"],
-    keywords_fr: ["international","transfrontalier","europe","étranger","import export transport"],
+    keywords_en: ["international","international transport","cross border","transport in europe","abroad"],
+    keywords_fr: ["international","transport international","transfrontalier","transport en europe","à l'étranger"],
+    keywords_ar: ["النقل الدولي","عبر الحدود","النقل في أوروبا"],
     answer_en: "🌍 **International EU road transport:**\n\n**Key requirements:**\n• CMR consignment note (mandatory)\n• Community licence for haulier\n• Driver CPC certificate\n• ECMT permit for non-EU countries\n• Cabotage: max 3 operations in 7 days after international delivery\n\n**Lazard covers:** FR, DE, BE, ES, IT, NL and more!",
     answer_fr: "🌍 **Transport routier international UE :**\n\n**Exigences clés :**\n• Lettre de voiture CMR (obligatoire)\n• Licence communautaire transporteur\n• Certificat CPC chauffeur\n• Autorisation CEMT pour pays hors UE\n• Cabotage : max 3 opérations en 7 jours\n\n**Lazard couvre :** FR, DE, BE, ES, IT, NL et plus !",
+    answer_ar: "🌍 **النقل البري الدولي في أوروبا:**\n• وثيقة **CMR** إلزامية\n• رخصة نقل أوروبية للناقل\n• شهادة كفاءة مهنية للسائق\n• الكابوتاج محدود: عادة 3 عمليات كحد أقصى خلال 7 أيام بعد تسليم دولي ثم فترة توقف",
     suggests: [
       { label_en: "🛃 Customs", label_fr: "🛃 Douanes", query: "customs duty clearance vat" },
       { label_en: "📜 CMR", label_fr: "📜 CMR", query: "cmr consignment note" },
@@ -718,23 +785,23 @@ const KB: KBEntry[] = [
     answer_ar: "✈️ **بوليصة الشحن الجوي (Air Waybill / AWB):**\n• تصدرها شركة الطيران أو وكيل الشحن للشحن الجوي\n• غير قابلة للتداول (بعكس سند الشحن البحري) — ليست سند ملكية\n• 3 نسخ أصلية + عدة نسخ (للمرسل، المستلم، الناقل)\n• Master AWB (شركة الطيران↔الوكيل) وHouse AWB (الوكيل↔المرسل)\n• تحتوي: مسار الرحلة، الوزن، الأبعاد، الوزن الخاضع للأجرة، الإنكوترمز",
     suggests: [
       { label_en: "🚢 Bill of Lading", label_fr: "🚢 Connaissement", label_ar: "🚢 سند الشحن البحري", query: "bill of lading maritime document" },
-      { label_en: "🚛 Transport modes", label_fr: "🚛 Modes transport", label_ar: "🚛 وسائل النقل", query: "type mode road sea air rail" },
+      { label_en: "🚛 Transport modes", label_fr: "🚛 Modes transport", label_ar: "🚛 وسائل النقل", query: "transport modes multimodal" },
     ],
   },
   {
-    keywords_en: ["adr", "dangerous goods", "hazardous", "hazmat", "explosive", "chemical transport"],
+    keywords_en: ["adr", "dangerous goods", "hazardous goods", "hazmat"],
     keywords_fr: ["adr", "marchandises dangereuses", "matières dangereuses", "hazmat", "explosif", "transport chimique"],
     answer_en: "☢️ **ADR — Dangerous Goods Transport (Europe):**\n• 9 hazard classes: explosives, gases, flammable liquids/solids, oxidizers, toxic, radioactive, corrosive, misc.\n• Driver needs **ADR certificate** (valid 5 years)\n• Vehicle: orange plates, placards, specific equipment (extinguisher, PPE)\n• Documents: transport document with UN number, safety data sheet\n• Quantities below certain thresholds may qualify for exemptions",
     answer_fr: "☢️ **ADR — Transport de marchandises dangereuses (Europe) :**\n• 9 classes de danger : explosifs, gaz, liquides/solides inflammables, comburants, toxiques, radioactifs, corrosifs, divers\n• Le chauffeur doit avoir le **certificat ADR** (valable 5 ans)\n• Véhicule : plaques oranges, panneaux, équipement spécifique (extincteur, EPI)\n• Documents : document de transport avec numéro ONU, fiche de données de sécurité\n• Certaines quantités limitées peuvent être exemptées",
     answer_ar: "☢️ **ADR — نقل البضائع الخطرة (أوروبا):**\n• 9 فئات خطر: متفجرات، غازات، سوائل/مواد صلبة قابلة للاشتعال، مؤكسدات، سامة، مشعة، أكالة، متنوعة\n• السائق يحتاج **شهادة ADR** (صالحة 5 سنوات)\n• المركبة: لوحات برتقالية، لافتات تحذيرية، معدات خاصة (طفاية، معدات وقاية)\n• الوثائق: مستند نقل برقم UN، وورقة بيانات السلامة\n• كميات معينة صغيرة قد تُعفى من بعض القواعد",
     suggests: [
       { label_en: "🚛 Driver rules", label_fr: "🚛 Règles chauffeur", label_ar: "🚛 قواعد السائق", query: "driver break rest eu regulation" },
-      { label_en: "📄 Documents", label_fr: "📄 Documents", label_ar: "📄 الوثائق", query: "document papers required invoice" },
+      { label_en: "📄 Documents", label_fr: "📄 Documents", label_ar: "📄 الوثائق", query: "documents required" },
     ],
   },
   {
-    keywords_en: ["container", "20ft", "40ft", "reefer container", "teu", "box"],
-    keywords_fr: ["conteneur", "20 pieds", "40 pieds", "conteneur frigo", "evp", "boîte"],
+    keywords_en: ["container", "20ft", "40ft", "reefer container", "teu"],
+    keywords_fr: ["conteneur", "20 pieds", "40 pieds", "conteneur frigo", "evp"],
     answer_en: "🚢 **Container Types & Sizes:**\n• **20ft (1 TEU):** 33 m³ · ~28,000 kg payload\n• **40ft (2 TEU):** 67 m³ · ~28,600 kg payload\n• **40ft High Cube:** 76 m³ (extra 30cm height)\n• **Reefer:** refrigerated, -25°C to +25°C\n• **Open Top / Flat Rack:** oversized or heavy cargo\n\n💡 TEU = Twenty-foot Equivalent Unit, the standard measure of container capacity.",
     answer_fr: "🚢 **Types et tailles de conteneurs :**\n• **20 pieds (1 EVP) :** 33 m³ · ~28 000 kg de charge\n• **40 pieds (2 EVP) :** 67 m³ · ~28 600 kg de charge\n• **40 pieds High Cube :** 76 m³ (30 cm de hauteur en plus)\n• **Reefer :** réfrigéré, -25°C à +25°C\n• **Open Top / Flat Rack :** marchandises hors gabarit ou lourdes\n\n💡 EVP = Équivalent Vingt Pieds, l'unité standard de capacité conteneur.",
     answer_ar: "🚢 **أنواع وأحجام الحاويات:**\n• **20 قدم (1 TEU):** 33 م³ · حمولة ~28,000 كغ\n• **40 قدم (2 TEU):** 67 م³ · حمولة ~28,600 كغ\n• **40 قدم High Cube:** 76 م³ (ارتفاع إضافي 30 سم)\n• **Reefer (مبردة):** من -25°م إلى +25°م\n• **Open Top / Flat Rack:** للبضائع كبيرة الحجم أو الثقيلة\n\n💡 TEU = وحدة قياس مكافئة لحاوية 20 قدم، المقياس المعياري لسعة الحاويات.",
@@ -744,14 +811,14 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["warehouse", "storage", "warehousing", "stock", "inventory", "depot"],
-    keywords_fr: ["entrepôt", "stockage", "entreposage", "stock", "inventaire", "dépôt"],
+    keywords_en: ["warehouse", "warehousing", "storage", "bonded warehouse"],
+    keywords_fr: ["entrepôt", "stockage", "entreposage", "entrepôt sous douane"],
     answer_en: "🏭 **Warehousing & Storage:**\n• **Public warehouse:** shared space, pay-per-use\n• **Contract warehouse:** dedicated space, fixed contract\n• **Cross-docking:** goods transferred directly truck-to-truck, minimal storage\n• **Bonded warehouse:** customs duties suspended until goods leave\n• Key metrics: storage cost/pallet/day, pick rate, inventory turnover",
     answer_fr: "🏭 **Entreposage et stockage :**\n• **Entrepôt public :** espace partagé, paiement à l'usage\n• **Entrepôt sous contrat :** espace dédié, contrat fixe\n• **Cross-docking :** marchandise transférée directement camion à camion, stockage minimal\n• **Entrepôt sous douane :** droits de douane suspendus jusqu'à la sortie\n• Indicateurs clés : coût stockage/palette/jour, taux de préparation, rotation des stocks",
     answer_ar: "🏭 **التخزين والمستودعات:**\n• **مستودع عام:** مساحة مشتركة، دفع حسب الاستخدام\n• **مستودع بعقد:** مساحة مخصصة، عقد ثابت\n• **Cross-docking:** نقل البضاعة مباشرة من شاحنة لشاحنة بأقل تخزين ممكن\n• **مستودع جمركي:** الرسوم الجمركية معلقة لحين خروج البضاعة\n• مؤشرات مهمة: تكلفة التخزين لكل منصة/يوم، معدل التجهيز، دوران المخزون",
     suggests: [
       { label_en: "📦 Pallet specs", label_fr: "📦 Palettes", label_ar: "📦 المنصات", query: "pallet eur size dimension" },
-      { label_en: "🔧 Logistics tools", label_fr: "🔧 Outils logistiques", label_ar: "🔧 أدوات لوجستية", query: "logistics tools calculator" },
+      { label_en: "🔧 Logistics tools", label_fr: "🔧 Outils logistiques", label_ar: "🔧 أدوات لوجستية", query: "wms tms" },
     ],
   },
   {
@@ -777,8 +844,8 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["freight forwarder", "forwarder", "broker", "agent", "intermediary"],
-    keywords_fr: ["transitaire", "commissionnaire", "courtier", "agent", "intermédiaire"],
+    keywords_en: ["freight forwarder", "forwarder"],
+    keywords_fr: ["transitaire", "commissionnaire de transport"],
     answer_en: "🤝 **Freight Forwarder Role:**\n• Acts as intermediary organizing transport on behalf of shipper (does not own vehicles/ships)\n• Handles: booking space, documentation, customs clearance, insurance, multimodal coordination\n• Two contract types: as **agent** (transparent commission) or **principal** (own contract, own liability)\n• Adds value especially for complex multimodal or international shipments",
     answer_fr: "🤝 **Rôle du transitaire :**\n• Intermédiaire qui organise le transport pour l'expéditeur (ne possède pas de véhicules/navires)\n• Gère : réservation d'espace, documentation, dédouanement, assurance, coordination multimodale\n• Deux statuts : en tant qu'**agent** (commission transparente) ou **commissionnaire** (contrat propre, responsabilité propre)\n• Apporte une vraie valeur pour les envois multimodaux ou internationaux complexes",
     answer_ar: "🤝 **دور وكيل الشحن (Freight Forwarder):**\n• وسيط ينظم عملية النقل نيابة عن الشاحن (لا يملك مركبات أو سفن)\n• يتكفل بـ: حجز المساحة، الوثائق، التخليص الجمركي، التأمين، تنسيق النقل متعدد الوسائط\n• نوعان من العقود: كـ**وكيل** (عمولة شفافة) أو كـ**أصيل** (عقد خاص به ومسؤولية خاصة به)\n• يضيف قيمة كبيرة خصوصاً بالشحنات الدولية أو متعددة الوسائط المعقدة",
@@ -788,7 +855,7 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["demurrage", "detention", "storage fee", "late return", "container fee"],
+    keywords_en: ["demurrage", "detention", "late container return"],
     keywords_fr: ["surestaries", "immobilisation", "frais de stockage", "retard de retour", "frais conteneur"],
     answer_en: "⏳ **Demurrage & Detention:**\n• **Demurrage:** fee for keeping a container at the port/terminal beyond free time\n• **Detention:** fee for keeping the container outside the port beyond free time (during unloading)\n• Free time typically **3–7 days** depending on port/carrier\n• Avoid by: fast unloading, planning customs clearance in advance, returning empty containers on time\n• Can add hundreds of euros/day if delayed!",
     answer_fr: "⏳ **Surestaries (Demurrage) et immobilisation (Detention) :**\n• **Demurrage :** frais pour garder un conteneur au port/terminal au-delà du délai gratuit\n• **Detention :** frais pour garder le conteneur hors du port au-delà du délai gratuit (pendant déchargement)\n• Délai gratuit généralement **3 à 7 jours** selon port/transporteur\n• À éviter en : déchargeant vite, anticipant le dédouanement, retournant les conteneurs vides à temps\n• Peut coûter des centaines d'euros/jour en cas de retard !",
@@ -799,8 +866,8 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["hs code", "tariff code", "classification", "customs code", "nomenclature"],
-    keywords_fr: ["code sh", "code tarifaire", "classification", "code douanier", "nomenclature"],
+    keywords_en: ["hs code", "tariff code", "customs code", "hs classification"],
+    keywords_fr: ["code sh", "code hs", "code tarifaire", "code douanier"],
     answer_en: "📦 **HS Code (Harmonized System):**\n• 6-digit international code classifying every traded product\n• EU extends it to **8 digits (CN code)** / **10 digits (TARIC)** for precise duty rates\n• Determines: customs duty rate, VAT rate, need for licenses/certificates\n• Wrong classification → fines, delays, or shipment seizure\n• Look up codes via the EU TARIC database",
     answer_fr: "📦 **Code SH (Système Harmonisé) :**\n• Code international à 6 chiffres classant chaque produit échangé\n• L'UE l'étend à **8 chiffres (code NC)** / **10 chiffres (TARIC)** pour les taux de droits précis\n• Détermine : taux de droit de douane, taux de TVA, besoin de licences/certificats\n• Mauvaise classification → amendes, retards, ou saisie de la marchandise\n• Rechercher les codes via la base TARIC de l'UE",
     answer_ar: "📦 **الرمز الجمركي HS Code (النظام المنسق):**\n• رمز دولي من 6 أرقام يصنف كل منتج يُتاجر به\n• الاتحاد الأوروبي يوسعه إلى **8 أرقام (CN)** / **10 أرقام (TARIC)** لتحديد الرسوم بدقة\n• يحدد: نسبة الرسوم الجمركية، نسبة الضريبة، الحاجة لتراخيص/شهادات\n• التصنيف الخاطئ → غرامات، تأخير، أو حجز الشحنة\n• يمكن البحث عن الرموز بقاعدة بيانات TARIC الأوروبية",
@@ -810,8 +877,8 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["packaging", "packing", "crate", "box", "wrap", "protect goods"],
-    keywords_fr: ["emballage", "colisage", "caisse", "carton", "film", "protéger marchandise"],
+    keywords_en: ["packaging", "packing", "protect goods"],
+    keywords_fr: ["emballage", "colisage", "protéger la marchandise"],
     answer_en: "📦 **Packaging for Transport:**\n• Must protect against shock, vibration, moisture, and stacking pressure\n• Common types: cardboard boxes, wooden crates, stretch/shrink film, ISPM 15 treated pallets (for export — heat-treated or fumigated wood)\n• Labels required: handling symbols, weight, destination, hazard class if applicable\n• Good packaging reduces damage claims and insurance costs",
     answer_fr: "📦 **Emballage pour le transport :**\n• Doit protéger contre les chocs, vibrations, humidité et pression d'empilage\n• Types courants : cartons, caisses en bois, film étirable/rétractable, palettes traitées ISPM 15 (export — bois traité thermiquement ou fumigé)\n• Étiquettes requises : pictogrammes de manutention, poids, destination, classe de danger le cas échéant\n• Un bon emballage réduit les réclamations pour dommages et les coûts d'assurance",
     answer_ar: "📦 **التعبئة والتغليف للنقل:**\n• يجب أن تحمي من الصدمات والاهتزاز والرطوبة وضغط التكديس\n• الأنواع الشائعة: كراتين، صناديق خشبية، فيلم تغليف، منصات معالجة بمعيار ISPM 15 (للتصدير — خشب معالج حرارياً أو مُدخّن)\n• الملصقات المطلوبة: رموز المناولة، الوزن، الوجهة، فئة الخطر إن وجدت\n• التغليف الجيد يقلل مطالبات التلف وتكاليف التأمين",
@@ -821,19 +888,19 @@ const KB: KBEntry[] = [
     ],
   },
   {
-    keywords_en: ["co2", "emission", "environment", "carbon", "green logistics", "sustainability"],
-    keywords_fr: ["co2", "émission", "environnement", "carbone", "logistique verte", "durabilité"],
+    keywords_en: ["co2", "carbon footprint", "green logistics", "emissions"],
+    keywords_fr: ["co2", "empreinte carbone", "logistique verte", "émissions"],
     answer_en: "🌱 **CO₂ Emissions & Green Logistics:**\n• Road freight: ~62g CO₂/tonne-km · Sea: ~8g · Rail: ~22g · Air: ~600g+\n• EU CO2 standards push manufacturers toward lower-emission trucks\n• Strategies: modal shift (road→rail/sea), route optimization, full loads (avoid empty runs), electric/hydrogen trucks\n• Many shippers now require a **carbon footprint report** per shipment\n\n🔧 Use the **CO2 Calculator** in Logistics Tools!",
     answer_fr: "🌱 **Émissions CO₂ et logistique verte :**\n• Routier : ~62g CO₂/tonne-km · Maritime : ~8g · Ferroviaire : ~22g · Aérien : ~600g+\n• Les normes CO2 de l'UE poussent vers des camions moins polluants\n• Stratégies : report modal (route→rail/mer), optimisation des trajets, chargements complets (éviter les trajets à vide), camions électriques/hydrogène\n• De nombreux chargeurs exigent désormais un **bilan carbone** par expédition\n\n🔧 Utilisez le **Calculateur CO2** dans Outils logistiques !",
     answer_ar: "🌱 **انبعاثات CO₂ واللوجستيك الأخضر:**\n• الطريق البري: ~62غ CO₂/طن-كم · البحري: ~8غ · السكك الحديدية: ~22غ · الجوي: +600غ\n• معايير CO2 الأوروبية تدفع نحو شاحنات أقل انبعاثاً\n• الاستراتيجيات: التحول للسكك/البحر، تحسين المسارات، الحمولة الكاملة (تجنب الرحلات الفارغة)، شاحنات كهربائية/هيدروجينية\n• كثير من الشاحنين الآن يطلبون **تقرير بصمة كربونية** لكل شحنة\n\n🔧 استخدم **حاسبة CO2** بقسم الأدوات اللوجستية!",
     suggests: [
-      { label_en: "🔧 Logistics tools", label_fr: "🔧 Outils logistiques", label_ar: "🔧 أدوات لوجستية", query: "logistics tools calculator" },
-      { label_en: "🚛 Transport modes", label_fr: "🚛 Modes transport", label_ar: "🚛 وسائل النقل", query: "type mode road sea air rail" },
+      { label_en: "🔧 Logistics tools", label_fr: "🔧 Outils logistiques", label_ar: "🔧 أدوات لوجستية", query: "wms tms" },
+      { label_en: "🚛 Transport modes", label_fr: "🚛 Modes transport", label_ar: "🚛 وسائل النقل", query: "transport modes multimodal" },
     ],
   },
   {
-    keywords_en: ["gps", "telematics", "real time", "iot", "geolocation", "fleet tracking"],
-    keywords_fr: ["gps", "télématique", "temps réel", "iot", "géolocalisation", "suivi de flotte"],
+    keywords_en: ["gps", "telematics", "geolocation", "fleet tracking"],
+    keywords_fr: ["gps", "télématique", "géolocalisation", "suivi de flotte"],
     answer_en: "📡 **GPS & Fleet Telematics:**\n• Real-time vehicle geolocation for the shipper, dispatcher, and customer\n• Sensors monitor: speed, fuel level, temperature (reefer), door openings, driving behaviour\n• Benefits: better ETAs, theft prevention, proof of delivery, fuel optimization\n• Integrated with tachograph data for full compliance monitoring",
     answer_fr: "📡 **GPS et télématique de flotte :**\n• Géolocalisation en temps réel pour l'expéditeur, le dispatcher et le client\n• Capteurs surveillant : vitesse, niveau de carburant, température (frigo), ouvertures de porte, comportement de conduite\n• Avantages : meilleures ETA, prévention du vol, preuve de livraison, optimisation carburant\n• Intégré aux données du tachygraphe pour un suivi complet de conformité",
     answer_ar: "📡 **GPS وتقنيات تتبع الأسطول (Telematics):**\n• تحديد موقع المركبة لحظياً للشاحن ومسؤول التوزيع والعميل\n• المستشعرات تراقب: السرعة، مستوى الوقود، الحرارة (بالمبردة)، فتح الأبواب، سلوك القيادة\n• الفوائد: أوقات وصول أدق، منع السرقة، إثبات التسليم، تحسين استهلاك الوقود\n• يتكامل مع بيانات التاكوغراف لمراقبة كاملة للالتزام بالقوانين",
@@ -842,40 +909,84 @@ const KB: KBEntry[] = [
       { label_en: "📟 Tachograph", label_fr: "📟 Tachygraphe", label_ar: "📟 التاكوغراف", query: "tachograph digital card" },
     ],
   },
+  {
+    keywords_en: ["good luck","wish me luck","exam tomorrow","test tomorrow"],
+    keywords_fr: ["bonne chance","souhaite-moi bonne chance","examen demain","contrôle demain"],
+    keywords_ar: ["بالتوفيق","ادعيلي","عندي امتحان","بكره امتحان"],
+    answer_en: "🍀 Good luck! You've got this. Want a quick revision before? Ask me about Incoterms, PTAC/PTRA, BAF/CAF or type **quiz**.",
+    answer_fr: "🍀 Bonne chance ! Tu vas assurer. Une petite révision avant ? Demande-moi les Incoterms, le PTAC/PTRA, le BAF/CAF ou tape **quiz**.",
+    answer_ar: "🍀 بالتوفيق! انته قدها. تريد مراجعة سريعة قبلها؟ اسألني عن إنكوترمز أو PTAC/PTRA أو BAF/CAF أو اكتب **اختبار**.",
+    casual: true,
+  },
+  {
+    keywords_en: ["i am tired","i'm tired","so tired","exhausted","long day"],
+    keywords_fr: ["je suis fatigué","je suis fatigue","fatigué","épuisé","longue journée"],
+    keywords_ar: ["تعبان","أنا تعبان","مرهق","يوم طويل"],
+    answer_en: "😴 Long day, huh? Even truck drivers must take their 45-minute break after 4h30 — so take yours too. Rest a bit, then we can continue whenever you're ready.",
+    answer_fr: "😴 Longue journée ? Même les chauffeurs doivent prendre leur pause de 45 minutes après 4 h 30 — alors prends la tienne aussi. Repose-toi, on continue quand tu veux.",
+    answer_ar: "😴 يوم طويل؟ حتى سائقو الشاحنات لازم ياخذون استراحة 45 دقيقة بعد 4 ساعات ونصف قيادة، فخذ استراحتك انته كمان. ارتاح شوي ونكمل وقت ما تكون جاهز.",
+    casual: true,
+  },
+  {
+    keywords_en: ["how is school","how's school","school project","lycee","lycée"],
+    keywords_fr: ["comment va l'école","l'école","projet scolaire","lycée simon lazard"],
+    keywords_ar: ["شلون المدرسة","المدرسة","مشروع مدرسي","الثانوية"],
+    answer_en: "🎓 This whole site is a school project from Lycée Simon Lazard — transport, logistics and a bit of coding. Ask me anything from your Bac Pro lessons!",
+    answer_fr: "🎓 Tout ce site est un projet scolaire du Lycée Simon Lazard : transport, logistique et un peu de code. Pose-moi tes questions de cours de Bac Pro !",
+    answer_ar: "🎓 هذا الموقع كله مشروع مدرسي من ثانوية سيمون لازار: نقل ولوجستيك وشوية برمجة. اسألني أي شي من دروسك!",
+    casual: true,
+  },
+  {
+    keywords_en: ["lol","haha","mdr","very funny"],
+    keywords_fr: ["mdr","ptdr","haha","trop drôle"],
+    keywords_ar: ["هههه","ضحكتني","ههههه"],
+    answer_en: "😂 Glad that landed! Now, back on the road — any transport question for me?",
+    answer_fr: "😂 Content que ça te fasse rire ! Allez, on reprend la route : une question transport pour moi ?",
+    answer_ar: "😂 حلو إنها ضحكتك! يلا نرجع للطريق، عندك سؤال عن النقل؟",
+    casual: true,
+  },
+  {
+    keywords_en: ["driver timeline","departure time","arrival time","calculate arrival","driver schedule","when will i arrive"],
+    keywords_fr: ["chronologie chauffeur","heure de départ","heure d'arrivée","calculer l'arrivée","planning chauffeur","quand vais-je arriver"],
+    keywords_ar: ["الجدول الزمني للسائق","وقت الانطلاق","وقت الوصول","حساب وقت الوصول"],
+    answer_en: "🕐 **Driver timeline — what you need:**\n• **Departure** date & time\n• **Distance** and **average speed** → driving time = distance ÷ average speed\n• **Breaks:** 45 min after 4h30 driving (or 15 + 30)\n• **Daily driving:** max 9h (10h twice a week)\n• **Daily rest:** 11h (reduced 9h, max 3 times between two weekly rests, no compensation)\n• Loading / unloading / waiting times\n\n**Arrival = departure + driving + breaks + rest + other times.** Give me departure, distance, average speed and loading time and I will build the timeline with totals (driving, breaks, rest, arrival day/time).",
+    answer_fr: "🕐 **Chronologie chauffeur — les données nécessaires :**\n• **Départ** : date et heure\n• **Distance** et **vitesse moyenne** → temps de conduite = distance ÷ vitesse moyenne\n• **Pauses** : 45 min après 4 h 30 de conduite (ou 15 + 30)\n• **Conduite journalière** : 9 h max (10 h deux fois par semaine)\n• **Repos journalier** : 11 h (réduit à 9 h, 3 fois maximum entre deux repos hebdomadaires, sans compensation)\n• Temps de chargement / déchargement / attente\n\n**Arrivée = départ + conduite + pauses + repos + autres temps.** Donne-moi départ, distance, vitesse moyenne et temps de chargement : je construis la chronologie avec les totaux (conduite, pauses, repos, date et heure d'arrivée).",
+    answer_ar: "🕐 **الجدول الزمني للسائق — ما تحتاجه:**\n• **الانطلاق:** التاريخ والوقت\n• **المسافة** و**السرعة المتوسطة** ← وقت القيادة = المسافة ÷ السرعة المتوسطة\n• **الاستراحات:** 45 دقيقة بعد 4 ساعات و30 دقيقة قيادة (أو 15 + 30)\n• **القيادة اليومية:** 9 ساعات كحد أقصى (10 ساعات مرتين أسبوعياً)\n• **الراحة اليومية:** 11 ساعة (مخفضة إلى 9 ساعات، 3 مرات كحد أقصى بين راحتين أسبوعيتين، دون تعويض)\n• أوقات التحميل والتفريغ والانتظار\n\n**الوصول = الانطلاق + القيادة + الاستراحات + الراحة + الأوقات الأخرى.** أعطني الانطلاق والمسافة والسرعة المتوسطة ووقت التحميل وسأبني الجدول مع المجاميع.",
+    suggests: [
+      { label_en: "🚛 Driver rules", label_fr: "🚛 Règles chauffeur", label_ar: "🚛 قواعد السائق", query: "driver rules driving hours" },
+      { label_en: "📏 Distance", label_fr: "📏 Distance", label_ar: "📏 المسافة", query: "distance km" },
+    ],
+  },
+  {
+    keywords_en: ["glossary","vocabulary","definitions","define"],
+    keywords_fr: ["glossaire","vocabulaire","définitions","lexique"],
+    keywords_ar: ["المعجم","المصطلحات","تعريفات","قاموس"],
+    answer_en: "📖 **Glossary:** I know 50+ school terms — vehicle weights (CU, PV, PTAC, PTRA, MMA), road (LDM, groupage, cabotage, FTL/LTL), documents (CMR, B/L, AWB, ADR), sea & air (BAF, CAF, THC, TEU, reefer, demurrage, ETA/ETD, chargeable weight), customs (clearance, EORI, HS code), warehouse (cross-docking, picking, WMS, TMS, hub) and all 11 Incoterms 2020.\n\nJust ask « what is PTRA? » or open the glossary section on the site.",
+    answer_fr: "📖 **Glossaire :** je connais plus de 50 termes de cours — masses (CU, PV, PTAC, PTRA, MMA), route (LDM, groupage, affrètement, cabotage, FTL/LTL), documents (CMR, lettre de voiture, B/L, LTA/AWB, ADR), maritime et aérien (BAF, CAF, THC, EVP/TEU, reefer, surestaries, ETA/ETD, fret taxable), douane (dédouanement, EORI, code HS), entrepôt (cross-docking, picking, WMS, TMS, hub, dernier kilomètre) et les 11 Incoterms 2020.\n\nDemande par exemple « c'est quoi le PTRA ? » ou ouvre la section glossaire du site.",
+    answer_ar: "📖 **المعجم:** أعرف أكثر من 50 مصطلحاً مدرسياً: الأوزان (CU وPV وPTAC وPTRA وMMA)، والطريق (LDM والشحن المجمع والكابوتاج وFTL/LTL)، والوثائق (CMR وسند الشحن البحري وبوليصة الشحن الجوي وADR)، والبحر والجو (BAF وCAF وTHC وTEU والحاوية المبردة ورسوم التأخير وETA/ETD والوزن الخاضع للأجرة)، والجمارك (التخليص وEORI والرمز الجمركي)، والمستودع (النقل المباشر وتجهيز الطلبات وWMS وTMS ومركز التجميع والميل الأخير)، وكل مصطلحات إنكوترمز 2020 الأحد عشر.\n\nاسأل مثلاً «ما هو PTRA؟» أو افتح قسم المعجم في الموقع.",
+    suggests: [
+      { label_en: "⚖️ PTRA", label_fr: "⚖️ PTRA", label_ar: "⚖️ PTRA", query: "what is ptra" },
+      { label_en: "📋 Incoterms", label_fr: "📋 Incoterms", label_ar: "📋 إنكوترمز", query: "incoterms 2020" },
+    ],
+  },
 ];
 
 const DEFAULT: Record<Lang, string> = {
-  en: "🤔 I'm not sure about that. Try asking about:\n• 💰 Prices · 📍 Tracking · 🚛 Driver rules\n• 📦 Pallets · 📋 Incoterms · 📄 Documents\n\nOr type **quiz** to test your logistics knowledge!",
-  fr: "🤔 Je ne suis pas certain sur ce point. Essayez :\n• Fret maritime, aérien ou routier\n• UP, volume, poids taxable, BAF, CAF ou fret total\n• CMR, BL, AWB, Incoterms ou douane\n\nPour un calcul, indiquez les données et la formule de votre exercice.",
-  ar: "🤔 لم أفهم سؤالك. يمكنك السؤال عن:\n• 💰 الأسعار · 📍 تتبع الشحنات · 🚛 قواعد السائقين\n• 📦 المنصات · 📋 إنكوترمز · 📄 الوثائق\n\nاكتب **quiz** لاختبار معلوماتك!",
+  en: "I can explain it step by step. Try asking about:\n• Sea passages: Suez, Panama, Malacca, Gibraltar, Hormuz\n• Land and air corridors, hubs and mode choice\n• CMR, Incoterms, ADR, customs, LDM, chargeable weight, CO₂\n\nFor a calculation, send the data and the formula from your exercise.",
+  fr: "Je peux t’expliquer pas à pas. Essaie par exemple :\n• Passages maritimes : Suez, Panama, Malacca, Gibraltar, Ormuz, Bab el-Mandeb\n• Corridors terrestres et aériens, hubs et choix du mode\n• CMR, Incoterms, ADR, douane, LDM, poids taxable, temps de conduite, CO₂\n\nPour un calcul, envoie les données et la formule de ton exercice.",
+  ar: "أستطيع الشرح خطوة بخطوة. جرّب أن تسأل عن:\n• الممرات البحرية: السويس، بنما، ملقا، جبل طارق، هرمز\n• الممرات البرية والجوية واختيار وسيلة النقل\n• CMR، إنكوترمز، ADR، الجمارك، LDM، الوزن الخاضع للرسوم، CO₂\n\nللحساب، أرسل البيانات والصيغة من التمرين.",
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
-// KB RESPONSE ENGINE
+// RESPONSE ENGINE — three sources, one token-based scoring
+// 1. KB: casual talk + broad topics, FR/EN/AR
+// 2. Glossary (src/lib/glossary.ts): 50+ school definitions FR/EN/AR,
+//    including all 11 Incoterms 2020 — every glossary term is answerable
+// 3. BAC_PRO_KB: detailed French exam knowledge (tied entries merged in
+//    bacProKnowledge.ts, so no entry is orphaned)
+// Matching is whole-token (src/lib/chatMatch.ts): "hi" no longer matches
+// inside "shipping", "up" no longer matches inside "groupage".
 // ═══════════════════════════════════════════════════════════════════════════
-function normalizeForMatch(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
-function findKBEntry(message: string): KBEntry | null {
-  const text = normalizeForMatch(message);
-  let best: { score: number; entry: KBEntry | null } = { score: 0, entry: null };
-
-  for (const candidate of KB) {
-    const allKeywords = [
-      ...candidate.keywords_en,
-      ...candidate.keywords_fr,
-      ...(candidate.keywords_ar ?? []),
-    ];
-    const score = allKeywords.filter(k => text.includes(normalizeForMatch(k)) || message.includes(k)).length;
-    if (score > best.score) best = { score, entry: candidate };
-  }
-  return best.entry;
-}
-
 function kbAnswer(entry: KBEntry, lang: Lang): string {
   if (lang === "ar" && entry.answer_ar) return entry.answer_ar;
   if (lang === "fr") return entry.answer_fr;
@@ -883,28 +994,60 @@ function kbAnswer(entry: KBEntry, lang: Lang): string {
   return entry.answer_en;
 }
 
-function getBotResponse(message: string, lang: Lang): { text: string; suggests?: SuggestItem[] } {
-  // 1. Casual conversation & broad transport/logistics topics (EN/FR/AR)
-  const kbEntry = findKBEntry(message);
+const DEFINITION_INTENT = [
+  "c'est quoi", "qu'est-ce que", "qu'est ce que", "que signifie", "définition",
+  "definition", "what is", "what does", "meaning of", "define",
+  "ما هو", "ما هي", "ماذا يعني", "تعريف", "شو يعني", "يعني ايه",
+];
 
-  // 2. Bac Pro exam-style calculation (numbers + formula in the message)
+function getBotResponse(message: string, lang: Lang): { text: string; suggests?: SuggestItem[] } {
+  // Exam-style calculation first (numbers + formula in the message).
   const computed = getBacProCalculation(message);
   if (computed) return { text: computed };
 
-  // 3. French Bac Pro knowledge base (detailed exam definitions)
-  const topic = findBacProKnowledge(message);
+  const kb = bestMatch(KB, message, (entry) => [
+    ...entry.keywords_en,
+    ...entry.keywords_fr,
+    ...(entry.keywords_ar ?? []),
+  ]);
+  const gloss = findGlossaryEntry(message);
+  const bac = findBacProKnowledgeWithScore(message);
+  const definitionIntent = matchesAny(message, DEFINITION_INTENT);
 
-  // Prefer whichever source matched more specifically; KB covers casual talk
-  // and broad EN/FR/AR topics, bacProKnowledge covers detailed French exam terms.
-  if (kbEntry && topic) {
-    // If the message is in Arabic or English, the KB (multilingual) answer is more useful.
-    if (lang !== "fr") return { text: kbAnswer(kbEntry, lang), suggests: kbEntry.suggests };
-    return { text: topic.answer };
+  interface Candidate { adjusted: number; priority: number; text: string; suggests?: SuggestItem[] }
+  const candidates: Candidate[] = [];
+
+  if (kb) {
+    // Casual small talk yields to a real topic in the same message
+    // ("merci ! et c'est quoi le PTAC ?" should answer the PTAC part).
+    const casualPenalty = kb.item.casual && (gloss || bac) ? 0.4 : 1;
+    candidates.push({
+      adjusted: kb.score * casualPenalty,
+      priority: 2,
+      text: kbAnswer(kb.item, lang),
+      suggests: kb.item.suggests,
+    });
   }
-  if (topic) return { text: topic.answer };
-  if (kbEntry) return { text: kbAnswer(kbEntry, lang), suggests: kbEntry.suggests };
+  if (gloss) {
+    candidates.push({
+      adjusted: gloss.score + (definitionIntent ? 80 : 0) + (lang === "ar" ? 30 : 0),
+      priority: 3,
+      text: glossaryAnswer(gloss.entry, lang),
+    });
+  }
+  if (bac) {
+    // Bac Pro answers are French exam detail: boost in French, keep as a
+    // fallback (still better than nothing) in English/Arabic.
+    candidates.push({
+      adjusted: bac.score * (lang === "fr" ? 1.15 : 0.6),
+      priority: 1,
+      text: bac.answer,
+    });
+  }
 
-  return { text: DEFAULT[lang] };
+  if (candidates.length === 0) return { text: DEFAULT[lang] };
+  candidates.sort((a, b) => b.adjusted - a.adjusted || b.priority - a.priority);
+  return { text: candidates[0].text, suggests: candidates[0].suggests };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -965,8 +1108,10 @@ export default function Chatbot() {
     setQuizScore({ correct: 0, total: 0 });
     const q = QUIZ[0];
     const intro = lang === "fr"
-      ? "🎓 **Mode Quiz — Logistique!**\nJe vais vous poser 8 questions. Cliquez sur la bonne réponse !\n\n"
-      : "🎓 **Quiz Mode — Logistics!**\nI'll ask you 8 questions. Click the correct answer!\n\n";
+      ? `🎓 **Mode Quiz — Logistique !**\nJe vais vous poser ${QUIZ.length} questions. Cliquez sur la bonne réponse !\n\n`
+      : lang === "ar"
+      ? `🎓 **وضع الاختبار — اللوجستيك!**\nسأطرح عليك ${QUIZ.length} سؤالاً (بالإنجليزية). اضغط على الإجابة الصحيحة!\n\n`
+      : `🎓 **Quiz Mode — Logistics!**\nI'll ask you ${QUIZ.length} questions. Click the correct answer!\n\n`;
     addMsg("bot", intro + (lang === "fr" ? q.q_fr : q.q_en), {
       quizOptions: { en: q.options_en, fr: q.options_fr },
     });
@@ -1020,14 +1165,14 @@ export default function Chatbot() {
     setDocActive(true);
     setDocStep(0);
     const step = DOC_FLOW[0];
-    addMsg("bot", lang === "fr" ? step.q_fr : step.q_en, { docOptions: true });
+    addMsg("bot", lang === "fr" ? step.q_fr : lang === "ar" ? (step.q_ar ?? step.q_en) : step.q_en, { docOptions: true });
   }, [lang, addMsg]);
 
   const handleDocAnswer = useCallback((yes: boolean) => {
     const step = DOC_FLOW[docStep];
     const chosenLabel = yes
-      ? (lang === "fr" ? step.yes_fr : step.yes_en)
-      : (lang === "fr" ? step.no_fr : step.no_en);
+      ? (lang === "fr" ? step.yes_fr : lang === "ar" ? (step.yes_ar ?? step.yes_en) : step.yes_en)
+      : (lang === "fr" ? step.no_fr : lang === "ar" ? (step.no_ar ?? step.no_en) : step.no_en);
     addMsg("user", chosenLabel);
 
     const nextStep = yes ? step.yes_next : step.no_next;
@@ -1037,11 +1182,15 @@ export default function Chatbot() {
       const docs = resultDocs ?? [];
       const intro = lang === "fr"
         ? "📄 **Documents requis pour votre envoi :**\n\n"
+        : lang === "ar"
+        ? "📄 **الوثائق المطلوبة لشحنتك:**\n\n"
         : "📄 **Required documents for your shipment:**\n\n";
       const list = docs.map(d => `• ${d}`).join("\n");
       const outro = lang === "fr"
-        ? "\n\n📋 Générez vos documents sur la page **Documents** !"
-        : "\n\n📋 Generate your documents on the **Documents** page!";
+        ? "\n\n📋 Générez vos documents dans la section **Logistique** !"
+        : lang === "ar"
+        ? "\n\n📋 أنشئ وثائقك في قسم **اللوجستيك**!"
+        : "\n\n📋 Generate your documents in the **Logistics** section!";
       setTimeout(() => {
         addMsg("bot", intro + list + outro, { isResult: true });
         setDocActive(false);
@@ -1049,7 +1198,7 @@ export default function Chatbot() {
     } else {
       const next = DOC_FLOW[nextStep as number];
       setTimeout(() => {
-        addMsg("bot", lang === "fr" ? next.q_fr : next.q_en, { docOptions: true });
+        addMsg("bot", lang === "fr" ? next.q_fr : lang === "ar" ? (next.q_ar ?? next.q_en) : next.q_en, { docOptions: true });
         setDocStep(nextStep as number);
       }, 300);
     }
@@ -1070,10 +1219,9 @@ export default function Chatbot() {
     addMsg("user", msg);
     setTyping(true);
 
-    // Special triggers
-    const lower = msg.toLowerCase();
-    const isQuizTrigger = lower.includes("quiz") || lower.includes("test") || lower.includes("اختبار");
-    const isDocTrigger = lower.includes("document assistant") || lower.includes("assistant doc") || lower.includes("which document") || lower.includes("what document") || lower.includes("quel document") || lower.includes("assistant documentaire");
+    // Special triggers (whole-token matching: "latest" must not start a quiz)
+    const isQuizTrigger = matchesAny(msg, ["quiz", "اختبار", "test de connaissances", "knowledge test"]);
+    const isDocTrigger = matchesAny(msg, ["document assistant", "assistant documentaire", "which document", "which documents", "what documents", "quel document", "quels documents", "مساعد الوثائق"]);
 
     await new Promise(r => setTimeout(r, 350));
     setTyping(false);
@@ -1081,8 +1229,8 @@ export default function Chatbot() {
     if (isQuizTrigger) { startQuiz(); return; }
     if (isDocTrigger) { startDocAssistant(); return; }
 
-    // Keep the active assistant limited to the curated Bac Pro knowledge base.
-    // The provider hook remains available for a future, separately-scoped integration.
+    // billemax is a virtual assistant: answers come from the built-in KB,
+    // glossary and Bac Pro knowledge. The provider hook above stays unused.
     const { text: botText, suggests } = getBotResponse(msg, useLang);
     addMsg("bot", botText, { suggests });
   }, [input, lang, setLang, addMsg, startQuiz, startDocAssistant]);
@@ -1090,9 +1238,8 @@ export default function Chatbot() {
   const handleQuick = useCallback((query: string, label: string) => {
     setShowActions(false);
     addMsg("user", label);
-    const lower = query.toLowerCase();
-    const isQuiz = lower.includes("quiz");
-    const isDoc = lower.includes("document assistant") || lower.includes("assistant documentaire");
+    const isQuiz = matchesAny(query, ["quiz"]);
+    const isDoc = matchesAny(query, ["document assistant", "assistant documentaire"]);
     setTimeout(() => {
       if (isQuiz) { startQuiz(); return; }
       if (isDoc) { startDocAssistant(); return; }
@@ -1100,6 +1247,22 @@ export default function Chatbot() {
       addMsg("bot", text, { suggests });
     }, 300);
   }, [lang, addMsg, startQuiz, startDocAssistant]);
+
+  // Glossary (and any other component) can ask billemax a question by
+  // dispatching: window.dispatchEvent(new CustomEvent("lazard:ask-chatbot",
+  //   { detail: { question: "C'est quoi le PTRA ?" } }))
+  const sendRef = useRef(handleSend);
+  sendRef.current = handleSend;
+  useEffect(() => {
+    const onAsk = (event: Event) => {
+      const question = (event as CustomEvent<{ question?: unknown }>).detail?.question;
+      if (typeof question !== "string" || !question.trim()) return;
+      setOpen(true);
+      void sendRef.current(question);
+    };
+    window.addEventListener("lazard:ask-chatbot", onAsk);
+    return () => window.removeEventListener("lazard:ask-chatbot", onAsk);
+  }, []);
 
   const handleNav = useCallback((action: NavAction) => {
     setShowActions(false);
@@ -1139,7 +1302,7 @@ export default function Chatbot() {
       {/* Floating button */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-[#1a2e4a] dark:bg-blue-700 text-white rounded-full shadow-2xl flex items-center justify-center hover:bg-[#243d62] dark:hover:bg-blue-600 transition-all duration-200 hover:scale-110"
+        className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-[#2456a6] dark:bg-blue-700 text-white rounded-full shadow-2xl flex items-center justify-center hover:bg-[#1d478c] dark:hover:bg-blue-600 transition-all duration-200 hover:scale-110"
         title="Ask billemax"
       >
         {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
@@ -1155,14 +1318,14 @@ export default function Chatbot() {
           style={{ height: "600px" }}
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#1a2e4a] to-[#2a4a7a] dark:from-slate-900 dark:to-slate-800 px-4 py-3 flex items-center gap-3 shrink-0">
+          <div className="bg-gradient-to-r from-[#2456a6] to-[#1d478c] dark:from-slate-900 dark:to-slate-800 px-4 py-3 flex items-center gap-3 shrink-0">
             <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center shrink-0">
               <Truck className="w-5 h-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-white text-sm">billemax</p>
               <p className="text-blue-200 text-xs truncate">
-                {lang === "ar" ? "مساعد لازار للنقل الذكي" : lang === "en" ? "Lazard Transport Logistics AI" : "Assistant IA Lazard Transport"}
+                {lang === "ar" ? "المساعد الافتراضي للازار للنقل" : lang === "en" ? "Lazard Transport virtual assistant" : "Assistant virtuel Lazard Transport"}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -1180,13 +1343,13 @@ export default function Chatbot() {
               <div key={msg.id}>
                 <div className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                   {msg.role === "bot" && (
-                    <div className="w-7 h-7 bg-[#1a2e4a] dark:bg-blue-700 rounded-full flex items-center justify-center shrink-0 mr-2 mt-1">
+                    <div className="w-7 h-7 bg-[#2456a6] dark:bg-blue-700 rounded-full flex items-center justify-center shrink-0 mr-2 mt-1">
                       <Bot className="w-3.5 h-3.5 text-white" />
                     </div>
                   )}
                   <div className={`max-w-[82%] px-3 py-2.5 rounded-2xl text-sm leading-relaxed ${
                     msg.role === "user"
-                      ? "bg-[#1a2e4a] dark:bg-blue-700 text-white rounded-br-sm"
+                      ? "bg-[#2456a6] dark:bg-blue-700 text-white rounded-br-sm"
                       : "bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-bl-sm shadow-sm border border-slate-100 dark:border-slate-600"
                   }`}>
                     {renderText(msg.text)}
@@ -1200,7 +1363,7 @@ export default function Chatbot() {
                       <button
                         key={i}
                         onClick={() => handleQuizAnswer(i)}
-                        className="text-left px-3 py-2 bg-blue-50 dark:bg-slate-700 text-[#1a2e4a] dark:text-blue-200 text-xs rounded-xl border border-blue-200 dark:border-slate-600 hover:bg-blue-100 dark:hover:bg-slate-600 transition font-medium"
+                        className="text-left px-3 py-2 bg-blue-50 dark:bg-slate-700 text-[#2456a6] dark:text-blue-200 text-xs rounded-xl border border-blue-200 dark:border-slate-600 hover:bg-blue-100 dark:hover:bg-slate-600 transition font-medium"
                       >
                         {String.fromCharCode(65 + i)}. {opt}
                       </button>
@@ -1215,13 +1378,13 @@ export default function Chatbot() {
                       onClick={() => handleDocAnswer(true)}
                       className="flex-1 px-3 py-2 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-xs rounded-xl border border-green-200 dark:border-green-700 hover:bg-green-100 dark:hover:bg-green-900/50 transition font-medium"
                     >
-                      ✅ {lang === "fr" ? currentDocStep.yes_fr : currentDocStep.yes_en}
+                      ✅ {lang === "fr" ? currentDocStep.yes_fr : lang === "ar" ? (currentDocStep.yes_ar ?? currentDocStep.yes_en) : currentDocStep.yes_en}
                     </button>
                     <button
                       onClick={() => handleDocAnswer(false)}
                       className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs rounded-xl border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 transition font-medium"
                     >
-                      ❌ {lang === "fr" ? currentDocStep.no_fr : currentDocStep.no_en}
+                      ❌ {lang === "fr" ? currentDocStep.no_fr : lang === "ar" ? (currentDocStep.no_ar ?? currentDocStep.no_en) : currentDocStep.no_en}
                     </button>
                   </div>
                 )}
@@ -1249,7 +1412,7 @@ export default function Chatbot() {
             {/* Typing indicator */}
             {typing && (
               <div className="flex justify-start">
-                <div className="w-7 h-7 bg-[#1a2e4a] dark:bg-blue-700 rounded-full flex items-center justify-center shrink-0 mr-2 mt-1">
+                <div className="w-7 h-7 bg-[#2456a6] dark:bg-blue-700 rounded-full flex items-center justify-center shrink-0 mr-2 mt-1">
                   <Bot className="w-3.5 h-3.5 text-white" />
                 </div>
                 <div className="px-3 py-2.5 bg-white dark:bg-slate-700 rounded-2xl rounded-bl-sm shadow-sm border border-slate-100 dark:border-slate-600 flex gap-1 items-center">
@@ -1292,10 +1455,10 @@ export default function Chatbot() {
                 {/* Extra: Quiz and Doc assistant */}
                 <button
                   onClick={() => handleQuick("quiz", lang === "fr" ? "❓ Quiz" : lang === "ar" ? "❓ اختبار" : "❓ Quiz")}
-                  className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/30 transition text-center"
+                  className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/30 transition text-center"
                 >
                   <span className="text-lg leading-none">🎓</span>
-                  <span className="text-[9px] text-purple-700 dark:text-purple-300 font-medium leading-tight">
+                  <span className="text-[9px] text-rose-700 dark:text-rose-300 font-medium leading-tight">
                     {lang === "fr" ? "Quiz" : lang === "ar" ? "اختبار" : "Quiz"}
                   </span>
                 </button>
@@ -1331,12 +1494,12 @@ export default function Chatbot() {
                   : "Ask about transport, Incoterms…"
               }
               disabled={quizActive || docActive}
-              className="flex-1 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/30 dark:focus:ring-blue-500/40 transition disabled:opacity-50"
+              className="flex-1 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/30 dark:focus:ring-blue-500/40 transition disabled:opacity-50"
             />
             <button
               onClick={() => handleSend()}
               disabled={!input.trim() || quizActive || docActive}
-              className="w-9 h-9 bg-[#1a2e4a] dark:bg-blue-700 hover:bg-[#243d62] dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-600 text-white rounded-xl flex items-center justify-center transition shrink-0"
+              className="w-9 h-9 bg-[#2456a6] dark:bg-blue-700 hover:bg-[#1d478c] dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-600 text-white rounded-xl flex items-center justify-center transition shrink-0"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -1344,8 +1507,7 @@ export default function Chatbot() {
 
           {/* Footer */}
           <div className="text-center pb-1.5 pt-0.5 text-[9px] text-slate-300 dark:text-slate-600 shrink-0 bg-white dark:bg-slate-800">
-             billemax · {lang === "en" ? "Lazard Transport AI" : lang === "fr" ? "Assistant Bac Pro Transport" : "ذكاء لازار"} · {BAC_PRO_KB.length} {lang === "en" ? "topics" : lang === "fr" ? "thèmes de base" : "موضوع"}
-            {import.meta.env.VITE_AI_PROVIDER_URL ? " · 🤖 AI connected" : ""}
+             billemax · {lang === "en" ? "virtual assistant" : lang === "fr" ? "assistant virtuel Bac Pro Transport" : "مساعد افتراضي"} · {KB.length + BAC_PRO_KB.length + GLOSSARY.length} {lang === "en" ? "topics & glossary terms" : lang === "fr" ? "thèmes et termes du glossaire" : "موضوع ومصطلح"}
           </div>
         </div>
       )}

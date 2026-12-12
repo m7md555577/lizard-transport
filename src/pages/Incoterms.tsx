@@ -1,639 +1,533 @@
 import { useState } from "react";
-import { RotateCcw, ChevronRight, CheckCircle, BookOpen, Zap } from "lucide-react";
-import { useApp } from "@/context/AppContext";
+import { AlertTriangle, Anchor, Globe2, Lightbulb, Scale, Ship, Truck } from "lucide-react";
+import { useApp, type Lang } from "@/context/AppContext";
 
-type Lang = "en" | "fr" | "ar";
-type Answer = "seller" | "buyer" | "yes" | "no";
-type PageTab = "wizard" | "reference";
+/*
+ * Incoterms® 2020 (ICC) — educational summary.
+ *  - 7 rules for any mode of transport: EXW, FCA, CPT, CIP, DAP, DPU, DDP
+ *  - 4 rules for sea / inland waterway only: FAS, FOB, CFR, CIF
+ * Key idea: who ORGANISES/PAYS transport is not always who bears the RISK.
+ * In the C-rules (CPT, CIP, CFR, CIF) the seller pays carriage to destination
+ * but risk already transfers at departure.
+ */
 
-// ─── Wizard Questions ──────────────────────────────────────────────────────
-interface Question {
-  id: number;
-  q_en: string; q_fr: string;
-  hint_en: string; hint_fr: string;
-  options: { value: Answer; label_en: string; label_fr: string; emoji: string }[];
+type Tri = { en: string; fr: string; ar: string };
+const tri = (en: string, fr: string, ar: string): Tri => ({ en, fr, ar });
+const pick = (lang: Lang, t: Tri) => (lang === "ar" ? t.ar : lang === "en" ? t.en : t.fr);
+
+/** S = seller, B = buyer, - = no obligation under the rule (agree it in the contract) */
+type Who = "S" | "B" | "-";
+
+interface Incoterm {
+  code: string; name: Tri; family: "any" | "sea";
+  transport: Who; insurance: Who; exportCustoms: Who; importCustoms: Who; unloading: Who;
+  risk: Tri; summary: Tri; example: Tri; watch: Tri;
 }
 
-interface IncotermResult {
-  code: string;
-  name_en: string; name_fr: string;
-  mode_en: string; mode_fr: string;
-  desc_en: string; desc_fr: string;
-  color: string; textColor: string;
-  risk_transfer_en: string; risk_transfer_fr: string;
-  responsibilities: { item_en: string; item_fr: string; seller: boolean; buyer: boolean }[];
-}
+const SELLER = tri("Seller", "Vendeur", "البائع");
+const BUYER = tri("Buyer", "Acheteur", "المشتري");
+const NONE = tri("Not imposed", "Non imposée", "غير مفروضة");
 
-const QUESTIONS: Question[] = [
+const INCOTERMS: Incoterm[] = [
   {
-    id: 1,
-    q_en: "Who organises the main transport?", q_fr: "Qui organise le transport principal ?",
-    hint_en: "Who books and manages the carrier / freight forwarder?",
-    hint_fr: "Qui réserve et gère le transporteur / commissionnaire de transport ?",
-    options: [
-      { value: "seller", label_en: "The Seller", label_fr: "Le Vendeur", emoji: "🏭" },
-      { value: "buyer", label_en: "The Buyer", label_fr: "L'Acheteur", emoji: "🏢" },
-    ],
+    code: "EXW", family: "any", name: tri("Ex Works", "À l'usine", "تسليم المصنع"),
+    transport: "B", insurance: "-", exportCustoms: "B", importCustoms: "B", unloading: "B",
+    risk: tri("At the named place (often the seller's premises), goods at the buyer's disposal, not loaded, not cleared for export.",
+              "Au lieu désigné (souvent les locaux du vendeur), marchandises à disposition de l'acheteur, non chargées, non dédouanées à l'export.",
+              "في المكان المحدد (غالبًا مقر البائع)، البضاعة تحت تصرف المشتري غير محمّلة وغير مخلّصة للتصدير."),
+    summary: tri("Minimum obligation for the seller. The buyer organises and pays everything from the named place: loading, transport, insurance, export and import formalities.",
+                 "Obligation minimale pour le vendeur. L'acheteur organise et paie tout à partir du lieu désigné : chargement, transport, assurance, formalités export et import.",
+                 "الحد الأدنى لالتزام البائع. المشتري ينظّم ويدفع كل شيء من المكان المحدد: التحميل والنقل والتأمين وإجراءات التصدير والاستيراد."),
+    example: tri("“EXW Sarreguemines warehouse, Incoterms® 2020”: the buyer sends its truck, loads the pallets and handles customs.",
+                 "« EXW entrepôt de Sarreguemines, Incoterms® 2020 » : l'acheteur envoie son camion, charge les palettes et gère la douane.",
+                 "«EXW مستودع سارغومين، Incoterms® 2020»: المشتري يرسل شاحنته ويحمّل المنصات ويتولى الجمارك."),
+    watch: tri("The buyer must be able to clear export customs in the seller's country — often impossible for a foreign buyer. FCA is usually safer.",
+               "L'acheteur doit pouvoir dédouaner à l'export dans le pays du vendeur — souvent impossible pour un acheteur étranger. FCA est en général plus sûr.",
+               "يجب أن يستطيع المشتري التخليص للتصدير في بلد البائع — غالبًا مستحيل للمشتري الأجنبي. FCA أكثر أمانًا عادة."),
   },
   {
-    id: 2,
-    q_en: "Who pays the main transport cost?", q_fr: "Qui paie le coût principal du transport ?",
-    hint_en: "Who bears the freight charges for the main carriage?",
-    hint_fr: "Qui supporte les frais de fret pour le transport principal ?",
-    options: [
-      { value: "seller", label_en: "The Seller", label_fr: "Le Vendeur", emoji: "🏭" },
-      { value: "buyer", label_en: "The Buyer", label_fr: "L'Acheteur", emoji: "🏢" },
-    ],
+    code: "FCA", family: "any", name: tri("Free Carrier", "Franco transporteur", "تسليم الناقل"),
+    transport: "B", insurance: "-", exportCustoms: "S", importCustoms: "B", unloading: "B",
+    risk: tri("When goods, cleared for export, are delivered to the buyer's carrier at the named place. At the seller's premises: loaded on the buyer's vehicle. Elsewhere: on the seller's vehicle, ready for unloading.",
+              "Quand les marchandises, dédouanées à l'export, sont remises au transporteur de l'acheteur au lieu convenu. Chez le vendeur : chargées sur le véhicule de l'acheteur. Ailleurs : sur le véhicule du vendeur, prêtes à décharger.",
+              "عند تسليم البضاعة المخلّصة للتصدير إلى ناقل المشتري في المكان المحدد. في مقر البائع: محمّلة على مركبة المشتري. في مكان آخر: على مركبة البائع جاهزة للتفريغ."),
+    summary: tri("The seller delivers to the buyer's carrier and clears export. The buyer organises and pays main transport, insurance and import formalities.",
+                 "Le vendeur livre au transporteur de l'acheteur et dédouane à l'export. L'acheteur organise et paie le transport principal, l'assurance et les formalités d'import.",
+                 "البائع يسلّم إلى ناقل المشتري ويخلّص للتصدير. المشتري ينظّم ويدفع النقل الرئيسي والتأمين وإجراءات الاستيراد."),
+    example: tri("“FCA Lyon terminal, Incoterms® 2020”: the seller brings the pallets to the terminal, export-cleared; the buyer's carrier takes over.",
+                 "« FCA terminal de Lyon, Incoterms® 2020 » : le vendeur apporte les palettes au terminal, dédouanées à l'export ; le transporteur de l'acheteur prend le relais.",
+                 "«FCA محطة ليون، Incoterms® 2020»: البائع يجلب المنصات إلى المحطة مخلّصة للتصدير، ويتولى ناقل المشتري الباقي."),
+    watch: tri("Always name the exact place: loading duties change between the seller's premises and another place. For containers, FCA fits better than FOB.",
+               "Nommez toujours le lieu exact : les obligations de chargement changent selon que c'est chez le vendeur ou ailleurs. Pour les conteneurs, FCA convient mieux que FOB.",
+               "حدّد المكان بدقة دائمًا: التزامات التحميل تختلف بين مقر البائع ومكان آخر. للحاويات، FCA أنسب من FOB."),
   },
   {
-    id: 3,
-    q_en: "Is transport insurance required?", q_fr: "Une assurance transport est-elle requise ?",
-    hint_en: "Does the contract or buyer require goods to be insured during transit?",
-    hint_fr: "Le contrat ou l'acheteur exige-t-il une assurance des marchandises en transit ?",
-    options: [
-      { value: "yes", label_en: "Yes — Insurance required", label_fr: "Oui — Assurance requise", emoji: "🛡️" },
-      { value: "no", label_en: "No — Not required", label_fr: "Non — Non requise", emoji: "⚖️" },
-    ],
+    code: "CPT", family: "any", name: tri("Carriage Paid To", "Port payé jusqu'à", "أجرة النقل مدفوعة إلى"),
+    transport: "S", insurance: "-", exportCustoms: "S", importCustoms: "B", unloading: "B",
+    risk: tri("When goods are handed to the first carrier — at departure, even though the seller pays carriage to the named destination.",
+              "Quand les marchandises sont remises au premier transporteur — au départ, même si le vendeur paie le transport jusqu'à la destination désignée.",
+              "عند تسليم البضاعة إلى الناقل الأول — عند الانطلاق، رغم أن البائع يدفع النقل إلى الوجهة المحددة."),
+    summary: tri("The seller contracts and pays transport to the named destination and clears export. The buyer bears risk during carriage, insures if wanted, and clears import.",
+                 "Le vendeur conclut et paie le transport jusqu'à la destination désignée et dédouane à l'export. L'acheteur supporte le risque pendant le transport, s'assure s'il le souhaite et dédouane à l'import.",
+                 "البائع يتعاقد على النقل ويدفعه إلى الوجهة المحددة ويخلّص للتصدير. المشتري يتحمل المخاطرة أثناء النقل ويؤمّن إن أراد ويخلّص للاستيراد."),
+    example: tri("“CPT Madrid, Incoterms® 2020”: the seller pays the truck to Madrid, but if goods are damaged on the road, the loss is the buyer's.",
+                 "« CPT Madrid, Incoterms® 2020 » : le vendeur paie le camion jusqu'à Madrid, mais si la marchandise est abîmée en route, la perte est pour l'acheteur.",
+                 "«CPT مدريد، Incoterms® 2020»: البائع يدفع الشاحنة إلى مدريد، لكن إن تضررت البضاعة في الطريق فالخسارة على المشتري."),
+    watch: tri("Classic C-rule trap: “seller pays to destination” does NOT mean “seller bears risk to destination”.",
+               "Piège classique des règles C : « le vendeur paie jusqu'à destination » ne veut PAS dire « le vendeur supporte le risque jusqu'à destination ».",
+               "فخّ قواعد C الكلاسيكي: «البائع يدفع حتى الوجهة» لا يعني «البائع يتحمل المخاطرة حتى الوجهة»."),
   },
   {
-    id: 4,
-    q_en: "Who handles import customs procedures?", q_fr: "Qui gère les formalités douanières à l'import ?",
-    hint_en: "Who is responsible for customs clearance at the destination country?",
-    hint_fr: "Qui est responsable du dédouanement dans le pays de destination ?",
-    options: [
-      { value: "seller", label_en: "The Seller", label_fr: "Le Vendeur", emoji: "🏭" },
-      { value: "buyer", label_en: "The Buyer", label_fr: "L'Acheteur", emoji: "🏢" },
-    ],
+    code: "CIP", family: "any", name: tri("Carriage and Insurance Paid To", "Port payé, assurance comprise jusqu'à", "أجرة النقل والتأمين مدفوعة إلى"),
+    transport: "S", insurance: "S", exportCustoms: "S", importCustoms: "B", unloading: "B",
+    risk: tri("When goods are handed to the first carrier — at departure, as in CPT.",
+              "Quand les marchandises sont remises au premier transporteur — au départ, comme en CPT.",
+              "عند تسليم البضاعة إلى الناقل الأول — عند الانطلاق، كما في CPT."),
+    summary: tri("Like CPT, plus the seller must insure the goods for the buyer's benefit: Institute Cargo Clauses (A) or similar “all risks” cover, at least 110% of the contract price.",
+                 "Comme CPT, plus le vendeur doit assurer la marchandise au profit de l'acheteur : clauses (A) ou couverture « tous risques » similaire, au moins 110 % du prix du contrat.",
+                 "مثل CPT، إضافة إلى وجوب تأمين البائع على البضاعة لمصلحة المشتري: بنود (A) أو تغطية «جميع المخاطر» مماثلة، 110٪ على الأقل من سعر العقد."),
+    example: tri("“CIP Warsaw, Incoterms® 2020”: the seller pays transport and broad insurance to Warsaw; risk is the buyer's during the trip, but insured.",
+                 "« CIP Varsovie, Incoterms® 2020 » : le vendeur paie le transport et une assurance étendue jusqu'à Varsovie ; le risque reste à l'acheteur pendant le trajet, mais il est assuré.",
+                 "«CIP وارسو، Incoterms® 2020»: البائع يدفع النقل وتأمينًا واسعًا إلى وارسو؛ المخاطرة على المشتري أثناء الرحلة لكنها مؤمّنة."),
+    watch: tri("CIP insurance (clauses A, broad) is stronger than CIF insurance (clauses C, minimum). Check insured value and currency.",
+               "L'assurance CIP (clauses A, étendue) est plus forte que l'assurance CIF (clauses C, minimale). Vérifiez la valeur assurée et la devise.",
+               "تأمين CIP (بنود A، واسع) أقوى من تأمين CIF (بنود C، حد أدنى). تحقق من القيمة المؤمّنة والعملة."),
+  },
+  {
+    code: "DAP", family: "any", name: tri("Delivered at Place", "Rendu au lieu de destination", "التسليم في المكان"),
+    transport: "S", insurance: "-", exportCustoms: "S", importCustoms: "B", unloading: "B",
+    risk: tri("At the named destination, goods at the buyer's disposal ready for unloading.",
+              "À la destination désignée, marchandises à disposition de l'acheteur prêtes à décharger.",
+              "في الوجهة المحددة، البضاعة تحت تصرف المشتري جاهزة للتفريغ."),
+    summary: tri("The seller organises, pays and bears the risk of transport to the named destination (export/transit formalities included). The buyer unloads and clears import (duties/taxes).",
+                 "Le vendeur organise, paie et supporte le risque du transport jusqu'à la destination désignée (formalités export/transit comprises). L'acheteur décharge et dédouane à l'import (droits et taxes).",
+                 "البائع ينظّم النقل ويدفعه ويتحمل مخاطره حتى الوجهة المحددة (بما فيه إجراءات التصدير والعبور). المشتري يفرّغ ويخلّص للاستيراد (الرسوم والضرائب)."),
+    example: tri("“DAP buyer's warehouse, Milan, Incoterms® 2020”: the seller's truck arrives in Milan; the buyer unloads and pays import duties if any.",
+                 "« DAP entrepôt de l'acheteur, Milan, Incoterms® 2020 » : le camion du vendeur arrive à Milan ; l'acheteur décharge et paie les droits d'import éventuels.",
+                 "«DAP مستودع المشتري، ميلانو، Incoterms® 2020»: تصل شاحنة البائع إلى ميلانو؛ المشتري يفرّغ ويدفع رسوم الاستيراد إن وجدت."),
+    watch: tri("DAP ≠ DPU: in DAP unloading is the buyer's cost and risk. If the buyer clears import slowly, the truck waits at the seller's risk.",
+               "DAP ≠ DPU : en DAP, le déchargement est pour l'acheteur (coût et risque). Si l'acheteur dédouane lentement, le camion attend au risque du vendeur.",
+               "DAP ≠ DPU: في DAP التفريغ على المشتري كلفةً ومخاطرة. إن تأخر المشتري في التخليص انتظرَت الشاحنة على مخاطرة البائع."),
+  },
+  {
+    code: "DPU", family: "any", name: tri("Delivered at Place Unloaded", "Rendu au lieu de destination déchargé", "التسليم في المكان مفرّغًا"),
+    transport: "S", insurance: "-", exportCustoms: "S", importCustoms: "B", unloading: "S",
+    risk: tri("At the named destination, after the goods have been unloaded by the seller.",
+              "À la destination désignée, après déchargement des marchandises par le vendeur.",
+              "في الوجهة المحددة، بعد تفريغ البضاعة من طرف البائع."),
+    summary: tri("Like DAP, but the seller also unloads at destination — the only Incoterm where unloading is the seller's obligation. The buyer clears import.",
+                 "Comme DAP, mais le vendeur décharge aussi à destination — le seul Incoterm où le déchargement incombe au vendeur. L'acheteur dédouane à l'import.",
+                 "مثل DAP، لكن البائع يفرّغ أيضًا في الوجهة — وهو الإنكوترم الوحيد الذي يكون فيه التفريغ التزام البائع. المشتري يخلّص للاستيراد."),
+    example: tri("“DPU construction site, Lyon, Incoterms® 2020”: the seller delivers and unloads the pallets on site (tail lift or forklift).",
+                 "« DPU chantier, Lyon, Incoterms® 2020 » : le vendeur livre et décharge les palettes sur place (hayon ou chariot élévateur).",
+                 "«DPU موقع البناء، ليون، Incoterms® 2020»: البائع يسلّم المنصات ويفرّغها في الموقع."),
+    watch: tri("Make sure the seller can actually unload there (equipment, access, safety). DPU replaced DAT in the 2020 version.",
+               "Vérifiez que le vendeur peut réellement décharger à cet endroit (matériel, accès, sécurité). DPU a remplacé DAT dans la version 2020.",
+               "تأكد أن البائع يستطيع التفريغ فعلًا في ذلك المكان (المعدات والوصول والسلامة). حلّ DPU محل DAT في نسخة 2020."),
+  },
+  {
+    code: "DDP", family: "any", name: tri("Delivered Duty Paid", "Rendu droits acquittés", "التسليم مع دفع الرسوم"),
+    transport: "S", insurance: "-", exportCustoms: "S", importCustoms: "S", unloading: "B",
+    risk: tri("At the named destination, goods cleared for import and ready for unloading.",
+              "À la destination désignée, marchandises dédouanées à l'import et prêtes à décharger.",
+              "في الوجهة المحددة، البضاعة مخلّصة للاستيراد وجاهزة للتفريغ."),
+    summary: tri("Maximum obligation for the seller: transport, risk, export AND import clearance, duties and taxes paid. The buyer only unloads.",
+                 "Obligation maximale pour le vendeur : transport, risque, dédouanement export ET import, droits et taxes payés. L'acheteur décharge seulement.",
+                 "الحد الأقصى لالتزام البائع: النقل والمخاطرة وتخليص التصدير والاستيراد ودفع الرسوم والضرائب. المشتري يفرّغ فقط."),
+    example: tri("“DDP buyer's shop, Zurich, Incoterms® 2020”: the buyer receives the goods with Swiss import duties already paid by the seller.",
+                 "« DDP magasin de l'acheteur, Zurich, Incoterms® 2020 » : l'acheteur reçoit la marchandise, droits d'import suisses déjà payés par le vendeur.",
+                 "«DDP متجر المشتري، زيورخ، Incoterms® 2020»: يستلم المشتري البضاعة ورسوم الاستيراد السويسرية مدفوعة من البائع."),
+    watch: tri("The seller must be able to act as importer (VAT, registrations). If not, DDP is dangerous — prefer DAP. Insurance is still not imposed by the rule.",
+               "Le vendeur doit pouvoir agir comme importateur (TVA, enregistrements). Sinon DDP est dangereux — préférez DAP. L'assurance n'est toujours pas imposée par la règle.",
+               "يجب أن يستطيع البائع العمل كمستورد (ضريبة القيمة المضافة والتسجيلات). وإلا فـDDP خطير — فضّل DAP. التأمين غير مفروض بالقاعدة."),
+  },
+  {
+    code: "FAS", family: "sea", name: tri("Free Alongside Ship", "Franco le long du navire", "التسليم بجانب السفينة"),
+    transport: "B", insurance: "-", exportCustoms: "S", importCustoms: "B", unloading: "B",
+    risk: tri("When goods are placed alongside the vessel (quay or barge) at the named port of shipment.",
+              "Quand les marchandises sont placées le long du navire (quai ou barge) au port d'embarquement désigné.",
+              "عند وضع البضاعة بجانب السفينة (الرصيف أو صندل) في ميناء الشحن المحدد."),
+    summary: tri("Sea/inland waterway only. The seller brings goods alongside the ship and clears export; the buyer loads on board and pays sea freight, insurance and import.",
+                 "Maritime/fluvial uniquement. Le vendeur amène la marchandise le long du navire et dédouane à l'export ; l'acheteur charge à bord et paie le fret maritime, l'assurance et l'import.",
+                 "بحري/نهري فقط. البائع يجلب البضاعة بجانب السفينة ويخلّص للتصدير؛ المشتري يحمّل على متنها ويدفع الشحن البحري والتأمين والاستيراد."),
+    example: tri("“FAS Port of Le Havre, Incoterms® 2020” for bulk grain loaded by the ship's equipment.",
+                 "« FAS port du Havre, Incoterms® 2020 » pour du grain en vrac chargé par les équipements du navire.",
+                 "«FAS ميناء لوهافر، Incoterms® 2020» لحبوب سائبة تُحمّل بمعدات السفينة."),
+    watch: tri("Rarely suitable for containers (handed to a terminal long before the ship): use FCA instead.",
+               "Rarement adapté aux conteneurs (remise au terminal bien avant le navire) : utilisez FCA.",
+               "نادرًا ما يناسب الحاويات (تُسلّم للمحطة قبل السفينة بكثير): استخدم FCA."),
+  },
+  {
+    code: "FOB", family: "sea", name: tri("Free On Board", "Franco à bord", "التسليم على متن السفينة"),
+    transport: "B", insurance: "-", exportCustoms: "S", importCustoms: "B", unloading: "B",
+    risk: tri("When goods are on board the vessel nominated by the buyer at the named port of shipment.",
+              "Quand les marchandises sont à bord du navire désigné par l'acheteur au port d'embarquement convenu.",
+              "عندما تكون البضاعة على متن السفينة التي يعيّنها المشتري في ميناء الشحن المحدد."),
+    summary: tri("Sea/inland waterway only. The seller delivers on board and clears export; the buyer contracts and pays sea freight, insurance and import formalities.",
+                 "Maritime/fluvial uniquement. Le vendeur livre à bord et dédouane à l'export ; l'acheteur conclut et paie le fret maritime, l'assurance et les formalités d'import.",
+                 "بحري/نهري فقط. البائع يسلّم على متن السفينة ويخلّص للتصدير؛ المشتري يتعاقد على الشحن البحري ويدفعه مع التأمين وإجراءات الاستيراد."),
+    example: tri("“FOB Marseille, Incoterms® 2020”: once the pallets are on board in Marseille, risk and costs pass to the buyer.",
+                 "« FOB Marseille, Incoterms® 2020 » : une fois les palettes à bord à Marseille, risque et coûts passent à l'acheteur.",
+                 "«FOB مرسيليا، Incoterms® 2020»: بمجرد صعود المنصات على متن السفينة في مرسيليا تنتقل المخاطرة والكلف إلى المشتري."),
+    watch: tri("Very common mistake: FOB for containerised goods handed over at a terminal. Risk then transfers after the real handover — FCA is the correct rule.",
+               "Erreur très fréquente : FOB pour des conteneurs remis à un terminal. Le risque passe alors après la remise réelle — la bonne règle est FCA.",
+               "خطأ شائع جدًا: FOB لحاويات تُسلّم في محطة. تنتقل المخاطرة بعد التسليم الفعلي — القاعدة الصحيحة هي FCA."),
+  },
+  {
+    code: "CFR", family: "sea", name: tri("Cost and Freight", "Coût et fret", "الكلفة والشحن"),
+    transport: "S", insurance: "-", exportCustoms: "S", importCustoms: "B", unloading: "B",
+    risk: tri("When goods are on board the vessel at the port of shipment — although the seller pays freight to the named destination port.",
+              "Quand les marchandises sont à bord du navire au port d'embarquement — même si le vendeur paie le fret jusqu'au port de destination désigné.",
+              "عندما تكون البضاعة على متن السفينة في ميناء الشحن — رغم أن البائع يدفع الشحن إلى ميناء الوجهة المحدد."),
+    summary: tri("Sea/inland waterway only. The seller pays sea freight to the destination port and clears export; the buyer bears risk during the voyage, insures if wanted, and clears import.",
+                 "Maritime/fluvial uniquement. Le vendeur paie le fret maritime jusqu'au port de destination et dédouane à l'export ; l'acheteur supporte le risque pendant le voyage, s'assure s'il le souhaite et dédouane à l'import.",
+                 "بحري/نهري فقط. البائع يدفع الشحن البحري إلى ميناء الوجهة ويخلّص للتصدير؛ المشتري يتحمل مخاطرة الرحلة ويؤمّن إن أراد ويخلّص للاستيراد."),
+    example: tri("“CFR Port of Montreal, Incoterms® 2020”: freight to Montreal is in the price, but a loss at sea is the buyer's problem.",
+                 "« CFR port de Montréal, Incoterms® 2020 » : le fret jusqu'à Montréal est dans le prix, mais une perte en mer est le problème de l'acheteur.",
+                 "«CFR ميناء مونتريال، Incoterms® 2020»: الشحن إلى مونتريال داخل السعر، لكن الخسارة في البحر مشكلة المشتري."),
+    watch: tri("Same C-rule trap as CPT, at sea. Unloading costs depend on the freight contract — check what the carrier includes.",
+               "Même piège des règles C, en mer. Les frais de déchargement dépendent du contrat de fret — vérifiez ce que le transporteur inclut.",
+               "فخ قواعد C نفسه في البحر. كلف التفريغ تعتمد على عقد الشحن — تحقق مما يشمله الناقل."),
+  },
+  {
+    code: "CIF", family: "sea", name: tri("Cost, Insurance and Freight", "Coût, assurance et fret", "الكلفة والتأمين والشحن"),
+    transport: "S", insurance: "S", exportCustoms: "S", importCustoms: "B", unloading: "B",
+    risk: tri("When goods are on board the vessel at the port of shipment, as in CFR.",
+              "Quand les marchandises sont à bord du navire au port d'embarquement, comme en CFR.",
+              "عندما تكون البضاعة على متن السفينة في ميناء الشحن، كما في CFR."),
+    summary: tri("Sea/inland waterway only. Like CFR, plus the seller takes out minimum insurance for the buyer: Institute Cargo Clauses (C), at least 110% of the contract price.",
+                 "Maritime/fluvial uniquement. Comme CFR, plus le vendeur souscrit une assurance minimale au profit de l'acheteur : clauses (C), au moins 110 % du prix du contrat.",
+                 "بحري/نهري فقط. مثل CFR، إضافة إلى تأمين أدنى من البائع لمصلحة المشتري: بنود (C)، 110٪ على الأقل من سعر العقد."),
+    example: tri("“CIF Port of Dakar, Incoterms® 2020”: price includes freight and basic insurance to Dakar; import duties in Senegal are the buyer's.",
+                 "« CIF port de Dakar, Incoterms® 2020 » : le prix comprend fret et assurance de base jusqu'à Dakar ; les droits d'import au Sénégal sont pour l'acheteur.",
+                 "«CIF ميناء داكار، Incoterms® 2020»: يشمل السعر الشحن والتأمين الأساسي إلى داكار؛ رسوم الاستيراد في السنغال على المشتري."),
+    watch: tri("CIF insurance is minimum cover (clauses C: major casualties only). For fragile/high-value goods, agree clauses (A) or use CIP.",
+               "L'assurance CIF est une couverture minimale (clauses C : gros sinistres seulement). Pour du fragile/cher, convenez des clauses (A) ou utilisez CIP.",
+               "تأمين CIF تغطية دنيا (بنود C: الحوادث الكبرى فقط). للبضائع الهشة/الغالية اتفق على بنود (A) أو استخدم CIP."),
   },
 ];
 
-const INCOTERMS_MAP: Record<string, IncotermResult> = {
-  EXW: {
-    code: "EXW", name_en: "Ex Works", name_fr: "À l'usine",
-    mode_en: "All transport modes", mode_fr: "Tous modes de transport",
-    desc_en: "The seller makes the goods available at their premises. The buyer takes responsibility for ALL transport, insurance, export and import formalities from that point.",
-    desc_fr: "Le vendeur met les marchandises à disposition dans ses locaux. L'acheteur prend en charge TOUT le transport, l'assurance et les formalités douanières à l'export et à l'import.",
-    color: "bg-slate-600", textColor: "text-slate-700 dark:text-slate-300",
-    risk_transfer_en: "At seller's premises", risk_transfer_fr: "Dans les locaux du vendeur",
-    responsibilities: [
-      { item_en: "Export packaging", item_fr: "Emballage export", seller: true, buyer: false },
-      { item_en: "Export customs", item_fr: "Douane export", seller: false, buyer: true },
-      { item_en: "Pre-carriage / Loading", item_fr: "Pré-acheminement / Chargement", seller: false, buyer: true },
-      { item_en: "Main freight / transport", item_fr: "Transport principal", seller: false, buyer: true },
-      { item_en: "Transport insurance", item_fr: "Assurance transport", seller: false, buyer: true },
-      { item_en: "Destination terminal fees", item_fr: "Frais terminal arrivée", seller: false, buyer: true },
-      { item_en: "Import customs", item_fr: "Douane import", seller: false, buyer: true },
-      { item_en: "Import duties & taxes", item_fr: "Droits et taxes import", seller: false, buyer: true },
-    ],
-  },
-  FCA: {
-    code: "FCA", name_en: "Free Carrier", name_fr: "Franco transporteur",
-    mode_en: "All transport modes", mode_fr: "Tous modes de transport",
-    desc_en: "The seller delivers the goods to a named carrier at a specified place. Risk transfers at that point. Buyer arranges main freight and pays transport costs.",
-    desc_fr: "Le vendeur livre les marchandises au transporteur désigné au lieu convenu. Le risque est transféré à ce point. L'acheteur organise et paie le fret principal.",
-    color: "bg-blue-600", textColor: "text-blue-700 dark:text-blue-400",
-    risk_transfer_en: "Named place / carrier location", risk_transfer_fr: "Lieu désigné / remise au transporteur",
-    responsibilities: [
-      { item_en: "Export packaging", item_fr: "Emballage export", seller: true, buyer: false },
-      { item_en: "Export customs", item_fr: "Douane export", seller: true, buyer: false },
-      { item_en: "Pre-carriage to named place", item_fr: "Pré-acheminement au lieu convenu", seller: true, buyer: false },
-      { item_en: "Main freight / transport", item_fr: "Transport principal", seller: false, buyer: true },
-      { item_en: "Transport insurance", item_fr: "Assurance transport", seller: false, buyer: true },
-      { item_en: "Destination terminal fees", item_fr: "Frais terminal arrivée", seller: false, buyer: true },
-      { item_en: "Import customs", item_fr: "Douane import", seller: false, buyer: true },
-      { item_en: "Import duties & taxes", item_fr: "Droits et taxes import", seller: false, buyer: true },
-    ],
-  },
-  CIF: {
-    code: "CIF", name_en: "Cost, Insurance & Freight", name_fr: "Coût, assurance et fret",
-    mode_en: "Sea & inland waterway only", mode_fr: "Maritime et fluvial uniquement",
-    desc_en: "The seller pays freight and insurance to the named port of destination. Risk transfers when goods are on board the ship. Buyer handles import customs.",
-    desc_fr: "Le vendeur paie le fret et l'assurance jusqu'au port de destination désigné. Le risque est transféré lorsque les marchandises sont à bord du navire. L'acheteur gère les douanes à l'import.",
-    color: "bg-cyan-700", textColor: "text-cyan-700 dark:text-cyan-400",
-    risk_transfer_en: "On board vessel at port of origin", risk_transfer_fr: "À bord du navire au port d'origine",
-    responsibilities: [
-      { item_en: "Export packaging", item_fr: "Emballage export", seller: true, buyer: false },
-      { item_en: "Export customs", item_fr: "Douane export", seller: true, buyer: false },
-      { item_en: "Loading on vessel", item_fr: "Chargement navire", seller: true, buyer: false },
-      { item_en: "Main freight / transport", item_fr: "Transport principal", seller: true, buyer: false },
-      { item_en: "Transport insurance", item_fr: "Assurance transport", seller: true, buyer: false },
-      { item_en: "Destination terminal fees", item_fr: "Frais terminal arrivée", seller: false, buyer: true },
-      { item_en: "Import customs", item_fr: "Douane import", seller: false, buyer: true },
-      { item_en: "Import duties & taxes", item_fr: "Droits et taxes import", seller: false, buyer: true },
-    ],
-  },
-  DAP: {
-    code: "DAP", name_en: "Delivered at Place", name_fr: "Rendu au lieu de destination",
-    mode_en: "All transport modes", mode_fr: "Tous modes de transport",
-    desc_en: "The seller delivers goods to a named destination, bearing all transport costs and risks up to that point. The buyer handles import customs and duties.",
-    desc_fr: "Le vendeur livre les marchandises au lieu désigné, supportant tous les coûts et risques jusqu'à ce point. L'acheteur gère les formalités douanières et les droits à l'import.",
-    color: "bg-green-700", textColor: "text-green-700 dark:text-green-400",
-    risk_transfer_en: "Named place of destination (ready for unloading)",
-    risk_transfer_fr: "Lieu de destination désigné (prêt pour déchargement)",
-    responsibilities: [
-      { item_en: "Export packaging", item_fr: "Emballage export", seller: true, buyer: false },
-      { item_en: "Export customs", item_fr: "Douane export", seller: true, buyer: false },
-      { item_en: "Main freight / transport", item_fr: "Transport principal", seller: true, buyer: false },
-      { item_en: "Transport insurance", item_fr: "Assurance transport", seller: false, buyer: false },
-      { item_en: "Destination terminal fees", item_fr: "Frais terminal arrivée", seller: true, buyer: false },
-      { item_en: "Unloading at destination", item_fr: "Déchargement destination", seller: false, buyer: true },
-      { item_en: "Import customs", item_fr: "Douane import", seller: false, buyer: true },
-      { item_en: "Import duties & taxes", item_fr: "Droits et taxes import", seller: false, buyer: true },
-    ],
-  },
-  DDP: {
-    code: "DDP", name_en: "Delivered Duty Paid", name_fr: "Rendu droits acquittés",
-    mode_en: "All transport modes", mode_fr: "Tous modes de transport",
-    desc_en: "Maximum obligation for the seller. The seller delivers the goods to the buyer, cleared for import, with all duties and taxes paid. The buyer simply receives the goods.",
-    desc_fr: "Obligation maximale pour le vendeur. Le vendeur livre les marchandises à l'acheteur, dédouanées à l'import, tous droits et taxes payés. L'acheteur reçoit simplement les marchandises.",
-    color: "bg-purple-700", textColor: "text-purple-700 dark:text-purple-400",
-    risk_transfer_en: "Named place of destination (import cleared)",
-    risk_transfer_fr: "Lieu de destination désigné (dédouané à l'import)",
-    responsibilities: [
-      { item_en: "Export packaging", item_fr: "Emballage export", seller: true, buyer: false },
-      { item_en: "Export customs", item_fr: "Douane export", seller: true, buyer: false },
-      { item_en: "Main freight / transport", item_fr: "Transport principal", seller: true, buyer: false },
-      { item_en: "Transport insurance", item_fr: "Assurance transport", seller: true, buyer: false },
-      { item_en: "Destination terminal fees", item_fr: "Frais terminal arrivée", seller: true, buyer: false },
-      { item_en: "Import customs", item_fr: "Douane import", seller: true, buyer: false },
-      { item_en: "Import duties & taxes", item_fr: "Droits et taxes import", seller: true, buyer: false },
-    ],
-  },
-};
-
-function getRecommendation(answers: Answer[]): string {
-  const [q1, q2, , q4] = answers;
-  if (q1 === "buyer") return "EXW";
-  if (q4 === "buyer") {
-    if (q2 === "buyer") return "FCA";
-    return answers[2] === "yes" ? "CIF" : "DAP";
-  }
-  return "DDP";
-}
-
-// ─── Full Reference Data ───────────────────────────────────────────────────
-// S = seller, B = buyer, N = not applicable, O = optional
-type Resp = "S" | "B" | "N" | "O";
-
-interface IncoRef {
-  code: string;
-  name_fr: string;
-  name_en: string;
-  category: "depart" | "arrivee";
-  mode: string; // maritime only or all
-  color: string;
-  resp: Resp[]; // 12 rows
-}
-
-const RESP_ROWS_FR = [
-  "Emballage export",
-  "Frais de chargement",
-  "Transport pré-acheminement",
-  "Douane export",
-  "Frais terminal origine",
-  "Chargement transport principal",
-  "Transport principal",
-  "Assurance transport",
-  "Frais terminal arrivée",
-  "Transport post-acheminement",
-  "Déchargement destination",
-  "Douane import et taxes",
-];
-const RESP_ROWS_EN = [
-  "Export packaging",
-  "Loading charges",
-  "Pre-carriage",
-  "Export customs",
-  "Origin terminal fees",
-  "Loading on main carrier",
-  "Main freight",
-  "Transport insurance",
-  "Destination terminal fees",
-  "Post-carriage",
-  "Unloading at destination",
-  "Import customs & duties",
+const MISTAKES: { title: Tri; text: Tri }[] = [
+  { title: tri("Forgetting the named place and version", "Oublier le lieu désigné et la version", "نسيان المكان المحدد والنسخة"),
+    text: tri("Write e.g. “FCA Lyon terminal, Incoterms® 2020”. “FCA France” or just “FOB” leaves the delivery point — and risk transfer — unclear.",
+              "Écrivez par ex. « FCA terminal de Lyon, Incoterms® 2020 ». « FCA France » ou simplement « FOB » laisse le point de livraison — et le transfert de risque — flou.",
+              "اكتب مثلًا «FCA محطة ليون، Incoterms® 2020». «FCA فرنسا» أو «FOB» فقط يترك نقطة التسليم ونقل المخاطرة غامضين.") },
+  { title: tri("Confusing cost and risk (C-rules)", "Confondre coût et risque (règles C)", "الخلط بين الكلفة والمخاطرة (قواعد C)"),
+    text: tri("In CPT, CIP, CFR and CIF the seller pays transport to destination but risk transfers at departure. The buyer needs insurance even though “transport is paid”.",
+              "En CPT, CIP, CFR et CIF, le vendeur paie le transport jusqu'à destination mais le risque passe au départ. L'acheteur a besoin d'une assurance même si « le transport est payé ».",
+              "في CPT وCIP وCFR وCIF يدفع البائع النقل حتى الوجهة لكن المخاطرة تنتقل عند الانطلاق. يحتاج المشتري تأمينًا رغم أن «النقل مدفوع».") },
+  { title: tri("FOB/FAS/CFR/CIF for containers, road or air", "FOB/FAS/CFR/CIF pour conteneurs, route ou aérien", "FOB/FAS/CFR/CIF للحاويات أو الطريق أو الجوي"),
+    text: tri("These 4 rules are sea/inland-waterway only. For containers handed to a terminal, road or air freight, use FCA, CPT or CIP.",
+              "Ces 4 règles sont réservées au maritime/fluvial. Pour des conteneurs remis à un terminal, la route ou l'aérien, utilisez FCA, CPT ou CIP.",
+              "هذه القواعد الأربع للبحري/النهري فقط. للحاويات المسلّمة لمحطة أو النقل البري أو الجوي استخدم FCA أو CPT أو CIP.") },
+  { title: tri("EXW/DDP without checking customs ability", "EXW/DDP sans vérifier la capacité douanière", "EXW/DDP دون التحقق من القدرة الجمركية"),
+    text: tri("EXW makes the buyer export-clear in the seller's country; DDP makes the seller import-clear (VAT/duties) in the buyer's country. If that party cannot do it, choose FCA or DAP.",
+              "EXW fait dédouaner l'acheteur à l'export dans le pays du vendeur ; DDP fait dédouaner le vendeur à l'import (TVA/droits) dans le pays de l'acheteur. Si cette partie ne peut pas le faire, choisissez FCA ou DAP.",
+              "EXW يجعل المشتري يخلّص للتصدير في بلد البائع؛ وDDP يجعل البائع يخلّص للاستيراد ويدفع الضرائب في بلد المشتري. إن تعذّر ذلك اختر FCA أو DAP.") },
+  { title: tri("Assuming insurance is included everywhere", "Croire que l'assurance est incluse partout", "افتراض أن التأمين مشمول دائمًا"),
+    text: tri("Only CIP and CIF oblige the seller to insure (CIP: clauses A, broad; CIF: clauses C, minimum). Elsewhere, whoever bears the risk should insure.",
+              "Seuls CIP et CIF obligent le vendeur à assurer (CIP : clauses A, étendue ; CIF : clauses C, minimale). Ailleurs, celui qui supporte le risque devrait s'assurer.",
+              "فقط CIP وCIF يلزمان البائع بالتأمين (CIP: بنود A واسعة؛ CIF: بنود C دنيا). في غيرهما ينبغي لمن يتحمل المخاطرة أن يؤمّن.") },
+  { title: tri("Expecting Incoterms to settle everything", "Attendre des Incoterms qu'ils règlent tout", "توقّع أن تحسم الإنكوترمز كل شيء"),
+    text: tri("Incoterms cover delivery, risk, transport/customs tasks and costs — not price, payment terms, ownership transfer or product conformity. Put those in the sales contract.",
+              "Les Incoterms couvrent la livraison, le risque, les tâches transport/douane et les coûts — pas le prix, le paiement, le transfert de propriété ni la conformité du produit. Mettez cela dans le contrat de vente.",
+              "تغطي الإنكوترمز التسليم والمخاطرة ومهام النقل/الجمارك والكلف — لا السعر ولا الدفع ولا نقل الملكية ولا مطابقة المنتج. ضع ذلك في عقد البيع.") },
 ];
 
-const ALL_INCOTERMS: IncoRef[] = [
-  // Ventes au départ
-  { code: "EXW", name_fr: "À l'usine",              name_en: "Ex Works",                   category: "depart",  mode: "all",  color: "#64748b", resp: ["S","B","B","B","B","B","B","B","B","B","B","B"] },
-  { code: "FCA", name_fr: "Franco transporteur",     name_en: "Free Carrier",                category: "depart",  mode: "all",  color: "#2563eb", resp: ["S","S","S","S","B","B","B","B","B","B","B","B"] },
-  { code: "FAS", name_fr: "Franco le long du navire",name_en: "Free Alongside Ship",         category: "depart",  mode: "sea",  color: "#0891b2", resp: ["S","S","S","S","S","B","B","B","B","B","B","B"] },
-  { code: "FOB", name_fr: "Franco à bord",           name_en: "Free On Board",               category: "depart",  mode: "sea",  color: "#0e7490", resp: ["S","S","S","S","S","S","B","B","B","B","B","B"] },
-  // Ventes à l'arrivée
-  { code: "CFR", name_fr: "Coût et fret",            name_en: "Cost and Freight",            category: "arrivee", mode: "sea",  color: "#059669", resp: ["S","S","S","S","S","S","S","B","B","B","B","B"] },
-  { code: "CIF", name_fr: "Coût, assurance et fret", name_en: "Cost, Insurance & Freight",   category: "arrivee", mode: "sea",  color: "#0d9488", resp: ["S","S","S","S","S","S","S","S","B","B","B","B"] },
-  { code: "CPT", name_fr: "Port payé jusqu'à",       name_en: "Carriage Paid To",            category: "arrivee", mode: "all",  color: "#7c3aed", resp: ["S","S","S","S","S","S","S","B","B","B","B","B"] },
-  { code: "CIP", name_fr: "Port payé, assurance comprise jusqu'à", name_en: "Carriage & Insurance Paid To", category: "arrivee", mode: "all", color: "#6d28d9", resp: ["S","S","S","S","S","S","S","S","B","B","B","B"] },
-  { code: "DAP", name_fr: "Rendu au lieu de destination", name_en: "Delivered at Place",    category: "arrivee", mode: "all",  color: "#15803d", resp: ["S","S","S","S","S","S","S","O","S","S","B","B"] },
-  { code: "DPU", name_fr: "Rendu au lieu déchargé", name_en: "Delivered at Place Unloaded",  category: "arrivee", mode: "all",  color: "#166534", resp: ["S","S","S","S","S","S","S","O","S","S","S","B"] },
-  { code: "DDP", name_fr: "Rendu droits acquittés",  name_en: "Delivered Duty Paid",         category: "arrivee", mode: "all",  color: "#7e22ce", resp: ["S","S","S","S","S","S","S","O","S","S","B","S"] },
-];
+export default function Incoterms() {
+  const { lang } = useApp();
+  const L = (en: string, fr: string, ar: string) => pick(lang, tri(en, fr, ar));
+  const [filter, setFilter] = useState<"all" | "any" | "sea">("all");
+  const [selected, setSelected] = useState<string>("FCA");
+  const [simMode, setSimMode] = useState("road");
+  const [simPlace, setSimPlace] = useState("seller");
 
-const RESP_COLOR: Record<Resp, string> = {
-  S: "bg-[#1a2e4a] text-white",
-  B: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300",
-  N: "bg-slate-100 dark:bg-slate-700 text-slate-400",
-  O: "bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-300",
-};
-const RESP_LABEL: Record<Resp, { en: string; fr: string }> = {
-  S: { en: "Seller", fr: "Vendeur" },
-  B: { en: "Buyer", fr: "Acheteur" },
-  N: { en: "—", fr: "—" },
-  O: { en: "Optional", fr: "Optionnel" },
-};
+  const visible = INCOTERMS.filter(i => filter === "all" || i.family === filter);
+  const current = INCOTERMS.find(i => i.code === selected) ?? INCOTERMS[0];
 
-// ─── Wizard tab ────────────────────────────────────────────────────────────
-function WizardTab({ lang }: { lang: Lang }) {
-  const L = (en: string, fr: string, ar = en) => lang === "ar" ? ar : lang === "en" ? en : fr;
-  const [currentQ, setCurrentQ] = useState(0);
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [result, setResult] = useState<string | null>(null);
+  const whoLabel = (w: Who) => (w === "S" ? pick(lang, SELLER) : w === "B" ? pick(lang, BUYER) : pick(lang, NONE));
+  const whoChip = (w: Who) =>
+    w === "S" ? "bg-[#2456a6] text-white"
+    : w === "B" ? "bg-[#ff5964] text-white"
+    : "bg-[#e3d2ae] text-[#5f5348] dark:bg-[#4a3f36] dark:text-[#d8c9ae]";
 
-  const handleAnswer = (answer: Answer) => {
-    const newAnswers = [...answers, answer];
-    setAnswers(newAnswers);
-    if (newAnswers.length === QUESTIONS.length) {
-      setResult(getRecommendation(newAnswers));
-    } else {
-      setCurrentQ(c => c + 1);
-    }
-  };
+  const rows: { label: Tri; short: Tri; get: (i: Incoterm) => Who }[] = [
+    { label: tri("Organises & pays main transport", "Organise et paie le transport principal", "ينظّم النقل الرئيسي ويدفعه"), short: tri("Transport", "Transport", "النقل"), get: i => i.transport },
+    { label: tri("Must insure the goods", "Doit assurer la marchandise", "يجب أن يؤمّن على البضاعة"), short: tri("Insurance", "Assurance", "التأمين"), get: i => i.insurance },
+    { label: tri("Export customs", "Douane export", "جمارك التصدير"), short: tri("Export", "Export", "التصدير"), get: i => i.exportCustoms },
+    { label: tri("Import customs + duties/taxes", "Douane import + droits/taxes", "جمارك الاستيراد + الرسوم/الضرائب"), short: tri("Import", "Import", "الاستيراد"), get: i => i.importCustoms },
+    { label: tri("Unloading at destination", "Déchargement à destination", "التفريغ في الوجهة"), short: tri("Unloading", "Déchargement", "التفريغ"), get: i => i.unloading },
+  ];
 
-  const reset = () => { setCurrentQ(0); setAnswers([]); setResult(null); };
-  const incoterm = result ? INCOTERMS_MAP[result] : null;
-  const progress = result ? 100 : (currentQ / QUESTIONS.length) * 100;
+  const cardCls = "rounded-3xl bg-[#fffaf0] ring-1 ring-[#e3d2ae] dark:bg-[#2b2521] dark:ring-[#4a3f36]";
 
   return (
-    <div>
-      {/* Progress */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
-          <span>{L("Progress", "Progression")}</span>
-          <span>{result ? L("Complete!", "Terminé !") : `${L("Question", "Question")} ${currentQ + 1} / ${QUESTIONS.length}`}</span>
-        </div>
-        <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-          <div className="h-2 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full transition-all duration-500" style={{ width: `${progress}%` }} />
-        </div>
-        <div className="flex justify-between mt-3">
-          {QUESTIONS.map((q, i) => (
-            <div key={q.id} className="flex items-center gap-1">
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                i < answers.length ? "bg-green-500 text-white"
-                  : i === currentQ && !result ? "bg-purple-600 text-white ring-2 ring-purple-300 dark:ring-purple-700"
-                  : "bg-slate-200 dark:bg-slate-700 text-slate-400"
-              }`}>
-                {i < answers.length ? <CheckCircle className="w-4 h-4" /> : i + 1}
-              </div>
-              {i < QUESTIONS.length - 1 && (
-                <div className={`flex-1 h-0.5 w-12 sm:w-24 ${i < answers.length ? "bg-green-500" : "bg-slate-200 dark:bg-slate-700"}`} />
-              )}
-            </div>
-          ))}
-          <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${result ? "bg-purple-600 text-white ring-2 ring-purple-300" : "bg-slate-200 dark:bg-slate-700 text-slate-400"}`}>
-            {result ? "✓" : "→"}
-          </div>
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <div className="flex items-start gap-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2456a6] text-white">
+          <Scale className="h-6 w-6" />
+        </span>
+        <div>
+          <h1 className="text-3xl font-bold text-[#201a17] dark:text-[#f7ecd2]">Incoterms® 2020</h1>
+          <p className="mt-1 max-w-3xl text-[#5f5348] dark:text-[#d8c9ae]">
+            {L("The 11 ICC rules that say, in a sale contract, who organises and pays transport, insurance and customs — and where risk passes from seller to buyer. Always write rule + named place + version, e.g. “DAP Lyon, Incoterms® 2020”.",
+               "Les 11 règles de la CCI qui disent, dans un contrat de vente, qui organise et paie le transport, l'assurance et la douane — et où le risque passe du vendeur à l'acheteur. Écrivez toujours règle + lieu désigné + version, ex. « DAP Lyon, Incoterms® 2020 ».",
+               "قواعد غرفة التجارة الدولية الـ11 التي تحدد في عقد البيع من ينظّم النقل والتأمين والجمارك ويدفعها — وأين تنتقل المخاطرة من البائع إلى المشتري. اكتب دائمًا القاعدة + المكان المحدد + النسخة، مثل «DAP ليون، Incoterms® 2020».")}
+          </p>
         </div>
       </div>
 
-      {/* Question card */}
-      {!result && (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-          <div className="bg-gradient-to-r from-[#1a2e4a] to-purple-800 px-6 py-5 text-white">
-            <p className="text-xs font-semibold uppercase tracking-widest text-purple-200 mb-1">
-              {L(`Question ${currentQ + 1} of ${QUESTIONS.length}`, `Question ${currentQ + 1} sur ${QUESTIONS.length}`)}
-            </p>
-            <h2 className="text-xl font-bold">{L(QUESTIONS[currentQ].q_en, QUESTIONS[currentQ].q_fr)}</h2>
-            <p className="text-purple-200 text-sm mt-1">{L(QUESTIONS[currentQ].hint_en, QUESTIONS[currentQ].hint_fr)}</p>
-          </div>
-          <div className="p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {QUESTIONS[currentQ].options.map((opt) => (
-                <button key={opt.value} onClick={() => handleAnswer(opt.value)}
-                  className="flex items-center gap-4 p-5 rounded-xl border-2 border-slate-200 dark:border-slate-600 hover:border-purple-400 dark:hover:border-purple-500 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all group text-left">
-                  <span className="text-3xl group-hover:scale-110 transition-transform">{opt.emoji}</span>
-                  <div>
-                    <p className="font-bold text-slate-800 dark:text-slate-100">{L(opt.label_en, opt.label_fr)}</p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{L("Click to select", "Cliquez pour sélectionner")}</p>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-purple-400 ml-auto transition" />
+      {/* Two families */}
+      <div className="mt-8 grid gap-4 md:grid-cols-2">
+        {([
+          { family: "any" as const, icon: <Globe2 className="h-5 w-5 text-[#ff5964]" />,
+            title: L("Any mode of transport (7)", "Tous modes de transport (7)", "كل وسائل النقل (7)"),
+            text: L("Road, rail, air, sea and multimodal — including containerised sea freight.",
+                    "Route, rail, aérien, mer et multimodal — y compris le maritime conteneurisé.",
+                    "الطريق والسكك والجوي والبحري ومتعدد الوسائط — بما فيه الشحن البحري بالحاويات.") },
+          { family: "sea" as const, icon: <Ship className="h-5 w-5 text-[#ff5964]" />,
+            title: L("Sea & inland waterway only (4)", "Maritime et fluvial uniquement (4)", "البحري والنهري فقط (4)"),
+            text: L("Delivery/risk point is on the quay or on board the vessel. Not for road, air or terminal handovers.",
+                    "Le point de livraison/risque est sur le quai ou à bord du navire. Pas pour la route, l'aérien ou les remises en terminal.",
+                    "نقطة التسليم/المخاطرة على الرصيف أو على متن السفينة. ليست للطريق أو الجوي أو التسليم في المحطات.") },
+        ]).map(f => (
+          <div key={f.family} className={`${cardCls} p-5`}>
+            <h2 className="flex items-center gap-2 font-bold text-[#2456a6] dark:text-[#f3e3bd]">{f.icon}{f.title}</h2>
+            <p className="mt-1 text-sm text-[#5f5348] dark:text-[#d8c9ae]">{f.text}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {INCOTERMS.filter(i => i.family === f.family).map(i => (
+                <button key={i.code} onClick={() => setSelected(i.code)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${selected === i.code
+                    ? (f.family === "sea" ? "bg-[#ff5964] text-white" : "bg-[#2456a6] text-white")
+                    : "bg-[#f3e3bd] text-[#201a17] hover:ring-1 hover:ring-[#2456a6] dark:bg-[#211d1a] dark:text-[#f7ecd2]"}`}>
+                  {i.code}
                 </button>
               ))}
             </div>
           </div>
-        </div>
-      )}
+        ))}
+      </div>
 
-      {/* Result */}
-      {result && incoterm && (
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-            <div className="bg-gradient-to-r from-[#1a2e4a] to-purple-800 px-6 py-5 text-white flex items-center gap-5">
-              <div className={`w-20 h-20 ${incoterm.color} rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg`}>
-                <span className="text-white font-black text-2xl">{incoterm.code}</span>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-purple-200 uppercase tracking-widest mb-1">{L("Recommended Incoterm", "Incoterm recommandé")}</p>
-                <h2 className="text-2xl font-black">{incoterm.code}</h2>
-                <p className="text-purple-200 font-medium">{L(incoterm.name_en, incoterm.name_fr)}</p>
-                <p className="text-purple-300 text-xs mt-1">{L(incoterm.mode_en, incoterm.mode_fr)}</p>
-              </div>
-            </div>
-            <div className="p-6">
-              <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">{L(incoterm.desc_en, incoterm.desc_fr)}</p>
-              <div className="mt-4 flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-100 dark:border-amber-800">
-                <span className="text-lg">⚠️</span>
-                <p className="text-amber-700 dark:text-amber-300 text-xs font-medium">
-                  <strong>{L("Risk transfers:", "Transfert de risque :")}</strong>{" "}{L(incoterm.risk_transfer_en, incoterm.risk_transfer_fr)}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700">
-              <h3 className="font-bold text-slate-700 dark:text-slate-300">{L("Responsibilities breakdown", "Répartition des responsabilités")}</h3>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-700/50">
-                    <th className="text-left px-6 py-3 font-semibold text-slate-600 dark:text-slate-300">{L("Operation", "Opération")}</th>
-                    <th className="text-center px-4 py-3 font-semibold text-slate-600 dark:text-slate-300">🏭 {L("Seller", "Vendeur")}</th>
-                    <th className="text-center px-4 py-3 font-semibold text-slate-600 dark:text-slate-300">🏢 {L("Buyer", "Acheteur")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {incoterm.responsibilities.map((row, i) => (
-                    <tr key={i} className={`border-t border-slate-100 dark:border-slate-700 ${i % 2 === 0 ? "" : "bg-slate-50/50 dark:bg-slate-700/20"}`}>
-                      <td className="px-6 py-3 text-slate-700 dark:text-slate-300 font-medium">{L(row.item_en, row.item_fr)}</td>
-                      <td className="text-center px-4 py-3">
-                        {row.seller ? <span className="inline-flex items-center justify-center w-6 h-6 bg-green-100 dark:bg-green-900/40 rounded-full"><CheckCircle className="w-4 h-4 text-green-500" /></span>
-                          : <span className="text-slate-300 dark:text-slate-600 text-lg">—</span>}
-                      </td>
-                      <td className="text-center px-4 py-3">
-                        {row.buyer ? <span className="inline-flex items-center justify-center w-6 h-6 bg-blue-100 dark:bg-blue-900/40 rounded-full"><CheckCircle className="w-4 h-4 text-blue-500" /></span>
-                          : <span className="text-slate-300 dark:text-slate-600 text-lg">—</span>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Answers summary */}
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
-            <h3 className="font-bold text-slate-700 dark:text-slate-300 mb-4">{L("Your answers", "Vos réponses")}</h3>
-            <div className="space-y-3">
-              {QUESTIONS.map((q, i) => (
-                <div key={q.id} className="flex items-start gap-3">
-                  <div className="w-6 h-6 bg-green-100 dark:bg-green-900/40 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-400 dark:text-slate-500">{L(q.q_en, q.q_fr)}</p>
-                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                      {L(q.options.find(o => o.value === answers[i])?.label_en ?? "", q.options.find(o => o.value === answers[i])?.label_fr ?? "")}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <button onClick={reset}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition text-sm">
-            <RotateCcw className="w-4 h-4" /> {L("Start again", "Recommencer")}
+      {/* Filter + legend */}
+      <div className="mt-8 flex flex-wrap items-center gap-2" role="tablist" aria-label="Incoterms">
+        {([
+          ["all", L("All 11", "Les 11", "الـ11 كلها")],
+          ["any", L("Any mode (7)", "Tous modes (7)", "كل الوسائل (7)")],
+          ["sea", L("Sea only (4)", "Maritime uniquement (4)", "البحري فقط (4)")],
+        ] as const).map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}
+            className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${filter === key
+              ? "bg-[#2456a6] text-white dark:bg-[#ff5964]"
+              : "bg-[#fffaf0] text-[#201a17] ring-1 ring-[#e3d2ae] hover:ring-[#2456a6] dark:bg-[#2b2521] dark:text-[#f7ecd2] dark:ring-[#4a3f36]"}`}>
+            {label}
           </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Full Reference Tab ────────────────────────────────────────────────────
-function ReferenceTab({ lang }: { lang: Lang }) {
-  const L = (en: string, fr: string, ar = en) => lang === "ar" ? ar : lang === "en" ? en : fr;
-  const [filter, setFilter] = useState<"all" | "depart" | "arrivee">("all");
-  const [selected, setSelected] = useState<string | null>(null);
-
-  const filtered = filter === "all" ? ALL_INCOTERMS : ALL_INCOTERMS.filter(i => i.category === filter);
-  const depart = ALL_INCOTERMS.filter(i => i.category === "depart");
-  const arrivee = ALL_INCOTERMS.filter(i => i.category === "arrivee");
-
-  return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-[#1a2e4a] to-purple-900 rounded-2xl p-6 text-white">
-        <h2 className="text-xl font-black mb-1">{L("Établissez votre plan d'approvisionnement", "Établissez votre plan d'approvisionnement")}</h2>
-        <p className="text-blue-200 text-sm">{L("Complete Incoterms 2020 reference — all 11 trade terms explained", "Référence complète Incoterms 2020 — les 11 termes commerciaux expliqués")}</p>
-        <div className="flex gap-3 mt-4 flex-wrap">
-          <div className="bg-white/10 rounded-xl px-4 py-2 text-sm">
-            <span className="font-bold text-yellow-300">4</span> {L("Freight Collect terms", "Termes vente au départ")}
-          </div>
-          <div className="bg-white/10 rounded-xl px-4 py-2 text-sm">
-            <span className="font-bold text-green-300">7</span> {L("Freight Prepaid terms", "Termes vente à l'arrivée")}
-          </div>
-        </div>
+        ))}
+        <span className="ml-auto flex flex-wrap items-center gap-3 text-xs font-semibold text-[#5f5348] dark:text-[#d8c9ae]">
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#2456a6]" />{pick(lang, SELLER)}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#ff5964]" />{pick(lang, BUYER)}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#e3d2ae]" />{pick(lang, NONE)}</span>
+        </span>
       </div>
 
-      {/* Category cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="w-2 h-2 bg-amber-500 rounded-full" />
-            <span className="font-bold text-amber-700 dark:text-amber-300 text-sm">{L("Freight Collect", "Ventes au départ")}</span>
-          </div>
-          <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">{L("Buyer organises & pays main freight", "L'acheteur organise et paie le fret principal")}</p>
-          <div className="flex gap-2 flex-wrap">
-            {depart.map(t => (
-              <button key={t.code} onClick={() => setSelected(selected === t.code ? null : t.code)}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-transform hover:scale-105"
-                style={{ backgroundColor: t.color }}>{t.code}</button>
-            ))}
-          </div>
-        </div>
-        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-2xl p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="w-2 h-2 bg-green-500 rounded-full" />
-            <span className="font-bold text-green-700 dark:text-green-300 text-sm">{L("Freight Prepaid", "Ventes à l'arrivée")}</span>
-          </div>
-          <p className="text-xs text-green-600 dark:text-green-400 mb-3">{L("Seller organises & pays main freight", "Le vendeur organise et paie le fret principal")}</p>
-          <div className="flex gap-2 flex-wrap">
-            {arrivee.map(t => (
-              <button key={t.code} onClick={() => setSelected(selected === t.code ? null : t.code)}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-transform hover:scale-105"
-                style={{ backgroundColor: t.color }}>{t.code}</button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Selected detail card */}
-      {selected && (() => {
-        const term = ALL_INCOTERMS.find(t => t.code === selected)!;
-        const mapResult = INCOTERMS_MAP[selected];
-        return (
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border-2 shadow-sm overflow-hidden animate-pulse-once" style={{ borderColor: term.color }}>
-            <div className="px-6 py-4 text-white flex items-center gap-4" style={{ background: term.color }}>
-              <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center">
-                <span className="font-black text-xl">{term.code}</span>
-              </div>
-              <div>
-                <p className="font-black text-lg">{term.code}</p>
-                <p className="text-white/90 font-medium">{term.name_fr}</p>
-                <p className="text-white/70 text-xs">{term.name_en} · {term.mode === "sea" ? L("🚢 Maritime only", "🚢 Maritime uniquement") : L("🚚 All modes", "🚚 Tous modes")}</p>
-              </div>
-              <button onClick={() => setSelected(null)} className="ml-auto text-white/70 hover:text-white text-2xl leading-none">×</button>
-            </div>
-            {mapResult && (
-              <div className="p-5">
-                <p className="text-slate-600 dark:text-slate-400 text-sm mb-4">{L(mapResult.desc_en, mapResult.desc_fr)}</p>
-                <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 text-xs text-amber-700 dark:text-amber-300">
-                  ⚠️ <strong>{L("Risk transfers:", "Transfert de risque :")}</strong> {L(mapResult.risk_transfer_en, mapResult.risk_transfer_fr)}
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })()}
-
-      {/* Filter buttons */}
-      <div>
-        <div className="flex gap-2 mb-4 flex-wrap">
-          {([["all", L("All 11 Incoterms", "Les 11 Incoterms")], ["depart", L("Freight Collect (4)", "Vente au départ (4)")], ["arrivee", L("Freight Prepaid (7)", "Vente à l'arrivée (7)")]] as const).map(([key, label]) => (
-            <button key={key} onClick={() => setFilter(key)}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${filter === key ? "bg-[#1a2e4a] dark:bg-blue-700 text-white" : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600"}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Definition cards grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
-          {filtered.map(term => (
-            <button key={term.code} onClick={() => setSelected(selected === term.code ? null : term.code)}
-              className={`text-left p-4 rounded-xl border-2 transition-all hover:shadow-md ${selected === term.code ? "shadow-lg scale-[1.02]" : "hover:scale-[1.01]"}`}
-              style={{ borderColor: selected === term.code ? term.color : "transparent", background: selected === term.code ? `${term.color}15` : undefined }}>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-white font-black text-sm" style={{ backgroundColor: term.color }}>{term.code}</div>
-                <div>
-                  <p className="font-bold text-slate-800 dark:text-slate-100 text-sm">{term.code}</p>
-                  <p className="text-xs" style={{ color: term.color }}>{term.name_fr}</p>
-                </div>
-                <span className={`ml-auto text-xs px-2 py-0.5 rounded-full font-semibold ${term.category === "depart" ? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300" : "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300"}`}>
-                  {term.category === "depart" ? L("Collect", "Départ") : L("Prepaid", "Arrivée")}
+      {/* Cards */}
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map(i => (
+          <button key={i.code} onClick={() => setSelected(i.code)} aria-pressed={selected === i.code}
+            className={`${cardCls} p-5 text-left transition hover:-translate-y-0.5 ${selected === i.code ? "ring-2 ring-[#2456a6] dark:ring-[#ff5964]" : ""}`}>
+            <span className="flex items-center gap-3">
+              <span className={`flex h-11 w-14 items-center justify-center rounded-xl font-black text-white ${i.family === "sea" ? "bg-[#ff5964]" : "bg-[#2456a6]"}`}>{i.code}</span>
+              <span>
+                <strong className="block">{pick(lang, i.name)}</strong>
+                <span className="flex items-center gap-1 text-xs font-semibold text-[#75685d] dark:text-[#d8c9ae]">
+                  {i.family === "sea" ? <Anchor className="h-3.5 w-3.5" /> : <Truck className="h-3.5 w-3.5" />}
+                  {i.family === "sea" ? L("Sea / waterway only", "Maritime/fluvial uniquement", "بحري/نهري فقط") : L("Any mode", "Tous modes", "كل الوسائل")}
                 </span>
-              </div>
-              <p className="text-xs text-slate-400 dark:text-slate-500">{term.name_en}</p>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{term.mode === "sea" ? "🚢 Maritime only" : "🚚 All modes"}</p>
-            </button>
-          ))}
-        </div>
+              </span>
+            </span>
+            <span className="mt-3 block text-sm leading-relaxed text-[#5f5348] dark:text-[#d8c9ae]">{pick(lang, i.summary)}</span>
+            <span className="mt-3 flex flex-wrap gap-1.5">
+              {rows.map(r => (
+                <span key={r.label.en} title={pick(lang, r.label)} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${whoChip(r.get(i))}`}>
+                  {pick(lang, r.short)}: {r.get(i) === "-" ? "—" : whoLabel(r.get(i))}
+                </span>
+              ))}
+            </span>
+          </button>
+        ))}
       </div>
 
-      {/* Full comparison matrix */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/50">
-          <h3 className="font-bold text-slate-700 dark:text-slate-300">
-            {L("Complete Responsibilities Matrix — Incoterms 2020", "Tableau complet des responsabilités — Incoterms 2020")}
-          </h3>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-            <span className="inline-block w-3 h-3 bg-[#1a2e4a] rounded mr-1 align-middle" />{L("Seller", "Vendeur")} &nbsp;
-            <span className="inline-block w-3 h-3 bg-amber-200 rounded mr-1 align-middle" />{L("Buyer", "Acheteur")} &nbsp;
-            <span className="inline-block w-3 h-3 bg-slate-200 rounded mr-1 align-middle" />{L("Optional", "Optionnel")}
+      {/* Selected detail */}
+      <article className={`${cardCls} mt-6 overflow-hidden`}>
+        <div className={`flex flex-wrap items-center gap-4 px-6 py-5 text-white ${current.family === "sea" ? "bg-[#ff5964]" : "bg-[#2456a6]"}`}>
+          <span className="flex h-16 w-20 items-center justify-center rounded-2xl bg-white/20 text-2xl font-black">{current.code}</span>
+          <div>
+            <h2 className="text-2xl font-black">{current.code} — {pick(lang, current.name)}</h2>
+            <p className="text-sm text-white/85">
+              {current.family === "sea" ? L("Sea & inland waterway only", "Maritime et fluvial uniquement", "البحري والنهري فقط") : L("Any mode of transport", "Tous modes de transport", "كل وسائل النقل")}
+              {" · "}Incoterms® 2020
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-6 p-6 lg:grid-cols-2">
+          <div>
+            <p className="leading-relaxed text-[#5f5348] dark:text-[#d8c9ae]">{pick(lang, current.summary)}</p>
+            <p className="mt-4 rounded-2xl bg-[#f3e3bd]/70 p-4 text-sm leading-relaxed ring-1 ring-[#e3d2ae] dark:bg-[#211d1a] dark:ring-[#4a3f36]">
+              <strong className="text-[#b02a35] dark:text-[#ff5964]">{L("Risk transfers:", "Transfert de risque :", "انتقال المخاطرة:")}</strong>{" "}
+              {pick(lang, current.risk)}
+            </p>
+            <p className="mt-4 flex gap-2 text-sm leading-relaxed">
+              <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-[#2456a6] dark:text-[#ff5964]" />
+              <span><strong>{L("Example:", "Exemple :", "مثال:")}</strong> {pick(lang, current.example)}</span>
+            </p>
+            <p className="mt-3 flex gap-2 text-sm leading-relaxed">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#ff5964]" />
+              <span><strong>{L("Watch out:", "Attention :", "انتبه:")}</strong> {pick(lang, current.watch)}</span>
+            </p>
+          </div>
+          <div>
+            <h3 className="font-bold">{L("Who does what?", "Qui fait quoi ?", "من يفعل ماذا؟")}</h3>
+            <ul className="mt-3 space-y-2">
+              {rows.map(r => (
+                <li key={r.label.en} className="flex items-center justify-between gap-3 rounded-xl bg-[#fbf4df] px-4 py-3 text-sm ring-1 ring-[#e3d2ae] dark:bg-[#211d1a] dark:ring-[#4a3f36]">
+                  <span className="font-medium">{pick(lang, r.label)}</span>
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${whoChip(r.get(current))}`}>{whoLabel(r.get(current))}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-[#75685d] dark:text-[#d8c9ae]">
+              {L("“Not imposed” means the rule obliges neither party — agree it explicitly in the contract (especially insurance and unloading).",
+                 "« Non imposée » signifie que la règle n'oblige aucune partie — convenez-en explicitement dans le contrat (surtout l'assurance et le déchargement).",
+                 "«غير مفروضة» تعني أن القاعدة لا تلزم أي طرف — اتفقا عليها صراحة في العقد (خاصة التأمين والتفريغ).")}
+            </p>
+          </div>
+        </div>
+      </article>
+
+
+      {/* Simulator */}
+      <section className={`${cardCls} mt-6 p-6`} aria-label={L("Incoterms simulator", "Simulateur Incoterms", "محاكي الإنكوترمز")}>
+        <h2 className="text-2xl font-bold">{L("Simulator: who does what?", "Simulateur : qui fait quoi ?", "المحاكي: من يفعل ماذا؟")}</h2>
+        <p className="mt-2 text-sm text-[#5f5348] dark:text-[#d8c9ae]">{L("Choose a rule above, then a transport context. The chain shows seller (blue), buyer (coral) and not imposed (beige).", "Choisissez une règle ci-dessus, puis un contexte de transport. La chaîne montre vendeur (bleu), acheteur (corail) et non imposé (beige).", "اختر قاعدة أعلاه ثم سياق نقل. تُظهر السلسلة البائع (أزرق) والمشتري (مرجاني) وغير المفروض (بيج).")}</p>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <label className="text-sm font-bold">{L("Rule", "Règle", "القاعدة")}
+            <select value={selected} onChange={e=>setSelected(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e3d2ae] bg-[#fbf4df] px-4 py-3 dark:border-[#4a3f36] dark:bg-[#211d1a]">
+              {INCOTERMS.map(i=><option key={i.code} value={i.code}>{i.code} — {pick(lang,i.name)}</option>)}
+            </select></label>
+          <label className="text-sm font-bold">{L("Transport context", "Contexte de transport", "سياق النقل")}
+            <select value={simMode} onChange={e=>setSimMode(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e3d2ae] bg-[#fbf4df] px-4 py-3 dark:border-[#4a3f36] dark:bg-[#211d1a]">
+              <option value="road">{L("Road / rail / air", "Route / rail / aérien", "طريق / سكك / جوي")}</option>
+              <option value="container">{L("Containerised sea freight", "Maritime conteneurisé", "شحن بحري بالحاويات")}</option>
+              <option value="bulk">{L("Bulk / conventional sea freight", "Vrac / maritime conventionnel", "سائب / بحري تقليدي")}</option>
+              <option value="multimodal">{L("Multimodal", "Multimodal", "متعدد الوسائط")}</option>
+            </select></label>
+          <label className="text-sm font-bold">{L("Named place / handover", "Lieu désigné / remise", "المكان المحدد / التسليم")}
+            <select value={simPlace} onChange={e=>setSimPlace(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e3d2ae] bg-[#fbf4df] px-4 py-3 dark:border-[#4a3f36] dark:bg-[#211d1a]">
+              <option value="seller">{L("Seller's premises", "Locaux du vendeur", "مقر البائع")}</option>
+              <option value="terminal">{L("Terminal / carrier depot", "Terminal / dépôt transporteur", "محطة / مستودع الناقل")}</option>
+              <option value="port">{L("Port of shipment", "Port d'embarquement", "ميناء الشحن")}</option>
+              <option value="destination">{L("Named destination", "Destination désignée", "الوجهة المحددة")}</option>
+            </select></label>
+        </div>
+        {((current.family==="sea" && simMode!=="bulk") || (["FOB","FAS"].includes(current.code) && simMode==="container")) && (
+          <p className="mt-4 flex gap-2 rounded-2xl bg-[#ff5964]/10 p-4 text-sm font-semibold text-[#b02a35] ring-1 ring-[#ff5964]/40 dark:text-[#ffb3ba]"><AlertTriangle className="h-5 w-5 shrink-0"/>{L("Warning: this sea-only rule fits this context poorly. For containers/road/air/multimodal, prefer FCA, CPT or CIP so risk transfers at the real handover.", "Attention : cette règle maritime convient mal à ce contexte. Pour conteneurs/route/aérien/multimodal, préférez FCA, CPT ou CIP pour que le risque passe à la remise réelle.", "تحذير: هذه القاعدة البحرية لا تناسب هذا السياق جيدًا. للحاويات/الطريق/الجوي/متعدد الوسائط فضّل FCA أو CPT أو CIP لتنتقل المخاطرة عند التسليم الفعلي.")}</p>
+        )}
+        <div className="mt-6 grid gap-3 md:grid-cols-6">
+          {[
+            {label:L("Loading / handover","Chargement / remise","التحميل / التسليم"),who:(current.code==="EXW"||current.code==="FAS"||(current.code==="FCA"&&simPlace!=="seller")?"B":"S") as Who},
+            {label:L("Export customs","Douane export","جمارك التصدير"),who:current.exportCustoms},
+            {label:L("Main transport","Transport principal","النقل الرئيسي"),who:current.transport},
+            {label:L("Insurance obligation","Obligation d'assurance","التزام التأمين"),who:current.insurance},
+            {label:L("Import customs + duties","Douane import + droits","جمارك الاستيراد + الرسوم"),who:current.importCustoms},
+            {label:L("Unloading","Déchargement","التفريغ"),who:current.unloading},
+          ].map((step,i)=>(
+            <div key={step.label} className="relative rounded-2xl bg-[#fbf4df] p-4 text-center ring-1 ring-[#e3d2ae] dark:bg-[#211d1a] dark:ring-[#4a3f36]">
+              <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-[#201a17] text-sm font-black text-[#f3e3bd]">{i+1}</span>
+              <p className="mt-3 min-h-10 text-sm font-bold leading-tight">{step.label}</p>
+              <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-bold ${whoChip(step.who)}`}>{whoLabel(step.who)}</span>
+              {i<5&&<span className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-xl font-black text-[#ff5964] md:block" aria-hidden>›</span>}
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <p className="rounded-2xl bg-[#2456a6]/10 p-4 text-sm ring-1 ring-[#2456a6]/25"><strong>{L("Risk point","Point de risque","نقطة المخاطرة")} :</strong> {pick(lang,current.risk)}</p>
+          <p className="rounded-2xl bg-[#f3e3bd]/70 p-4 text-sm ring-1 ring-[#e3d2ae] dark:bg-[#211d1a]"><strong>{L("Example","Exemple","مثال")} :</strong> {pick(lang,current.example)}</p>
+          <p className="rounded-2xl bg-[#ff5964]/10 p-4 text-sm ring-1 ring-[#ff5964]/30"><strong>{L("Warning","Attention","تحذير")} :</strong> {pick(lang,current.watch)}</p>
+        </div>
+      </section>
+
+      {/* Comparison table */}
+      <div className={`${cardCls} mt-6 overflow-hidden`}>
+        <div className="border-b border-[#e3d2ae] px-6 py-4 dark:border-[#4a3f36]">
+          <h2 className="font-bold">{L("Comparison table — all 11 Incoterms® 2020", "Tableau comparatif — les 11 Incoterms® 2020", "جدول المقارنة — الإنكوترمز الـ11 (2020)")}</h2>
+          <p className="mt-1 text-xs text-[#75685d] dark:text-[#d8c9ae]">
+            {L("Scroll sideways on mobile. Tap a code for the full explanation, example and risk point.",
+               "Faites défiler horizontalement sur mobile. Touchez un code pour l'explication complète, l'exemple et le point de risque.",
+               "مرّر أفقيًا على الهاتف. اضغط رمزًا للشرح الكامل والمثال ونقطة المخاطرة.")}
           </p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full" style={{ minWidth: "900px" }}>
+          <table className="w-full text-sm" style={{ minWidth: 980 }}>
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-700">
-                <th className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 sticky left-0 bg-white dark:bg-slate-800 w-48">
-                  {L("Operation", "Opération")}
-                </th>
-                {ALL_INCOTERMS.map(t => (
-                  <th key={t.code} className="px-2 py-3 text-center">
-                    <div className="w-10 h-10 rounded-lg flex items-center justify-center mx-auto text-white font-black text-xs" style={{ backgroundColor: t.color }}>{t.code}</div>
-                  </th>
-                ))}
-              </tr>
-              <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/30">
-                <td className="px-4 py-1 text-xs text-slate-400 sticky left-0 bg-slate-50 dark:bg-slate-700/30"></td>
-                {ALL_INCOTERMS.map(t => (
-                  <td key={t.code} className="px-2 py-1 text-center">
-                    <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${t.category === "depart" ? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300" : "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300"}`}>
-                      {t.category === "depart" ? (lang === "en" ? "FC" : "D") : (lang === "en" ? "FP" : "A")}
+              <tr className="border-b border-[#e3d2ae] bg-[#fbf4df] dark:border-[#4a3f36] dark:bg-[#211d1a]">
+                <th className="sticky left-0 bg-[#fbf4df] px-4 py-3 text-left font-bold dark:bg-[#211d1a]">{L("Responsibility", "Responsabilité", "المسؤولية")}</th>
+                {INCOTERMS.map(i => (
+                  <th key={i.code} className="px-2 py-3 text-center">
+                    <button onClick={() => setSelected(i.code)}
+                      className={`rounded-lg px-3 py-1.5 font-black text-white ${i.family === "sea" ? "bg-[#ff5964]" : "bg-[#2456a6]"} ${selected === i.code ? "ring-2 ring-[#201a17] dark:ring-[#f7ecd2]" : ""}`}>
+                      {i.code}
+                    </button>
+                    <span className="mt-1 block text-[10px] font-semibold text-[#75685d] dark:text-[#d8c9ae]">
+                      {i.family === "sea" ? L("sea", "mer", "بحري") : L("any mode", "tous modes", "كل الوسائل")}
                     </span>
-                  </td>
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {RESP_ROWS_FR.map((rowFr, ri) => (
-                <tr key={ri} className={`border-b border-slate-100 dark:border-slate-700 ${ri % 2 === 0 ? "" : "bg-slate-50/50 dark:bg-slate-800/50"}`}>
-                  <td className="px-4 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-300 sticky left-0 bg-white dark:bg-slate-800">
-                    {lang === "en" ? RESP_ROWS_EN[ri] : rowFr}
-                  </td>
-                  {ALL_INCOTERMS.map(t => {
-                    const resp = t.resp[ri];
-                    return (
-                      <td key={t.code} className="px-2 py-2.5 text-center">
-                        <span className={`inline-block text-xs font-bold px-2 py-0.5 rounded ${RESP_COLOR[resp]}`}>
-                          {lang === "en" ? RESP_LABEL[resp].en : (resp === "S" ? "V" : resp === "B" ? "A" : RESP_LABEL[resp].fr)}
-                        </span>
-                      </td>
-                    );
-                  })}
+              {rows.map(r => (
+                <tr key={r.label.en} className="border-b border-[#e3d2ae]/70 dark:border-[#4a3f36]/70">
+                  <td className="sticky left-0 bg-[#fffaf0] px-4 py-3 font-medium dark:bg-[#2b2521]">{pick(lang, r.label)}</td>
+                  {INCOTERMS.map(i => (
+                    <td key={i.code} className="px-2 py-3 text-center">
+                      <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${whoChip(r.get(i))}`}>
+                        {r.get(i) === "-" ? "—" : whoLabel(r.get(i))}
+                      </span>
+                    </td>
+                  ))}
                 </tr>
               ))}
+              <tr>
+                <td className="sticky left-0 bg-[#fffaf0] px-4 py-3 font-medium dark:bg-[#2b2521]">{L("Risk transfers", "Transfert de risque", "انتقال المخاطرة")}</td>
+                {INCOTERMS.map(i => (
+                  <td key={i.code} className="max-w-[140px] px-2 py-3 text-center align-top text-[11px] leading-snug text-[#5f5348] dark:text-[#d8c9ae]">
+                    {pick(lang, i.risk).split(".")[0]}.
+                  </td>
+                ))}
+              </tr>
             </tbody>
           </table>
         </div>
-        <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-400 dark:text-slate-500">
-          {L("V = Vendor (Seller) · A = Acheteur (Buyer)", "V = Vendeur · A = Acheteur")} · FC = Freight Collect · FP = Freight Prepaid · {L("Source: ICC Incoterms® 2020", "Source : ICC Incoterms® 2020")}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Page ─────────────────────────────────────────────────────────────
-export default function Incoterms() {
-  const { lang } = useApp();
-  const L = (en: string, fr: string, ar = en) => lang === "ar" ? ar : lang === "en" ? en : fr;
-  const [pageTab, setPageTab] = useState<PageTab>("wizard");
-
-  return (
-    <div className="max-w-5xl mx-auto px-4 py-10">
-      {/* Header */}
-      <div className="mb-8 flex items-start gap-4">
-        <div className="w-12 h-12 bg-purple-700 rounded-xl flex items-center justify-center flex-shrink-0">
-          <span className="text-2xl">📋</span>
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-[#1a2e4a] dark:text-blue-300">
-            {L("Incoterms Assistant", "Assistant Incoterms")}
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
-            {L("Find your Incoterm with the wizard, or explore the full Incoterms 2020 reference.", "Trouvez votre Incoterm avec l'assistant, ou explorez la référence complète Incoterms 2020.")}
-          </p>
-        </div>
       </div>
 
-      {/* Tab switcher */}
-      <div className="flex gap-2 mb-8">
-        <button onClick={() => setPageTab("wizard")}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${pageTab === "wizard" ? "bg-purple-700 text-white shadow-sm" : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"}`}>
-          <Zap className="w-4 h-4" /> {L("Smart Wizard", "Assistant intelligent")}
-        </button>
-        <button onClick={() => setPageTab("reference")}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${pageTab === "reference" ? "bg-[#1a2e4a] dark:bg-blue-700 text-white shadow-sm" : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"}`}>
-          <BookOpen className="w-4 h-4" /> {L("Full Reference — All 11", "Référence complète — 11 Incoterms")}
-        </button>
+      {/* Common mistakes */}
+      <h2 className="mt-10 flex items-center gap-2 text-2xl font-bold">
+        <AlertTriangle className="h-6 w-6 text-[#ff5964]" />
+        {L("Common mistakes", "Erreurs fréquentes", "أخطاء شائعة")}
+      </h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {MISTAKES.map(m => (
+          <article key={m.title.en} className={`${cardCls} p-5`}>
+            <h3 className="font-bold text-[#2456a6] dark:text-[#f3e3bd]">{pick(lang, m.title)}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#5f5348] dark:text-[#d8c9ae]">{pick(lang, m.text)}</p>
+          </article>
+        ))}
       </div>
 
-      {pageTab === "wizard" ? <WizardTab lang={lang} /> : <ReferenceTab lang={lang} />}
+      <p className="mt-8 text-xs text-[#75685d] dark:text-[#d8c9ae]">
+        {L("Educational summary for a school project — not legal advice. Incoterms® is a trademark of the International Chamber of Commerce (ICC); the official text is “Incoterms® 2020”.",
+           "Résumé pédagogique pour un projet scolaire — pas un avis juridique. Incoterms® est une marque de la Chambre de commerce internationale (CCI) ; le texte officiel est « Incoterms® 2020 ».",
+           "ملخص تعليمي لمشروع مدرسي — ليس استشارة قانونية. Incoterms® علامة لغرفة التجارة الدولية؛ النص الرسمي هو «Incoterms® 2020».")}
+      </p>
     </div>
   );
 }

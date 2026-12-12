@@ -106,12 +106,12 @@ export default function LdmCalc() {
       <div className="grid md:grid-cols-2 gap-6">
         {/* Inputs */}
         <div className="space-y-4">
-          <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300">{L("Cargo Details", "Détails de la marchandise")}</h3>
+          <h3 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Cargo Details", "Détails de la marchandise")}</h3>
 
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Pallet type", "Type de palette")}</label>
             <select value={palletKey} onChange={e => setPalletKey(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40">
+              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40">
               {PALLET_TYPES.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
             </select>
           </div>
@@ -121,12 +121,12 @@ export default function LdmCalc() {
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Length (m)", "Longueur (m)")}</label>
                 <input type="number" step="0.01" min="0.4" max="2.4" value={customL} onChange={e => setCustomL(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40" />
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Width (m)", "Largeur (m)")}</label>
                 <input type="number" step="0.01" min="0.4" max="2.4" value={customW} onChange={e => setCustomW(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40" />
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
               </div>
             </div>
           )}
@@ -140,14 +140,14 @@ export default function LdmCalc() {
             <div key={label}>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{label}</label>
               <input type="number" min={min} max={max} step={step} value={val} onChange={e => set(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a2e4a]/40" />
+                className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
             </div>
           ))}
         </div>
 
         {/* Results */}
         <div className="space-y-4">
-          <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300">{L("Results", "Résultats")}</h3>
+          <h3 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Results", "Résultats")}</h3>
 
           {/* Main result */}
           <div className={`rounded-xl p-5 border-2 ${result.fits ? "border-green-400 bg-green-50 dark:bg-green-900/20" : "border-red-400 bg-red-50 dark:bg-red-900/20"}`}>
@@ -184,14 +184,14 @@ export default function LdmCalc() {
           <div className="space-y-3">
             {bar(result.ldmPct, `LDM — ${result.ldmTotal.toFixed(2)} / ${TRAILER_L} m`, result.ldmPct > 90 ? "bg-red-500" : result.ldmPct > 70 ? "bg-amber-400" : "bg-blue-500")}
             {bar(result.weightPct, `${L("Weight", "Poids")} — ${(result.totalKg / 1000).toFixed(2)} / 24 t`, result.weightPct > 90 ? "bg-red-500" : result.weightPct > 70 ? "bg-amber-400" : "bg-green-500")}
-            {bar(result.volPct, `${L("Volume", "Volume")} — ${result.volTotal.toFixed(1)} / ${(TRAILER_L * TRAILER_W * TRAILER_H).toFixed(0)} m³`, result.volPct > 90 ? "bg-red-500" : "bg-purple-500")}
+            {bar(result.volPct, `${L("Volume", "Volume")} — ${result.volTotal.toFixed(1)} / ${(TRAILER_L * TRAILER_W * TRAILER_H).toFixed(0)} m³`, result.volPct > 90 ? "bg-red-500" : "bg-rose-500")}
           </div>
         </div>
       </div>
 
       {/* Reference table */}
       <div>
-        <h3 className="font-bold text-[#1a2e4a] dark:text-blue-300 mb-3">{L("Standard LDM Reference", "Référence ML standard")}</h3>
+        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-3">{L("Standard LDM Reference", "Référence ML standard")}</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
