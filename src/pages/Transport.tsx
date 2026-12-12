@@ -7,6 +7,7 @@ import {
   Coffee, Copy, FolderOpen, Forklift, Loader2, MapPin, Package, Printer, Route, Save, Scale, Trash2, Truck,
 } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
+import Incoterms from "@/pages/Incoterms";
 import { compareTrips, downsamplePolyline, estimateCo2Kg, loadSavedTrips, persistSavedTrips, type SavedTrip } from "@/lib/trips";
 
 /*
@@ -240,6 +241,7 @@ export function buildSchedule(o: ScheduleOptions): Schedule {
 }
 
 const SECTIONS = [
+  { id: "incoterms", label: tri("Incoterms table", "Table des Incoterms", "جدول الإنكوترمز") },
   { id: "trajet", label: tri("Trip", "Trajet", "الرحلة") },
   { id: "prix", label: tri("Distance & cost", "Distance et prix", "المسافة والسعر") },
   { id: "suivi", label: tri("Map & tracking", "Carte et suivi", "الخريطة والتتبع") },
@@ -287,7 +289,7 @@ export default function Transport() {
   // Legacy redirects land here with ?section=prix|distance|chauffeur|suivi
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("section");
-    const map: Record<string, string> = { prix: "prix", distance: "prix", chauffeur: "chauffeur", suivi: "suivi", trajet: "trajet" };
+    const map: Record<string, string> = { incoterms: "incoterms", prix: "prix", distance: "prix", chauffeur: "chauffeur", suivi: "suivi", trajet: "trajet" };
     const target = wanted ? map[wanted] : undefined;
     if (target) {
       setActiveSection(target);
@@ -311,8 +313,8 @@ export default function Transport() {
   if (cartonsPerPallet.trim() && !(num(cartonsPerPallet) > 0)) validation.push(L("Cartons per pallet must be positive.", "Les cartons par palette doivent être positifs.", "عدد الكراتين لكل منصة يجب أن يكون موجبًا."));
   if (!departure || Number.isNaN(new Date(departure).getTime())) validation.push(L("Choose a departure date and time.", "Choisissez une date et une heure de départ.", "اختر تاريخ ووقت الانطلاق."));
   if (!(num(avgSpeed) >= 20 && num(avgSpeed) <= 90)) validation.push(L("Average speed must be between 20 and 90 km/h.", "La vitesse moyenne doit être entre 20 et 90 km/h.", "السرعة المتوسطة يجب أن تكون بين 20 و90 كم/س."));
-  if (!(num(loadingMin) >= 0 && num(loadingMin) <= 480)) validation.push(L("Loading time: 0 to 480 minutes.", "Chargement : 0 à 480 minutes.", "التحميل: من 0 إلى 480 دقيقة."));
-  if (!(num(unloadingMin) >= 0 && num(unloadingMin) <= 480)) validation.push(L("Unloading time: 0 to 480 minutes.", "Déchargement : 0 à 480 minutes.", "التفريغ: من 0 إلى 480 دقيقة."));
+  if (!(Number.isInteger(num(loadingMin)) && num(loadingMin) >= 0 && num(loadingMin) <= 480)) validation.push(L("Loading time: 0 to 480 minutes.", "Chargement : 0 à 480 minutes.", "التحميل: من 0 إلى 480 دقيقة."));
+  if (!(Number.isInteger(num(unloadingMin)) && num(unloadingMin) >= 0 && num(unloadingMin) <= 480)) validation.push(L("Unloading time: 0 to 480 minutes.", "Déchargement : 0 à 480 minutes.", "التفريغ: من 0 إلى 480 دقيقة."));
   if (useExtension && !(num(extensionsAlreadyUsed) >= 0 && num(extensionsAlreadyUsed) <= 2))
     validation.push(L("10h extensions already used this week: 0, 1 or 2.", "Extensions à 10 h déjà utilisées cette semaine : 0, 1 ou 2.", "تمديدات 10 ساعات المستخدمة هذا الأسبوع: 0 أو 1 أو 2."));
   if (useExtension && num(extensionsAlreadyUsed) >= 2)
@@ -435,16 +437,16 @@ export default function Transport() {
   const blockStyle: Record<BlockType, string> = {
     loading: "border-[#e3d2ae] bg-[#fffaf0] dark:border-[#4a3f36] dark:bg-[#2b2521]",
     drive: "border-[#2456a6]/30 bg-[#2456a6]/5 dark:border-[#2456a6]/50 dark:bg-[#2456a6]/15",
-    break: "border-[#ff5964]/40 bg-[#ff5964]/5 dark:border-[#ff5964]/50 dark:bg-[#ff5964]/10",
+    break: "border-[#163a6b]/40 bg-[#163a6b]/5 dark:border-[#d9b75f]/50 dark:bg-[#2f6fb4]/10",
     rest: "border-[#201a17]/25 bg-[#f3e3bd]/70 dark:border-[#f3e3bd]/30 dark:bg-[#3a312b]",
     unloading: "border-[#e3d2ae] bg-[#fffaf0] dark:border-[#4a3f36] dark:bg-[#2b2521]",
   };
   const blockIcon: Record<BlockType, React.ReactNode> = {
-    loading: <Forklift className="h-5 w-5 text-[#2456a6] dark:text-[#ff5964]" />,
+    loading: <Forklift className="h-5 w-5 text-[#2456a6] dark:text-[#e8c97a]" />,
     drive: <Truck className="h-5 w-5 text-[#2456a6] dark:text-[#f3e3bd]" />,
-    break: <Coffee className="h-5 w-5 text-[#ff5964]" />,
+    break: <Coffee className="h-5 w-5 text-[#163a6b]" />,
     rest: <BedDouble className="h-5 w-5 text-[#201a17] dark:text-[#f3e3bd]" />,
-    unloading: <Package className="h-5 w-5 text-[#2456a6] dark:text-[#ff5964]" />,
+    unloading: <Package className="h-5 w-5 text-[#2456a6] dark:text-[#e8c97a]" />,
   };
 
   const inputCls = "w-full rounded-xl border border-[#e3d2ae] bg-[#fffaf0] px-4 py-3 text-sm text-[#201a17] outline-none placeholder:text-[#75685d] focus:border-[#2456a6] dark:border-[#4a3f36] dark:bg-[#211d1a] dark:text-[#f7ecd2]";
@@ -467,7 +469,7 @@ export default function Transport() {
       {/* Header + section navigation */}
       <div className="border-b border-[#e3d2ae] bg-[#f3e3bd] dark:border-[#4a3f36] dark:bg-[#2b2521]">
         <div className="mx-auto max-w-6xl px-4 pb-8 pt-10">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#ff5964]">Lazard Transport</p>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#163a6b]">Lazard Transport</p>
           <h1 className="text-4xl font-bold text-[#201a17] dark:text-[#f7ecd2] md:text-5xl">{L("Transport", "Transport", "النقل")}</h1>
           <p className="mt-3 max-w-3xl text-lg text-[#5f5348] dark:text-[#d8c9ae]">
             {L("Enter the trip once: distance, estimated cost, map, tracking milestones and the driver's legal schedule are all calculated from the same information.",
@@ -478,7 +480,7 @@ export default function Transport() {
             {SECTIONS.map(s => (
               <button key={s.id} role="tab" aria-selected={activeSection === s.id} onClick={() => goToSection(s.id)}
                 className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${activeSection === s.id
-                  ? "bg-[#2456a6] text-white dark:bg-[#ff5964]"
+                  ? "bg-[#2456a6] text-white dark:bg-[#2f6fb4]"
                   : "bg-[#fffaf0] text-[#201a17] ring-1 ring-[#e3d2ae] hover:ring-[#2456a6] dark:bg-[#211d1a] dark:text-[#f7ecd2] dark:ring-[#4a3f36]"}`}>
                 {pick(lang, s.label)}
               </button>
@@ -488,10 +490,15 @@ export default function Transport() {
       </div>
 
       <div className="mx-auto max-w-6xl space-y-10 px-4 py-10">
+        {/* ── Incoterms (table first, then simulator & details) ───── */}
+        <section id="transport-incoterms" className="scroll-mt-28">
+          <Incoterms />
+        </section>
+
         {/* ── Trip form (shared state) ─────────────────────────────── */}
         <section id="transport-trajet" className="scroll-mt-28">
           <div className={cardCls}>
-            <h2 className="flex items-center gap-2 text-2xl font-bold"><Route className="h-6 w-6 text-[#ff5964]" />{L("Your trip", "Votre trajet", "رحلتك")}</h2>
+            <h2 className="flex items-center gap-2 text-2xl font-bold"><Route className="h-6 w-6 text-[#163a6b]" />{L("Your trip", "Votre trajet", "رحلتك")}</h2>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelCls} htmlFor="origin">{L("Origin (loading place)", "Départ (lieu de chargement)", "الانطلاق (مكان التحميل)")}</label>
@@ -504,7 +511,7 @@ export default function Transport() {
               <div>
                 <label className={labelCls} htmlFor="destination">{L("Destination (unloading place)", "Destination (lieu de déchargement)", "الوجهة (مكان التفريغ)")}</label>
                 <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#ff5964]" />
+                  <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#163a6b]" />
                   <input id="destination" value={destination} onChange={e => setDestination(e.target.value)} onKeyDown={e => e.key === "Enter" && handleSubmit()}
                     placeholder={L("e.g. Lyon, France", "ex. Lyon, France", "مثال: ليون، فرنسا")} className={`${inputCls} pl-10`} />
                 </div>
@@ -526,12 +533,30 @@ export default function Transport() {
                 <input id="speed" type="number" min={20} max={90} value={avgSpeed} onChange={e => setAvgSpeed(e.target.value)} className={inputCls} />
               </div>
               <div>
-                <label className={labelCls} htmlFor="loading">{L("Loading time (minutes)", "Temps de chargement (minutes)", "وقت التحميل (دقائق)")}</label>
-                <input id="loading" type="number" min={0} max={480} value={loadingMin} onChange={e => setLoadingMin(e.target.value)} className={inputCls} />
+                <label className={labelCls} htmlFor="loading">{L("Loading time — your choice (minutes)", "Temps de chargement — à vous de choisir (minutes)", "وقت التحميل — اختره بنفسك (دقائق)")}</label>
+                <input id="loading" type="number" inputMode="numeric" min={0} max={480} step={1} value={loadingMin} onChange={e => setLoadingMin(e.target.value)} className={inputCls} />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[0, 10, 15, 30, 45, 60].map(m => (
+                    <button key={m} type="button" onClick={() => setLoadingMin(String(m))}
+                      className={`rounded-full px-3 py-1 text-xs font-bold transition ${loadingMin === String(m) ? "bg-[#163a6b] text-white" : "bg-[#f3e3bd] text-[#201a17] hover:ring-1 hover:ring-[#163a6b] dark:bg-[#211d1a] dark:text-[#f7ecd2]"}`}>
+                      {m} min
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-[#75685d] dark:text-[#d8c9ae]">{L("Any whole number of minutes, e.g. 10.", "N'importe quel nombre entier de minutes, ex. 10.", "أي عدد صحيح من الدقائق، مثل 10.")}</p>
               </div>
               <div>
-                <label className={labelCls} htmlFor="unloading">{L("Unloading time (minutes)", "Temps de déchargement (minutes)", "وقت التفريغ (دقائق)")}</label>
-                <input id="unloading" type="number" min={0} max={480} value={unloadingMin} onChange={e => setUnloadingMin(e.target.value)} className={inputCls} />
+                <label className={labelCls} htmlFor="unloading">{L("Unloading time — your choice (minutes)", "Temps de déchargement — à vous de choisir (minutes)", "وقت التفريغ — اختره بنفسك (دقائق)")}</label>
+                <input id="unloading" type="number" inputMode="numeric" min={0} max={480} step={1} value={unloadingMin} onChange={e => setUnloadingMin(e.target.value)} className={inputCls} />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[0, 10, 15, 30, 45, 60].map(m => (
+                    <button key={m} type="button" onClick={() => setUnloadingMin(String(m))}
+                      className={`rounded-full px-3 py-1 text-xs font-bold transition ${unloadingMin === String(m) ? "bg-[#163a6b] text-white" : "bg-[#f3e3bd] text-[#201a17] hover:ring-1 hover:ring-[#163a6b] dark:bg-[#211d1a] dark:text-[#f7ecd2]"}`}>
+                      {m} min
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-[#75685d] dark:text-[#d8c9ae]">{L("Any whole number of minutes, e.g. 10.", "N'importe quel nombre entier de minutes, ex. 10.", "أي عدد صحيح من الدقائق، مثل 10.")}</p>
               </div>
             </div>
 
@@ -574,12 +599,12 @@ export default function Transport() {
             </fieldset>
 
             {validation.length > 0 && (origin || destination) && (
-              <ul className="mt-5 space-y-1 rounded-2xl bg-[#ff5964]/10 p-4 text-sm text-[#b02a35] ring-1 ring-[#ff5964]/40 dark:text-[#ffb3ba]">
+              <ul className="mt-5 space-y-1 rounded-2xl bg-[#163a6b]/10 p-4 text-sm text-[#7a5a12] ring-1 ring-[#163a6b]/40 dark:text-[#f2d492]">
                 {validation.map(v => <li key={v} className="flex gap-2"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{v}</li>)}
               </ul>
             )}
             {error && (
-              <p className="mt-5 flex gap-2 rounded-2xl bg-[#ff5964]/10 p-4 text-sm font-medium text-[#b02a35] ring-1 ring-[#ff5964]/40 dark:text-[#ffb3ba]">
+              <p className="mt-5 flex gap-2 rounded-2xl bg-[#163a6b]/10 p-4 text-sm font-medium text-[#7a5a12] ring-1 ring-[#163a6b]/40 dark:text-[#f2d492]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}
               </p>
             )}
@@ -600,7 +625,7 @@ export default function Transport() {
 
         {/* ── Distance & cost ──────────────────────────────────────── */}
         <section id="transport-prix" className="scroll-mt-28">
-          <h2 className="flex items-center gap-2 text-2xl font-bold"><Calculator className="h-6 w-6 text-[#ff5964]" />{L("Distance & estimated cost", "Distance et prix estimé", "المسافة والسعر التقديري")}</h2>
+          <h2 className="flex items-center gap-2 text-2xl font-bold"><Calculator className="h-6 w-6 text-[#163a6b]" />{L("Distance & estimated cost", "Distance et prix estimé", "المسافة والسعر التقديري")}</h2>
           {!route ? (
             <p className={`${cardCls} mt-4 text-[#5f5348] dark:text-[#d8c9ae]`}>
               {L("Fill in the trip above and calculate: the road distance and the price estimate will appear here.",
@@ -612,7 +637,7 @@ export default function Transport() {
               <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                 <MapPin className="h-4 w-4 text-[#2456a6]" />{route.from.label}
                 <ArrowRight className="h-4 w-4 text-[#75685d]" />
-                <MapPin className="h-4 w-4 text-[#ff5964]" />{route.to.label}
+                <MapPin className="h-4 w-4 text-[#163a6b]" />{route.to.label}
               </p>
               <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {[
@@ -641,7 +666,7 @@ export default function Transport() {
                      "تعرفة مدرسية بسيطة (1.20 €/كم + 5 €/منصة). السعر الحقيقي يعتمد أيضًا على الوزن والحجم ورسوم الطرق والوقود والاستعجال والسوق.")}
                 </p>
                 <div className="flex flex-wrap gap-3 pt-3">
-                  <button onClick={() => window.print()} disabled={!schedule} className="inline-flex items-center gap-2 rounded-full bg-[#ff5964] px-5 py-3 font-bold text-white disabled:opacity-50">
+                  <button onClick={() => window.print()} disabled={!schedule} className="inline-flex items-center gap-2 rounded-full bg-[#163a6b] px-5 py-3 font-bold text-white disabled:opacity-50">
                     <Printer className="h-4 w-4" />{L("Print / save as PDF", "Imprimer / enregistrer en PDF", "طباعة / حفظ PDF")}
                   </button>
                   <button onClick={() => goToSection("sauvegardes")} className="inline-flex items-center gap-2 rounded-full bg-[#2456a6] px-5 py-3 font-bold text-white">
@@ -655,7 +680,7 @@ export default function Transport() {
 
         {/* ── Map & tracking ───────────────────────────────────────── */}
         <section id="transport-suivi" className="scroll-mt-28">
-          <h2 className="flex items-center gap-2 text-2xl font-bold"><MapPin className="h-6 w-6 text-[#ff5964]" />{L("Map & tracking milestones", "Carte et étapes de suivi", "الخريطة ومراحل التتبع")}</h2>
+          <h2 className="flex items-center gap-2 text-2xl font-bold"><MapPin className="h-6 w-6 text-[#163a6b]" />{L("Map & tracking milestones", "Carte et étapes de suivi", "الخريطة ومراحل التتبع")}</h2>
           <div className="mt-4 grid gap-6 lg:grid-cols-5">
             <div className="overflow-hidden rounded-3xl ring-1 ring-[#e3d2ae] dark:ring-[#4a3f36] lg:col-span-3">
               <div style={{ height: 420 }}>
@@ -673,7 +698,7 @@ export default function Transport() {
               </div>
             </div>
             <div className={`${cardCls} lg:col-span-2`}>
-              <h3 className="flex items-center gap-2 font-bold"><Clock3 className="h-5 w-5 text-[#2456a6] dark:text-[#ff5964]" />{L("Planned tracking", "Suivi prévisionnel", "التتبع المخطط")}</h3>
+              <h3 className="flex items-center gap-2 font-bold"><Clock3 className="h-5 w-5 text-[#2456a6] dark:text-[#e8c97a]" />{L("Planned tracking", "Suivi prévisionnel", "التتبع المخطط")}</h3>
               <p className="mt-1 text-xs text-[#75685d] dark:text-[#d8c9ae]">
                 {L("Planned milestones from your trip — this school site has no live GPS tracking.",
                    "Étapes prévisionnelles de votre trajet — ce site scolaire n'a pas de suivi GPS en direct.",
@@ -683,7 +708,7 @@ export default function Transport() {
                 <ol className="mt-4 space-y-3">
                   {milestones.map((m, i) => (
                     <li key={i} className="flex gap-3">
-                      <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${i === milestones.length - 1 ? "bg-[#ff5964] text-white" : "bg-[#2456a6] text-white"}`}>{i + 1}</span>
+                      <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${i === milestones.length - 1 ? "bg-[#163a6b] text-white" : "bg-[#2456a6] text-white"}`}>{i + 1}</span>
                       <span className="text-sm">
                         <strong className="block">{m.label}</strong>
                         <span className="text-[#5f5348] dark:text-[#d8c9ae]">{m.at ? fmtDateTime(m.at, lang) : "—"}</span>
@@ -705,7 +730,7 @@ export default function Transport() {
 
         {/* ── Saved trips & comparison ─────────────────────────────── */}
         <section id="transport-sauvegardes" className="scroll-mt-28">
-          <h2 className="flex items-center gap-2 text-2xl font-bold"><FolderOpen className="h-6 w-6 text-[#ff5964]" />{L("Saved trips & comparison", "Trajets sauvegardés et comparaison", "الرحلات المحفوظة والمقارنة")}</h2>
+          <h2 className="flex items-center gap-2 text-2xl font-bold"><FolderOpen className="h-6 w-6 text-[#163a6b]" />{L("Saved trips & comparison", "Trajets sauvegardés et comparaison", "الرحلات المحفوظة والمقارنة")}</h2>
           <div className={`${cardCls} mt-4`}>
             <div className="grid gap-3 md:grid-cols-[1fr_auto]">
               <div>
@@ -730,14 +755,14 @@ export default function Transport() {
                     <span className="mt-3 flex flex-wrap gap-2">
                       <button onClick={()=>loadTrip(t)} className="inline-flex items-center gap-1.5 rounded-full bg-[#2456a6] px-4 py-2 text-sm font-bold text-white"><FolderOpen className="h-4 w-4"/>{L("Load","Charger","تحميل")}</button>
                       <button onClick={()=>duplicateTrip(t)} className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e3bd] px-4 py-2 text-sm font-bold text-[#201a17] ring-1 ring-[#e3d2ae]"><Copy className="h-4 w-4"/>{L("Duplicate","Dupliquer","نسخ")}</button>
-                      <button onClick={()=>deleteTrip(t.id)} className="inline-flex items-center gap-1.5 rounded-full bg-[#ff5964]/10 px-4 py-2 text-sm font-bold text-[#b02a35] ring-1 ring-[#ff5964]/40 dark:text-[#ffb3ba]"><Trash2 className="h-4 w-4"/>{L("Delete","Supprimer","حذف")}</button>
+                      <button onClick={()=>deleteTrip(t.id)} className="inline-flex items-center gap-1.5 rounded-full bg-[#163a6b]/10 px-4 py-2 text-sm font-bold text-[#7a5a12] ring-1 ring-[#163a6b]/40 dark:text-[#f2d492]"><Trash2 className="h-4 w-4"/>{L("Delete","Supprimer","حذف")}</button>
                     </span>
                   </li>
                 ))}
               </ul>
             )}
             <div className="mt-8 border-t border-[#e3d2ae] pt-6 dark:border-[#4a3f36]">
-              <h3 className="flex items-center gap-2 text-lg font-bold"><Scale className="h-5 w-5 text-[#ff5964]"/>{L("Compare two saved trips","Comparer deux trajets sauvegardés","مقارنة رحلتين محفوظتين")}</h3>
+              <h3 className="flex items-center gap-2 text-lg font-bold"><Scale className="h-5 w-5 text-[#163a6b]"/>{L("Compare two saved trips","Comparer deux trajets sauvegardés","مقارنة رحلتين محفوظتين")}</h3>
               <div className="mt-4 grid gap-3 md:grid-cols-2">
                 {([[compareA,setCompareA,"A"],[compareB,setCompareB,"B"]] as const).map(([value,setter,label])=>(
                   <label key={label} className="text-sm font-bold">{L("Trip","Trajet","الرحلة")} {label}
@@ -747,7 +772,7 @@ export default function Transport() {
                     </select></label>
                 ))}
               </div>
-              {comparedA&&comparedB&&comparedA.id===comparedB.id&&<p className="mt-4 text-sm font-semibold text-[#b02a35]">{L("Choose two different trips.","Choisissez deux trajets différents.","اختر رحلتين مختلفتين.")}</p>}
+              {comparedA&&comparedB&&comparedA.id===comparedB.id&&<p className="mt-4 text-sm font-semibold text-[#7a5a12]">{L("Choose two different trips.","Choisissez deux trajets différents.","اختر رحلتين مختلفتين.")}</p>}
               {comparison&&comparedA&&comparedB&&(
                 <div className="mt-5 overflow-x-auto">
                   <table className="w-full min-w-[640px] text-sm">
@@ -767,7 +792,7 @@ export default function Transport() {
                         <tr key={label as string} className="border-b border-[#e3d2ae]/70 dark:border-[#4a3f36]/70">
                           <th className="p-3 text-left font-semibold">{label}</th>
                           <td className={`p-3 ${winner==="a"?"font-black text-[#2456a6] dark:text-[#f3e3bd]":""}`}>{a}{winner==="a"?" ✓":""}</td>
-                          <td className={`p-3 ${winner==="b"?"font-black text-[#b02a35] dark:text-[#ffb3ba]":""}`}>{b}{winner==="b"?" ✓":""}</td>
+                          <td className={`p-3 ${winner==="b"?"font-black text-[#7a5a12] dark:text-[#f2d492]":""}`}>{b}{winner==="b"?" ✓":""}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -781,7 +806,7 @@ export default function Transport() {
 
         {/* ── Driver schedule ──────────────────────────────────────── */}
         <section id="transport-chauffeur" className="scroll-mt-28">
-          <h2 className="flex items-center gap-2 text-2xl font-bold"><Truck className="h-6 w-6 text-[#ff5964]" />{L("Driver schedule (EU rules)", "Planning du chauffeur (règles UE)", "جدول السائق (قواعد الاتحاد الأوروبي)")}</h2>
+          <h2 className="flex items-center gap-2 text-2xl font-bold"><Truck className="h-6 w-6 text-[#163a6b]" />{L("Driver schedule (EU rules)", "Planning du chauffeur (règles UE)", "جدول السائق (قواعد الاتحاد الأوروبي)")}</h2>
 
           <div className="mt-4 flex flex-wrap gap-2">
             {[
@@ -838,7 +863,7 @@ export default function Transport() {
                       </p>
                     </div>
                     <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e3d2ae] dark:bg-[#4a3f36]" aria-hidden>
-                      <div className="h-full rounded-full bg-[#2456a6] dark:bg-[#ff5964]" style={{ width: `${Math.min(100, (d.drivingMin / d.limitMin) * 100)}%` }} />
+                      <div className="h-full rounded-full bg-[#2456a6] dark:bg-[#2f6fb4]" style={{ width: `${Math.min(100, (d.drivingMin / d.limitMin) * 100)}%` }} />
                     </div>
                     <ol className="mt-4 space-y-2">
                       {d.blocks.map((b, i) => {

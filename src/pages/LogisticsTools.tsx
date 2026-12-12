@@ -14,7 +14,7 @@ const TRUCK_TYPES = [
   { key: "van", label_en: "Delivery Van (3.5t)", label_fr: "Camionnette (3,5t)", lengthM: 2.8, widthM: 1.75, maxWeightKg: 900, maxPallets: 4 },
   { key: "truck75", label_en: "Light Truck (7.5t)", label_fr: "Porteur léger (7,5t)", lengthM: 4.2, widthM: 2.1, maxWeightKg: 4500, maxPallets: 8 },
   { key: "truck20", label_en: "Freight Truck (20t)", label_fr: "Camion de fret (20t)", lengthM: 7.6, widthM: 2.4, maxWeightKg: 12000, maxPallets: 16 },
-  { key: "trailer", label_en: "European Trailer (24t)", label_fr: "Semi-remorque (24t)", lengthM: 13.6, widthM: 2.4, maxWeightKg: 24000, maxPallets: 33 },
+  { key: "trailer", label_en: "European Trailer (24t)", label_fr: "Semi-remorque (24t)", lengthM: 13.6, widthM: 2.45, maxWeightKg: 24000, maxPallets: 33 },
 ];
 
 const PALLET_TYPES = [
@@ -46,9 +46,9 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
     return { maxBySpace, perRow, rows, reqCount, totalWeight, fitsSpace, fitsWeight, fits, spaceUsedPct, weightPct };
   }, [truck, pallet, palletCount, weightPerPallet]);
 
-  // Visual grid (max 33 cells)
-  const cellCount = Math.min(result.maxBySpace, 33);
+  const cellCount = result.maxBySpace;
   const filled = Math.min(result.reqCount, cellCount);
+  const occupancyPct = cellCount ? Math.round((filled / cellCount) * 100) : 0;
 
   return (
     <div className="space-y-5">
@@ -82,14 +82,14 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
       </div>
 
       {/* Results */}
-      <div className={`rounded-xl border-2 p-5 ${result.fits ? "border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20" : "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20"}`}>
+      <div className={`rounded-xl border-2 p-5 ${result.fits ? "border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20" : "border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20"}`}>
         <div className="flex items-center gap-3 mb-4">
           <span className="text-2xl">
             {result.fits
               ? <CheckCircle2 className="w-7 h-7 text-green-600" />
-              : <AlertTriangle className="w-7 h-7 text-red-600" />}
+              : <AlertTriangle className="w-7 h-7 text-amber-600" />}
           </span>
-          <p className={`font-bold ${result.fits ? "text-green-700 dark:text-green-300" : "text-red-700 dark:text-red-300"}`}>
+          <p className={`font-bold ${result.fits ? "text-green-700 dark:text-green-300" : "text-amber-700 dark:text-amber-300"}`}>
             {result.fits
               ? L("Your load fits in this vehicle!", "Votre chargement rentre dans ce véhicule !")
                : `${!result.fitsSpace ? L("Too many pallets for this truck's space!", "Trop de palettes pour l'espace de ce camion !") : ""} ${!result.fitsWeight ? L("Weight exceeds truck limit!", "Le poids dépasse la limite du camion !") : ""}`}
@@ -105,41 +105,95 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
         <div className="mb-2">
           <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1"><span>{L("Space", "Espace")}</span><span>{result.spaceUsedPct}% / 100%</span></div>
           <div className="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-            <div className={`h-3 rounded-full transition-all ${result.spaceUsedPct > 100 ? "bg-red-500" : result.spaceUsedPct > 85 ? "bg-amber-500" : "bg-green-500"}`} style={{ width: `${Math.min(result.spaceUsedPct, 100)}%` }} />
+            <div className={`h-3 rounded-full transition-all ${result.spaceUsedPct > 100 ? "bg-amber-500" : result.spaceUsedPct > 85 ? "bg-amber-500" : "bg-green-500"}`} style={{ width: `${Math.min(result.spaceUsedPct, 100)}%` }} />
           </div>
         </div>
         {/* Weight bar */}
         <div>
           <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1"><span>{L("Weight", "Poids")}</span><span>{result.weightPct}% / 100%</span></div>
           <div className="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-            <div className={`h-3 rounded-full transition-all ${result.weightPct > 100 ? "bg-red-500" : result.weightPct > 85 ? "bg-amber-500" : "bg-blue-500"}`} style={{ width: `${Math.min(result.weightPct, 100)}%` }} />
+            <div className={`h-3 rounded-full transition-all ${result.weightPct > 100 ? "bg-amber-500" : result.weightPct > 85 ? "bg-amber-500" : "bg-blue-500"}`} style={{ width: `${Math.min(result.weightPct, 100)}%` }} />
           </div>
         </div>
       </div>
 
-      {/* Visual pallet map */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3">
-          <span className="inline-flex items-center gap-2"><Truck className="w-4 h-4 text-[#C94C4C]" />{L("Truck bed — top view (simplified)", "Plateau camion — vue de dessus (simplifié)")}</span>
-        </h4>
-        <div className="bg-slate-100 dark:bg-slate-900/50 rounded-lg p-3 border-2 border-slate-300 dark:border-slate-600" style={{ overflowX: "auto" }}>
-          <div className="flex flex-wrap gap-1.5" style={{ maxWidth: `${result.perRow * 38}px` }}>
-            {Array.from({ length: cellCount }, (_, i) => (
-              <div key={i} title={`Palette ${i + 1}`}
-                className={`rounded border text-center flex items-center justify-center text-xs font-bold transition-colors ${
-                  i < filled
-                    ? "bg-[#2456a6] dark:bg-blue-700 border-[#2456a6] dark:border-blue-600 text-white"
-                    : "bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-300 dark:text-slate-600"
-                }`}
-                style={{ width: "34px", height: "34px", fontSize: "9px" }}>
-                 {i < filled ? <Package className="w-4 h-4 text-[#D9B75F]" /> : ""}
-              </div>
-            ))}
+      {/* Visual pallet map — proportional top view, fills the card width */}
+      <div className="overflow-hidden rounded-3xl border border-[#e3d2ae] bg-[#fffaf0] shadow-sm dark:border-[#4a3f36] dark:bg-[#2b2521]">
+        <div className="flex flex-wrap items-end justify-between gap-3 px-5 pb-4 pt-5">
+          <div>
+            <h4 className="flex items-center gap-2 text-base font-black text-[#163a6b] dark:text-[#f3e3bd]">
+              <Truck className="h-5 w-5" />
+              {L("Truck bed — top view", "Plateau camion — vue de dessus", "صندوق الشاحنة — من الأعلى")}
+            </h4>
+            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-[#d8c9ae]">
+              {truck.lengthM.toLocaleString(undefined,{minimumFractionDigits:1})} m × {truck.widthM.toLocaleString(undefined,{minimumFractionDigits:2})} m
+              {" · "}{result.perRow} {L("pallets across", "palettes en largeur", "منصات في العرض")}
+              {" · "}{result.rows} {L("rows", "rangées", "صفوف")}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-2xl font-black leading-none text-[#163a6b] dark:text-[#e8c97a]">{occupancyPct}%</p>
+            <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#d8c9ae]">{L("Occupancy", "Occupation", "نسبة الامتلاء")}</p>
           </div>
         </div>
-        <div className="flex gap-4 mt-3 text-xs text-slate-500 dark:text-slate-400">
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-[#2456a6] dark:bg-blue-700 rounded inline-block" />{L("Loaded", "Chargé")} ({filled})</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded inline-block" />{L("Empty", "Vide")} ({Math.max(0, cellCount - filled)})</span>
+
+        <div className="px-4 pb-5 sm:px-6">
+          <div className="mx-auto w-full max-w-[560px]">
+            {/* Cab / front direction */}
+            <div className="mx-auto flex w-[62%] items-center justify-center gap-2 rounded-t-[2rem] border-2 border-b-0 border-[#163a6b] bg-[#163a6b] px-4 py-2.5 text-white dark:border-[#2f6fb4] dark:bg-[#163a6b]" aria-hidden="true">
+              <span className="h-2 w-10 rounded-full bg-[#d9b75f]" />
+              <span className="text-[11px] font-black uppercase tracking-[0.18em]">{L("Cab · front", "Cabine · avant", "المقصورة · الأمام")}</span>
+              <span className="h-2 w-10 rounded-full bg-[#d9b75f]" />
+            </div>
+
+            <div className="relative rounded-b-[1.4rem] rounded-t-md border-[3px] border-[#163a6b] bg-[#e8eef7] p-2.5 shadow-inner dark:border-[#2f6fb4] dark:bg-[#17263d] sm:p-3">
+              <span className="pointer-events-none absolute -left-1 top-1/2 z-10 hidden -translate-x-full -translate-y-1/2 -rotate-90 whitespace-nowrap text-[11px] font-black tracking-widest text-[#163a6b] dark:text-[#e8c97a] md:block">
+                {truck.lengthM.toLocaleString(undefined,{minimumFractionDigits:1})} m
+              </span>
+              <div
+                className="grid w-full gap-1.5 sm:gap-2"
+                style={{ gridTemplateColumns: `repeat(${result.perRow}, minmax(0, 1fr))` }}
+                role="img"
+                aria-label={`${filled} ${L("loaded pallets", "palettes chargées", "منصات محمّلة")}, ${Math.max(0, cellCount-filled)} ${L("empty places", "places vides", "أماكن فارغة")}`}
+              >
+                {Array.from({ length: cellCount }, (_, i) => {
+                  const loaded = i < filled;
+                  return (
+                    <div key={i} title={`${L("Pallet", "Palette", "منصة")} ${i + 1}`}
+                      className={`relative flex min-h-9 items-center justify-center overflow-hidden rounded-lg border-2 transition-colors sm:min-h-11 ${
+                        loaded
+                          ? "border-[#102c52] bg-[#2456a6] text-white shadow-sm dark:border-[#7aa7dd] dark:bg-[#2456a6]"
+                          : "border-dashed border-[#9db6d6] bg-white/75 text-[#7d99bd] dark:border-[#476b96] dark:bg-[#211d1a]/70 dark:text-[#7aa7dd]"
+                      }`}
+                      style={{ aspectRatio: `${pallet.wM} / ${pallet.lM}` }}>
+                      {loaded && <span className="absolute inset-x-1.5 top-1.5 h-1 rounded-full bg-[#d9b75f]/90" aria-hidden="true" />}
+                      <Package className={`${loaded ? "text-[#f3e3bd]" : "opacity-45"} h-4 w-4 sm:h-5 sm:w-5`} aria-hidden="true" />
+                      <span className={`absolute bottom-0.5 right-1 text-[9px] font-black leading-none ${loaded ? "text-white/85" : "text-[#7d99bd]"}`}>{i + 1}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-2.5 text-center text-[11px] font-black uppercase tracking-[0.18em] text-[#163a6b] dark:text-[#e8c97a]">
+                {L("Rear doors", "Portes arrière", "الأبواب الخلفية")} · {truck.widthM.toLocaleString(undefined,{minimumFractionDigits:2})} m
+              </p>
+            </div>
+
+            <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#e3d2ae] dark:bg-[#4a3f36]" aria-hidden="true">
+              <div className="h-full rounded-full bg-[#163a6b] transition-all dark:bg-[#d9b75f]" style={{ width: `${occupancyPct}%` }} />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-slate-600 dark:text-[#d8c9ae]">
+              <span className="flex items-center gap-4">
+                <span className="flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded bg-[#2456a6] ring-1 ring-[#102c52]" />{L("Loaded", "Chargé", "محمّلة")} ({filled})</span>
+                <span className="flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded border border-dashed border-[#9db6d6] bg-white dark:bg-[#211d1a]" />{L("Empty", "Vide", "فارغة")} ({Math.max(0, cellCount - filled)})</span>
+              </span>
+              <span>{filled} / {cellCount} {L("places", "places", "أماكن")}</span>
+            </div>
+            {result.reqCount > cellCount && (
+              <p className="mt-3 rounded-xl bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">
+                {result.reqCount - cellCount} {L("pallet(s) do not fit in the available space.", "palette(s) ne rentrent pas dans l'espace disponible.", "منصة لا تتسع في المساحة المتاحة.")}
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -371,7 +425,7 @@ export default function LogisticsTools() {
           <>
             <div className="mb-5">
               <h2 className="font-bold text-[#2456a6] dark:text-blue-300 mb-1">
-                <span className="inline-flex items-center gap-2"><Ruler className="w-5 h-5 text-[#C94C4C]" />{L("Loadmetre (LDM) Calculator", "Calculateur de Mètres Linéaires (ML)")}</span>
+                <span className="inline-flex items-center gap-2"><Ruler className="w-5 h-5 text-[#163a6b]" />{L("Loadmetre (LDM) Calculator", "Calculateur de Mètres Linéaires (ML)")}</span>
               </h2>
               <p className="text-slate-500 dark:text-slate-400 text-sm">
                 {L("Calculate linear deck metres for groupage and partial loads. Standard European 13.6m trailer.", "Calculez les mètres linéaires pour les envois groupage et charges partielles. Semi-remorque européen standard 13,6m.")}
@@ -397,7 +451,7 @@ export default function LogisticsTools() {
           <>
             <div className="mb-5">
               <h2 className="font-bold text-[#2456a6] dark:text-blue-300 mb-1">
-                <span className="inline-flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-[#C94C4C]" />{L("ADR Dangerous Goods Reference", "Référence marchandises dangereuses ADR")}</span>
+                <span className="inline-flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-[#163a6b]" />{L("ADR Dangerous Goods Reference", "Référence marchandises dangereuses ADR")}</span>
               </h2>
               <p className="text-slate-500 dark:text-slate-400 text-sm">
                 {L("European ADR 2023 regulations: 9 classes, UN numbers, required documents, limited quantities.", "Réglementation européenne ADR 2023 : 9 classes, numéros ONU, documents requis, quantités limitées.")}
@@ -436,7 +490,7 @@ export default function LogisticsTools() {
           <>
             <div className="mb-5">
               <h2 className="font-bold text-[#2456a6] dark:text-blue-300 mb-1">
-                <span className="inline-flex items-center gap-2"><Calculator className="w-5 h-5 text-[#C94C4C]" />{L("Transport Cost Simulator", "Simulateur de coût de transport")}</span>
+                <span className="inline-flex items-center gap-2"><Calculator className="w-5 h-5 text-[#163a6b]" />{L("Transport Cost Simulator", "Simulateur de coût de transport")}</span>
               </h2>
               <p className="text-slate-500 dark:text-slate-400 text-sm">
                 {L("Detailed cost breakdown: fuel, tolls, driver costs and pallet surcharge.", "Détail du coût : carburant, péages, coûts chauffeur et supplément palette.")}

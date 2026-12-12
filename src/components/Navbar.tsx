@@ -15,15 +15,15 @@ export default function Navbar() {
   // Exactly four entries: Accueil | Transport | Logistique | Contact
   const links = [
     { href: "/", label: L("Home", "Accueil", "الرئيسية"), active: location === "/" },
-    { href: "/transport", label: L("Transport", "Transport", "النقل"), active: ["/transport", "/calculator", "/distance", "/driver", "/tracking", "/calculer"].includes(location) },
-    { href: "/logistique", label: L("Logistics", "Logistique", "اللوجستيك"), active: ["/logistique", "/tools", "/incoterms", "/documents", "/apprendre"].includes(location) },
+    { href: "/transport", label: L("Transport", "Transport", "النقل"), active: ["/transport", "/calculator", "/distance", "/driver", "/tracking", "/calculer", "/incoterms"].includes(location) },
+    { href: "/logistique", label: L("Logistics", "Logistique", "اللوجستيك"), active: ["/logistique", "/tools", "/documents", "/apprendre"].includes(location) },
     { href: "/contact", label: L("Contact", "Contact", "اتصل بنا"), active: location === "/contact" },
   ];
 
   const linkClass = (active: boolean) =>
     `px-4 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${
       active
-        ? "bg-[#2456a6] text-white dark:bg-[#ff5964]"
+        ? "bg-[#2456a6] text-white dark:bg-[#2f6fb4]"
         : "text-[#201a17] dark:text-[#f7ecd2] hover:bg-[#f3e3bd] dark:hover:bg-[#3a312b]"
     }`;
 
@@ -36,7 +36,7 @@ export default function Navbar() {
             <span className="font-display block text-lg font-bold text-[#2456a6] dark:text-[#f7ecd2]">
               {lang === "ar" ? "لازار للنقل" : "Lazard Transport"}
             </span>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#ff5964]">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#163a6b]">
               {lang === "ar" ? "ثانوية سيمون لازار" : "Lycée Simon Lazard"}
             </span>
           </span>

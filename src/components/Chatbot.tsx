@@ -158,7 +158,7 @@ const NAV_ACTIONS: NavAction[] = [
   { emoji: "🧑‍✈️", label_en: "Driver Rules",       label_fr: "Règles chauffeur",     label_ar: "قواعد السائق",     path: "/transport?section=chauffeur"  },
   { emoji: "📦", label_en: "Logistics",          label_fr: "Logistique",           label_ar: "اللوجستيك",        path: "/logistique"               },
   { emoji: "🔧", label_en: "Logistics Tools",    label_fr: "Outils logistiques",   label_ar: "أدوات لوجستية",    path: "/logistique?section=outils"    },
-  { emoji: "📋", label_en: "Incoterms",          label_fr: "Incoterms",            label_ar: "إنكوترمز",         path: "/logistique?section=incoterms" },
+  { emoji: "📋", label_en: "Incoterms",          label_fr: "Incoterms",            label_ar: "إنكوترمز",         path: "/transport?section=incoterms#transport-incoterms" },
   { emoji: "📄", label_en: "Documents",          label_fr: "Documents",            label_ar: "الوثائق",          path: "/logistique?section=documents" },
   { emoji: "📞", label_en: "Contact",            label_fr: "Contact",              label_ar: "اتصل بنا",         path: "/contact"                  },
 ];
@@ -1455,10 +1455,10 @@ export default function Chatbot() {
                 {/* Extra: Quiz and Doc assistant */}
                 <button
                   onClick={() => handleQuick("quiz", lang === "fr" ? "❓ Quiz" : lang === "ar" ? "❓ اختبار" : "❓ Quiz")}
-                  className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/30 transition text-center"
+                  className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition text-center"
                 >
                   <span className="text-lg leading-none">🎓</span>
-                  <span className="text-[9px] text-rose-700 dark:text-rose-300 font-medium leading-tight">
+                  <span className="text-[9px] text-amber-700 dark:text-amber-300 font-medium leading-tight">
                     {lang === "fr" ? "Quiz" : lang === "ar" ? "اختبار" : "Quiz"}
                   </span>
                 </button>

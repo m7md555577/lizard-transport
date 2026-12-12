@@ -475,7 +475,7 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
 
       {/* Quiz prompt */}
       {quizMode && quizTarget && (
-        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-green-50 border-green-400 text-green-700 dark:bg-green-900/20 dark:text-green-400" : feedback === "wrong" ? "bg-red-50 border-red-400 text-red-700 dark:bg-red-900/20 dark:text-red-400" : "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-900/20 dark:border-blue-600 dark:text-blue-300"}`}>
+        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-green-50 border-green-400 text-green-700 dark:bg-green-900/20 dark:text-green-400" : feedback === "wrong" ? "bg-amber-50 border-amber-400 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400" : "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-900/20 dark:border-blue-600 dark:text-blue-300"}`}>
           {feedback === "correct" ? "✓ " + L("Correct!", "Correct !") : feedback === "wrong" ? "✗ " + L("Wrong — try again", "Incorrect — réessayez") : (
             <>
               {layer === "regions" ? L("Click on the region:", "Cliquez sur la région :") : L("Click on the department:", "Cliquez sur le département :")}
@@ -653,7 +653,7 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
 
       {/* Quiz prompt */}
       {quizMode && quizTarget && (
-        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-green-50 border-green-400 text-green-700 dark:bg-green-900/20 dark:text-green-400" : feedback === "wrong" ? "bg-red-50 border-red-400 text-red-600 dark:bg-red-900/20 dark:text-red-400" : "bg-amber-50 border-amber-300 text-amber-800 dark:bg-amber-900/20 dark:border-amber-600 dark:text-amber-300"}`}>
+        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-green-50 border-green-400 text-green-700 dark:bg-green-900/20 dark:text-green-400" : feedback === "wrong" ? "bg-amber-50 border-amber-400 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400" : "bg-amber-50 border-amber-300 text-amber-800 dark:bg-amber-900/20 dark:border-amber-600 dark:text-amber-300"}`}>
           {feedback ? feedbackMsg : <>{L("Click on the map to locate:", "Cliquez sur la carte pour localiser :")} <span className="font-bold">{quizTarget.name}</span> ({quizTarget.country})</>}
         </div>
       )}
@@ -668,7 +668,7 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
               const isTarget = quizTarget?.id === pt.id;
               const isSelected = selected?.id === pt.id;
               const r = isTarget && quizMode ? 14 : isSelected ? 12 : 9;
-              const fill = isTarget && quizMode && feedback === "correct" ? "#22c55e" : isSelected ? "#ef4444" : color;
+              const fill = isTarget && quizMode && feedback === "correct" ? "#22c55e" : isSelected ? "#b98a1e" : color;
               return (
                 <CircleMarker key={pt.id} center={[pt.lat, pt.lng]} radius={r} pathOptions={{ color: "#fff", fillColor: fill, fillOpacity: 0.85, weight: 2 }}
                   eventHandlers={{ click: () => handleMarkerClick(pt) }}>
@@ -876,7 +876,7 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
             <h4 className="font-semibold text-slate-700 dark:text-slate-300 mb-3">{L("Last Session Results", "Résultats de la dernière session")}</h4>
             <div className="flex gap-6">
               <div className="flex items-center gap-2 text-green-600 dark:text-green-400"><CheckCircle size={16} /><span className="font-bold text-lg">{sessionCorrect}</span><span className="text-sm">{L("correct", "corrects")}</span></div>
-              <div className="flex items-center gap-2 text-red-500 dark:text-red-400"><XCircle size={16} /><span className="font-bold text-lg">{sessionWrong}</span><span className="text-sm">{L("wrong", "incorrects")}</span></div>
+              <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400"><XCircle size={16} /><span className="font-bold text-lg">{sessionWrong}</span><span className="text-sm">{L("wrong", "incorrects")}</span></div>
               <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400"><Star size={16} /><span className="font-bold text-lg">{Math.round(sessionCorrect / (sessionCorrect + sessionWrong) * 100)}%</span></div>
             </div>
           </div>
@@ -909,13 +909,13 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
       <div className="flex items-center gap-3">
         <div className="flex-1 text-xs text-slate-400">{L(`Question ${idx + 1} of ${questions.length}`, `Question ${idx + 1} sur ${questions.length}`)}</div>
         <div className="flex items-center gap-1.5">
-          <Clock size={13} className={timeLeft <= 10 ? "text-red-500" : "text-slate-400"} />
-          <span className={`font-mono font-bold text-sm ${timeLeft <= 10 ? "text-red-500" : "text-slate-600 dark:text-slate-300"}`}>{timeLeft}s</span>
+          <Clock size={13} className={timeLeft <= 10 ? "text-amber-500" : "text-slate-400"} />
+          <span className={`font-mono font-bold text-sm ${timeLeft <= 10 ? "text-amber-500" : "text-slate-600 dark:text-slate-300"}`}>{timeLeft}s</span>
         </div>
       </div>
 
       <div className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${timePct > 60 ? "bg-green-500" : timePct > 30 ? "bg-yellow-500" : "bg-red-500"}`} style={{ width: `${timePct}%` }} />
+        <div className={`h-full rounded-full transition-all ${timePct > 60 ? "bg-green-500" : timePct > 30 ? "bg-yellow-500" : "bg-amber-500"}`} style={{ width: `${timePct}%` }} />
       </div>
 
       {/* Category badge */}
@@ -937,7 +937,7 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
           let cls = "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20";
           if (chosen !== null) {
             if (opt === q.answer) cls = "border-green-400 bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-300";
-            else if (opt === chosen && opt !== q.answer) cls = "border-red-400 bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400";
+            else if (opt === chosen && opt !== q.answer) cls = "border-amber-400 bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400";
             else cls = "border-slate-200 dark:border-slate-700 text-slate-400 opacity-60";
           }
           return (
@@ -945,7 +945,7 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
               className={`text-left px-4 py-3 rounded-xl border-2 font-medium text-sm transition-all ${cls}`}>
               <div className="flex items-center gap-2">
                 {chosen !== null && opt === q.answer && <CheckCircle size={14} className="text-green-500 shrink-0" />}
-                {chosen !== null && opt === chosen && opt !== q.answer && <XCircle size={14} className="text-red-500 shrink-0" />}
+                {chosen !== null && opt === chosen && opt !== q.answer && <XCircle size={14} className="text-amber-500 shrink-0" />}
                 {opt}
               </div>
             </button>
@@ -994,7 +994,7 @@ function ScorePanel({ s, level, reset, L }: { s: ScoreState; level: number; rese
       </div>
       <div className="flex gap-4 text-center">
         <div><div className="text-lg font-bold text-green-300">{s.correct}</div><div className="text-xs text-blue-200">{L("Correct", "Corrects")}</div></div>
-        <div><div className="text-lg font-bold text-red-300">{s.wrong}</div><div className="text-xs text-blue-200">{L("Wrong", "Incorrects")}</div></div>
+        <div><div className="text-lg font-bold text-amber-300">{s.wrong}</div><div className="text-xs text-blue-200">{L("Wrong", "Incorrects")}</div></div>
         <div><div className="text-lg font-bold">{total > 0 ? Math.round(s.correct / total * 100) : 0}%</div><div className="text-xs text-blue-200">{L("Rate", "Taux")}</div></div>
       </div>
       <button onClick={reset} className="flex items-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-xs transition-colors">

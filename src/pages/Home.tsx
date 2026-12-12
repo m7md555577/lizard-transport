@@ -63,7 +63,7 @@ const TOOLS = [
   { href: "/logistique?section=outils", icon: Package, title: ["LDM, volume & CO₂", "LDM, volume et CO₂", "LDM والحجم وCO₂"], text: ["The calculations used every day in logistics.", "Les calculs utilisés chaque jour en logistique.", "الحسابات اليومية في اللوجستيك."], keywords: "ldm volume co2 poids taxable palette" },
   { href: "/transport?section=chauffeur", icon: Truck, title: ["Driver rules", "Règles du chauffeur", "قواعد السائق"], text: ["Driving time, breaks and dispatch.", "Temps de conduite, pauses et organisation.", "وقت القيادة والاستراحات والتنظيم."], keywords: "chauffeur driver conduite repos tachygraphe dispatch" },
   { href: "/transport?section=suivi", icon: MapPin, title: ["Tracking", "Suivi", "التتبع"], text: ["Follow a shipment step by step.", "Suivre une expédition étape par étape.", "تتبع الشحنة خطوة بخطوة."], keywords: "suivi tracking colis expedition" },
-  { href: "/logistique?section=incoterms", icon: FileText, title: ["Incoterms & documents", "Incoterms et documents", "إنكوترمز والوثائق"], text: ["CMR, responsibilities and trade terms.", "CMR, responsabilités et conditions de vente.", "CMR والمسؤوليات وشروط البيع."], keywords: "incoterms cmr documents adr douane" },
+  { href: "/transport?section=incoterms#transport-incoterms", icon: FileText, title: ["Incoterms & documents", "Incoterms et documents", "إنكوترمز والوثائق"], text: ["CMR, responsibilities and trade terms.", "CMR, responsabilités et conditions de vente.", "CMR والمسؤوليات وشروط البيع."], keywords: "incoterms cmr documents adr douane" },
 ];
 
 
@@ -127,7 +127,7 @@ export default function Home() {
           <div>
             <div className="mb-6 flex items-center gap-4">
               <img src="/logo.png" alt="Logo Lazard Transport" className="h-20 w-20 rounded-full object-contain md:h-24 md:w-24" />
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ff5964]">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#163a6b]">
                 {pick(lang, "School project · Lycée Simon Lazard", "Projet scolaire · Lycée Simon Lazard", "مشروع مدرسي · ثانوية سيمون لازار")}
               </p>
             </div>
@@ -149,7 +149,7 @@ export default function Home() {
                 <ArrowRight className="h-5 w-5" />
               </Link>
               <Link href="/logistique"
-                className="inline-flex items-center gap-2 rounded-full bg-[#fffaf0] px-7 py-4 text-base font-bold text-[#201a17] ring-1 ring-[#201a17]/20 transition hover:ring-[#ff5964] dark:bg-[#211d1a] dark:text-[#f7ecd2] dark:ring-[#f7ecd2]/30">
+                className="inline-flex items-center gap-2 rounded-full bg-[#fffaf0] px-7 py-4 text-base font-bold text-[#201a17] ring-1 ring-[#201a17]/20 transition hover:ring-[#163a6b] dark:bg-[#211d1a] dark:text-[#f7ecd2] dark:ring-[#f7ecd2]/30">
                 {pick(lang, "Explore logistics", "Découvrir la logistique", "اكتشف اللوجستيك")}
               </Link>
             </div>
@@ -169,7 +169,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 py-14">
         <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ff5964]">Lazard Transport</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#163a6b]">Lazard Transport</p>
             <h2 className="mt-2 text-3xl font-bold md:text-4xl">
               {pick(lang, "What do you need to do?", "Que devez-vous faire ?", "ماذا تحتاج أن تفعل؟")}
             </h2>
@@ -189,14 +189,14 @@ export default function Home() {
               return (
                 <Link key={tool.href} href={tool.href}
                   className="group rounded-3xl bg-[#fffaf0] p-6 ring-1 ring-[#e3d2ae] transition hover:-translate-y-0.5 hover:ring-[#2456a6] dark:bg-[#2b2521] dark:ring-[#4a3f36]">
-                  <span className="mb-5 inline-flex rounded-2xl bg-[#f3e3bd] p-3 text-[#2456a6] dark:bg-[#211d1a] dark:text-[#ff5964]">
+                  <span className="mb-5 inline-flex rounded-2xl bg-[#f3e3bd] p-3 text-[#2456a6] dark:bg-[#211d1a] dark:text-[#e8c97a]">
                     <Icon className="h-6 w-6" />
                   </span>
                   <h3 className="text-xl font-bold">{pick(lang, tool.title[0], tool.title[1], tool.title[2])}</h3>
                   <p className="mt-2 leading-relaxed text-[#5f5348] dark:text-[#d8c9ae]">
                     {pick(lang, tool.text[0], tool.text[1], tool.text[2])}
                   </p>
-                  <span className="mt-5 inline-flex items-center gap-1 font-bold text-[#2456a6] dark:text-[#ff5964]">
+                  <span className="mt-5 inline-flex items-center gap-1 font-bold text-[#2456a6] dark:text-[#e8c97a]">
                     {pick(lang, "Open", "Ouvrir", "افتح")} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                   </span>
                 </Link>
@@ -229,7 +229,7 @@ export default function Home() {
                   <img src={mode.image} alt={mode.alt} loading="lazy" className="aspect-[4/3] w-full object-cover" />
                   <div className="p-5">
                     <h3 className="flex items-center gap-2 text-xl font-bold">
-                      <Icon className="h-5 w-5 text-[#ff5964]" />
+                      <Icon className="h-5 w-5 text-[#163a6b]" />
                       {pick(lang, mode.title[0], mode.title[1], mode.title[2])}
                     </h3>
                     <p className="mt-2 leading-relaxed text-[#5f5348] dark:text-[#d8c9ae]">
@@ -247,7 +247,7 @@ export default function Home() {
         <img src="/photos/warehouse.jpg" alt="Pallet racking inside a modern warehouse" loading="lazy"
           className="aspect-[4/3] w-full rounded-[2rem] object-cover ring-1 ring-[#201a17]/15" />
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#ff5964]">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#163a6b]">
             <Warehouse className="h-4 w-4" />
             {pick(lang, "From the warehouse to the road", "De l’entrepôt à la route", "من المستودع إلى الطريق")}
           </p>
@@ -263,13 +263,13 @@ export default function Home() {
               "طريقة تجهيز المنصات تغيّر المساحة المستخدمة. المسار يغيّر الوقت. الإنكوترم يغيّر من يدفع ومن يتحمل المخاطرة. أدوات الموقع توضح هذه الروابط.")}
           </p>
           <Link href="/transport"
-            className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#ff5964] px-6 py-3.5 font-bold text-white transition hover:bg-[#e84854]">
+            className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#163a6b] px-6 py-3.5 font-bold text-white transition hover:bg-[#102c52]">
             {pick(lang, "Plan a trip", "Planifier un trajet", "خطّط لرحلة")}
             <ArrowRight className="h-5 w-5" />
           </Link>
           <div className="mt-9">
             <p className="flex items-center gap-2 text-sm font-bold text-[#2456a6] dark:text-[#f3e3bd]">
-              <MessageCircle className="h-5 w-5 text-[#ff5964]" />
+              <MessageCircle className="h-5 w-5 text-[#163a6b]" />
               {pick(lang, "A word you don't know? Tap it and ask the assistant.",
                     "Un mot que vous ne connaissez pas ? Touchez-le et demandez à l'assistant.",
                     "كلمة لا تعرفها؟ اضغطها واسأل المساعد.")}
@@ -279,8 +279,8 @@ export default function Home() {
                 <button key={chip.term}
                   onClick={() => askChatbot(pick(lang, chip.question[0], chip.question[1], chip.question[2]))}
                   title={pick(lang, chip.question[0], chip.question[1], chip.question[2])}
-                  className="rounded-full bg-[#fffaf0] px-4 py-2 text-left text-sm ring-1 ring-[#e3d2ae] transition hover:-translate-y-0.5 hover:ring-[#ff5964] dark:bg-[#2b2521] dark:ring-[#4a3f36]">
-                  <strong className="text-[#2456a6] dark:text-[#ff5964]">{chip.term}</strong>
+                  className="rounded-full bg-[#fffaf0] px-4 py-2 text-left text-sm ring-1 ring-[#e3d2ae] transition hover:-translate-y-0.5 hover:ring-[#163a6b] dark:bg-[#2b2521] dark:ring-[#4a3f36]">
+                  <strong className="text-[#2456a6] dark:text-[#e8c97a]">{chip.term}</strong>
                   <span className="text-[#5f5348] dark:text-[#d8c9ae]"> — {pick(lang, chip.gloss[0], chip.gloss[1], chip.gloss[2])}</span>
                 </button>
               ))}

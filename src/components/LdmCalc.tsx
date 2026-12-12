@@ -82,7 +82,7 @@ export default function LdmCalc() {
     <div>
       <div className="flex justify-between text-xs mb-1">
         <span className="text-slate-500 dark:text-slate-400">{label}</span>
-        <span className={`font-semibold ${pct > 90 ? "text-red-500" : pct > 70 ? "text-amber-500" : "text-green-600 dark:text-green-400"}`}>{pct}%</span>
+        <span className={`font-semibold ${pct > 90 ? "text-amber-500" : pct > 70 ? "text-amber-500" : "text-green-600 dark:text-green-400"}`}>{pct}%</span>
       </div>
       <div className="h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
         <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
@@ -150,16 +150,16 @@ export default function LdmCalc() {
           <h3 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Results", "Résultats")}</h3>
 
           {/* Main result */}
-          <div className={`rounded-xl p-5 border-2 ${result.fits ? "border-green-400 bg-green-50 dark:bg-green-900/20" : "border-red-400 bg-red-50 dark:bg-red-900/20"}`}>
+          <div className={`rounded-xl p-5 border-2 ${result.fits ? "border-green-400 bg-green-50 dark:bg-green-900/20" : "border-amber-400 bg-amber-50 dark:bg-amber-900/20"}`}>
             <div className="flex items-center gap-2 mb-3">
-              <div className={`text-lg font-black ${result.fits ? "text-green-700 dark:text-green-300" : "text-red-600 dark:text-red-400"}`}>
+              <div className={`text-lg font-black ${result.fits ? "text-green-700 dark:text-green-300" : "text-amber-600 dark:text-amber-400"}`}>
                 {result.ldmTotal.toFixed(2)} LDM
               </div>
-              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${result.fits ? "bg-green-200 text-green-700 dark:bg-green-800 dark:text-green-300" : "bg-red-200 text-red-700 dark:bg-red-800 dark:text-red-300"}`}>
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${result.fits ? "bg-green-200 text-green-700 dark:bg-green-800 dark:text-green-300" : "bg-amber-200 text-amber-700 dark:bg-amber-800 dark:text-amber-300"}`}>
                 {result.fits ? L("Fits in 1 trailer", "1 remorque suffisante") : L("Oversize", "Dépassement")}
               </span>
             </div>
-            <p className={`text-sm font-semibold ${result.fits ? "text-green-700 dark:text-green-300" : "text-red-600 dark:text-red-400"}`}>{result.freightClass}</p>
+            <p className={`text-sm font-semibold ${result.fits ? "text-green-700 dark:text-green-300" : "text-amber-600 dark:text-amber-400"}`}>{result.freightClass}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {result.ldmPerPallet.toFixed(3)} LDM {L("per pallet", "par palette")} · {result.perRow} {L("pallets/row", "pal./rangée")}
             </p>
@@ -182,9 +182,9 @@ export default function LdmCalc() {
 
           {/* Progress bars */}
           <div className="space-y-3">
-            {bar(result.ldmPct, `LDM — ${result.ldmTotal.toFixed(2)} / ${TRAILER_L} m`, result.ldmPct > 90 ? "bg-red-500" : result.ldmPct > 70 ? "bg-amber-400" : "bg-blue-500")}
-            {bar(result.weightPct, `${L("Weight", "Poids")} — ${(result.totalKg / 1000).toFixed(2)} / 24 t`, result.weightPct > 90 ? "bg-red-500" : result.weightPct > 70 ? "bg-amber-400" : "bg-green-500")}
-            {bar(result.volPct, `${L("Volume", "Volume")} — ${result.volTotal.toFixed(1)} / ${(TRAILER_L * TRAILER_W * TRAILER_H).toFixed(0)} m³`, result.volPct > 90 ? "bg-red-500" : "bg-rose-500")}
+            {bar(result.ldmPct, `LDM — ${result.ldmTotal.toFixed(2)} / ${TRAILER_L} m`, result.ldmPct > 90 ? "bg-amber-500" : result.ldmPct > 70 ? "bg-amber-400" : "bg-blue-500")}
+            {bar(result.weightPct, `${L("Weight", "Poids")} — ${(result.totalKg / 1000).toFixed(2)} / 24 t`, result.weightPct > 90 ? "bg-amber-500" : result.weightPct > 70 ? "bg-amber-400" : "bg-green-500")}
+            {bar(result.volPct, `${L("Volume", "Volume")} — ${result.volTotal.toFixed(1)} / ${(TRAILER_L * TRAILER_W * TRAILER_H).toFixed(0)} m³`, result.volPct > 90 ? "bg-amber-500" : "bg-amber-500")}
           </div>
         </div>
       </div>

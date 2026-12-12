@@ -185,9 +185,9 @@ export default function Tracking() {
 
       {/* Not found */}
       {notFound && (
-        <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-2xl p-5 mb-6 flex gap-3 items-center">
-          <Search className="w-5 h-5 text-red-500 flex-shrink-0" />
-          <p className="text-sm text-red-600 dark:text-red-400">{tx.notFound}</p>
+        <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-5 mb-6 flex gap-3 items-center">
+          <Search className="w-5 h-5 text-amber-500 flex-shrink-0" />
+          <p className="text-sm text-amber-600 dark:text-amber-400">{tx.notFound}</p>
         </div>
       )}
 
@@ -250,7 +250,7 @@ export default function Tracking() {
               <div className="space-y-3">
                 {[
                   { icon: <MapPin className="w-4 h-4 text-green-500" />, label: tx.origin, val: shipment.origin },
-                  { icon: <MapPin className="w-4 h-4 text-red-500" />, label: tx.destination, val: shipment.dest },
+                  { icon: <MapPin className="w-4 h-4 text-amber-500" />, label: tx.destination, val: shipment.dest },
                   { icon: <User className="w-4 h-4 text-blue-500" />, label: tx.driver, val: shipment.driver },
                   { icon: <Package className="w-4 h-4 text-amber-500" />, label: tx.pallets, val: `${shipment.pallets} EUR pallets` },
                   { icon: <Calendar className="w-4 h-4 text-slate-400" />, label: tx.date, val: shipment.date },

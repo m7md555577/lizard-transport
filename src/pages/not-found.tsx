@@ -28,8 +28,8 @@ export default function NotFound() {
   return (
     <div className="min-h-[60vh] w-full flex items-center justify-center px-4">
       <div className="text-center max-w-md">
-        <div className="flex items-center justify-center w-16 h-16 bg-red-50 dark:bg-red-900/20 rounded-2xl mx-auto mb-6">
-          <AlertCircle className="w-8 h-8 text-red-500" />
+        <div className="flex items-center justify-center w-16 h-16 bg-amber-50 dark:bg-amber-900/20 rounded-2xl mx-auto mb-6">
+          <AlertCircle className="w-8 h-8 text-amber-500" />
         </div>
         <h1 className="text-2xl font-bold text-[#2456a6] dark:text-blue-300 mb-3">{tx.title}</h1>
         <p className="text-slate-500 dark:text-slate-400 mb-8">{tx.desc}</p>

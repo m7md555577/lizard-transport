@@ -248,7 +248,7 @@ export default function Incoterms() {
   const whoLabel = (w: Who) => (w === "S" ? pick(lang, SELLER) : w === "B" ? pick(lang, BUYER) : pick(lang, NONE));
   const whoChip = (w: Who) =>
     w === "S" ? "bg-[#2456a6] text-white"
-    : w === "B" ? "bg-[#ff5964] text-white"
+    : w === "B" ? "bg-[#d9b75f] text-[#201a17]"
     : "bg-[#e3d2ae] text-[#5f5348] dark:bg-[#4a3f36] dark:text-[#d8c9ae]";
 
   const rows: { label: Tri; short: Tri; get: (i: Incoterm) => Who }[] = [
@@ -277,188 +277,10 @@ export default function Incoterms() {
         </div>
       </div>
 
-      {/* Two families */}
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        {([
-          { family: "any" as const, icon: <Globe2 className="h-5 w-5 text-[#ff5964]" />,
-            title: L("Any mode of transport (7)", "Tous modes de transport (7)", "كل وسائل النقل (7)"),
-            text: L("Road, rail, air, sea and multimodal — including containerised sea freight.",
-                    "Route, rail, aérien, mer et multimodal — y compris le maritime conteneurisé.",
-                    "الطريق والسكك والجوي والبحري ومتعدد الوسائط — بما فيه الشحن البحري بالحاويات.") },
-          { family: "sea" as const, icon: <Ship className="h-5 w-5 text-[#ff5964]" />,
-            title: L("Sea & inland waterway only (4)", "Maritime et fluvial uniquement (4)", "البحري والنهري فقط (4)"),
-            text: L("Delivery/risk point is on the quay or on board the vessel. Not for road, air or terminal handovers.",
-                    "Le point de livraison/risque est sur le quai ou à bord du navire. Pas pour la route, l'aérien ou les remises en terminal.",
-                    "نقطة التسليم/المخاطرة على الرصيف أو على متن السفينة. ليست للطريق أو الجوي أو التسليم في المحطات.") },
-        ]).map(f => (
-          <div key={f.family} className={`${cardCls} p-5`}>
-            <h2 className="flex items-center gap-2 font-bold text-[#2456a6] dark:text-[#f3e3bd]">{f.icon}{f.title}</h2>
-            <p className="mt-1 text-sm text-[#5f5348] dark:text-[#d8c9ae]">{f.text}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {INCOTERMS.filter(i => i.family === f.family).map(i => (
-                <button key={i.code} onClick={() => setSelected(i.code)}
-                  className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${selected === i.code
-                    ? (f.family === "sea" ? "bg-[#ff5964] text-white" : "bg-[#2456a6] text-white")
-                    : "bg-[#f3e3bd] text-[#201a17] hover:ring-1 hover:ring-[#2456a6] dark:bg-[#211d1a] dark:text-[#f7ecd2]"}`}>
-                  {i.code}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Filter + legend */}
-      <div className="mt-8 flex flex-wrap items-center gap-2" role="tablist" aria-label="Incoterms">
-        {([
-          ["all", L("All 11", "Les 11", "الـ11 كلها")],
-          ["any", L("Any mode (7)", "Tous modes (7)", "كل الوسائل (7)")],
-          ["sea", L("Sea only (4)", "Maritime uniquement (4)", "البحري فقط (4)")],
-        ] as const).map(([key, label]) => (
-          <button key={key} role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}
-            className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${filter === key
-              ? "bg-[#2456a6] text-white dark:bg-[#ff5964]"
-              : "bg-[#fffaf0] text-[#201a17] ring-1 ring-[#e3d2ae] hover:ring-[#2456a6] dark:bg-[#2b2521] dark:text-[#f7ecd2] dark:ring-[#4a3f36]"}`}>
-            {label}
-          </button>
-        ))}
-        <span className="ml-auto flex flex-wrap items-center gap-3 text-xs font-semibold text-[#5f5348] dark:text-[#d8c9ae]">
-          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#2456a6]" />{pick(lang, SELLER)}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#ff5964]" />{pick(lang, BUYER)}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#e3d2ae]" />{pick(lang, NONE)}</span>
-        </span>
-      </div>
-
-      {/* Cards */}
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {visible.map(i => (
-          <button key={i.code} onClick={() => setSelected(i.code)} aria-pressed={selected === i.code}
-            className={`${cardCls} p-5 text-left transition hover:-translate-y-0.5 ${selected === i.code ? "ring-2 ring-[#2456a6] dark:ring-[#ff5964]" : ""}`}>
-            <span className="flex items-center gap-3">
-              <span className={`flex h-11 w-14 items-center justify-center rounded-xl font-black text-white ${i.family === "sea" ? "bg-[#ff5964]" : "bg-[#2456a6]"}`}>{i.code}</span>
-              <span>
-                <strong className="block">{pick(lang, i.name)}</strong>
-                <span className="flex items-center gap-1 text-xs font-semibold text-[#75685d] dark:text-[#d8c9ae]">
-                  {i.family === "sea" ? <Anchor className="h-3.5 w-3.5" /> : <Truck className="h-3.5 w-3.5" />}
-                  {i.family === "sea" ? L("Sea / waterway only", "Maritime/fluvial uniquement", "بحري/نهري فقط") : L("Any mode", "Tous modes", "كل الوسائل")}
-                </span>
-              </span>
-            </span>
-            <span className="mt-3 block text-sm leading-relaxed text-[#5f5348] dark:text-[#d8c9ae]">{pick(lang, i.summary)}</span>
-            <span className="mt-3 flex flex-wrap gap-1.5">
-              {rows.map(r => (
-                <span key={r.label.en} title={pick(lang, r.label)} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${whoChip(r.get(i))}`}>
-                  {pick(lang, r.short)}: {r.get(i) === "-" ? "—" : whoLabel(r.get(i))}
-                </span>
-              ))}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* Selected detail */}
-      <article className={`${cardCls} mt-6 overflow-hidden`}>
-        <div className={`flex flex-wrap items-center gap-4 px-6 py-5 text-white ${current.family === "sea" ? "bg-[#ff5964]" : "bg-[#2456a6]"}`}>
-          <span className="flex h-16 w-20 items-center justify-center rounded-2xl bg-white/20 text-2xl font-black">{current.code}</span>
-          <div>
-            <h2 className="text-2xl font-black">{current.code} — {pick(lang, current.name)}</h2>
-            <p className="text-sm text-white/85">
-              {current.family === "sea" ? L("Sea & inland waterway only", "Maritime et fluvial uniquement", "البحري والنهري فقط") : L("Any mode of transport", "Tous modes de transport", "كل وسائل النقل")}
-              {" · "}Incoterms® 2020
-            </p>
-          </div>
-        </div>
-        <div className="grid gap-6 p-6 lg:grid-cols-2">
-          <div>
-            <p className="leading-relaxed text-[#5f5348] dark:text-[#d8c9ae]">{pick(lang, current.summary)}</p>
-            <p className="mt-4 rounded-2xl bg-[#f3e3bd]/70 p-4 text-sm leading-relaxed ring-1 ring-[#e3d2ae] dark:bg-[#211d1a] dark:ring-[#4a3f36]">
-              <strong className="text-[#b02a35] dark:text-[#ff5964]">{L("Risk transfers:", "Transfert de risque :", "انتقال المخاطرة:")}</strong>{" "}
-              {pick(lang, current.risk)}
-            </p>
-            <p className="mt-4 flex gap-2 text-sm leading-relaxed">
-              <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-[#2456a6] dark:text-[#ff5964]" />
-              <span><strong>{L("Example:", "Exemple :", "مثال:")}</strong> {pick(lang, current.example)}</span>
-            </p>
-            <p className="mt-3 flex gap-2 text-sm leading-relaxed">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#ff5964]" />
-              <span><strong>{L("Watch out:", "Attention :", "انتبه:")}</strong> {pick(lang, current.watch)}</span>
-            </p>
-          </div>
-          <div>
-            <h3 className="font-bold">{L("Who does what?", "Qui fait quoi ?", "من يفعل ماذا؟")}</h3>
-            <ul className="mt-3 space-y-2">
-              {rows.map(r => (
-                <li key={r.label.en} className="flex items-center justify-between gap-3 rounded-xl bg-[#fbf4df] px-4 py-3 text-sm ring-1 ring-[#e3d2ae] dark:bg-[#211d1a] dark:ring-[#4a3f36]">
-                  <span className="font-medium">{pick(lang, r.label)}</span>
-                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${whoChip(r.get(current))}`}>{whoLabel(r.get(current))}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-[#75685d] dark:text-[#d8c9ae]">
-              {L("“Not imposed” means the rule obliges neither party — agree it explicitly in the contract (especially insurance and unloading).",
-                 "« Non imposée » signifie que la règle n'oblige aucune partie — convenez-en explicitement dans le contrat (surtout l'assurance et le déchargement).",
-                 "«غير مفروضة» تعني أن القاعدة لا تلزم أي طرف — اتفقا عليها صراحة في العقد (خاصة التأمين والتفريغ).")}
-            </p>
-          </div>
-        </div>
-      </article>
-
-
-      {/* Simulator */}
-      <section className={`${cardCls} mt-6 p-6`} aria-label={L("Incoterms simulator", "Simulateur Incoterms", "محاكي الإنكوترمز")}>
-        <h2 className="text-2xl font-bold">{L("Simulator: who does what?", "Simulateur : qui fait quoi ?", "المحاكي: من يفعل ماذا؟")}</h2>
-        <p className="mt-2 text-sm text-[#5f5348] dark:text-[#d8c9ae]">{L("Choose a rule above, then a transport context. The chain shows seller (blue), buyer (coral) and not imposed (beige).", "Choisissez une règle ci-dessus, puis un contexte de transport. La chaîne montre vendeur (bleu), acheteur (corail) et non imposé (beige).", "اختر قاعدة أعلاه ثم سياق نقل. تُظهر السلسلة البائع (أزرق) والمشتري (مرجاني) وغير المفروض (بيج).")}</p>
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
-          <label className="text-sm font-bold">{L("Rule", "Règle", "القاعدة")}
-            <select value={selected} onChange={e=>setSelected(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e3d2ae] bg-[#fbf4df] px-4 py-3 dark:border-[#4a3f36] dark:bg-[#211d1a]">
-              {INCOTERMS.map(i=><option key={i.code} value={i.code}>{i.code} — {pick(lang,i.name)}</option>)}
-            </select></label>
-          <label className="text-sm font-bold">{L("Transport context", "Contexte de transport", "سياق النقل")}
-            <select value={simMode} onChange={e=>setSimMode(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e3d2ae] bg-[#fbf4df] px-4 py-3 dark:border-[#4a3f36] dark:bg-[#211d1a]">
-              <option value="road">{L("Road / rail / air", "Route / rail / aérien", "طريق / سكك / جوي")}</option>
-              <option value="container">{L("Containerised sea freight", "Maritime conteneurisé", "شحن بحري بالحاويات")}</option>
-              <option value="bulk">{L("Bulk / conventional sea freight", "Vrac / maritime conventionnel", "سائب / بحري تقليدي")}</option>
-              <option value="multimodal">{L("Multimodal", "Multimodal", "متعدد الوسائط")}</option>
-            </select></label>
-          <label className="text-sm font-bold">{L("Named place / handover", "Lieu désigné / remise", "المكان المحدد / التسليم")}
-            <select value={simPlace} onChange={e=>setSimPlace(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e3d2ae] bg-[#fbf4df] px-4 py-3 dark:border-[#4a3f36] dark:bg-[#211d1a]">
-              <option value="seller">{L("Seller's premises", "Locaux du vendeur", "مقر البائع")}</option>
-              <option value="terminal">{L("Terminal / carrier depot", "Terminal / dépôt transporteur", "محطة / مستودع الناقل")}</option>
-              <option value="port">{L("Port of shipment", "Port d'embarquement", "ميناء الشحن")}</option>
-              <option value="destination">{L("Named destination", "Destination désignée", "الوجهة المحددة")}</option>
-            </select></label>
-        </div>
-        {((current.family==="sea" && simMode!=="bulk") || (["FOB","FAS"].includes(current.code) && simMode==="container")) && (
-          <p className="mt-4 flex gap-2 rounded-2xl bg-[#ff5964]/10 p-4 text-sm font-semibold text-[#b02a35] ring-1 ring-[#ff5964]/40 dark:text-[#ffb3ba]"><AlertTriangle className="h-5 w-5 shrink-0"/>{L("Warning: this sea-only rule fits this context poorly. For containers/road/air/multimodal, prefer FCA, CPT or CIP so risk transfers at the real handover.", "Attention : cette règle maritime convient mal à ce contexte. Pour conteneurs/route/aérien/multimodal, préférez FCA, CPT ou CIP pour que le risque passe à la remise réelle.", "تحذير: هذه القاعدة البحرية لا تناسب هذا السياق جيدًا. للحاويات/الطريق/الجوي/متعدد الوسائط فضّل FCA أو CPT أو CIP لتنتقل المخاطرة عند التسليم الفعلي.")}</p>
-        )}
-        <div className="mt-6 grid gap-3 md:grid-cols-6">
-          {[
-            {label:L("Loading / handover","Chargement / remise","التحميل / التسليم"),who:(current.code==="EXW"||current.code==="FAS"||(current.code==="FCA"&&simPlace!=="seller")?"B":"S") as Who},
-            {label:L("Export customs","Douane export","جمارك التصدير"),who:current.exportCustoms},
-            {label:L("Main transport","Transport principal","النقل الرئيسي"),who:current.transport},
-            {label:L("Insurance obligation","Obligation d'assurance","التزام التأمين"),who:current.insurance},
-            {label:L("Import customs + duties","Douane import + droits","جمارك الاستيراد + الرسوم"),who:current.importCustoms},
-            {label:L("Unloading","Déchargement","التفريغ"),who:current.unloading},
-          ].map((step,i)=>(
-            <div key={step.label} className="relative rounded-2xl bg-[#fbf4df] p-4 text-center ring-1 ring-[#e3d2ae] dark:bg-[#211d1a] dark:ring-[#4a3f36]">
-              <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-[#201a17] text-sm font-black text-[#f3e3bd]">{i+1}</span>
-              <p className="mt-3 min-h-10 text-sm font-bold leading-tight">{step.label}</p>
-              <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-bold ${whoChip(step.who)}`}>{whoLabel(step.who)}</span>
-              {i<5&&<span className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-xl font-black text-[#ff5964] md:block" aria-hidden>›</span>}
-            </div>
-          ))}
-        </div>
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
-          <p className="rounded-2xl bg-[#2456a6]/10 p-4 text-sm ring-1 ring-[#2456a6]/25"><strong>{L("Risk point","Point de risque","نقطة المخاطرة")} :</strong> {pick(lang,current.risk)}</p>
-          <p className="rounded-2xl bg-[#f3e3bd]/70 p-4 text-sm ring-1 ring-[#e3d2ae] dark:bg-[#211d1a]"><strong>{L("Example","Exemple","مثال")} :</strong> {pick(lang,current.example)}</p>
-          <p className="rounded-2xl bg-[#ff5964]/10 p-4 text-sm ring-1 ring-[#ff5964]/30"><strong>{L("Warning","Attention","تحذير")} :</strong> {pick(lang,current.watch)}</p>
-        </div>
-      </section>
-
       {/* Comparison table */}
-      <div className={`${cardCls} mt-6 overflow-hidden`}>
+      <div className={`${cardCls} mt-8 overflow-hidden`}>
         <div className="border-b border-[#e3d2ae] px-6 py-4 dark:border-[#4a3f36]">
-          <h2 className="font-bold">{L("Comparison table — all 11 Incoterms® 2020", "Tableau comparatif — les 11 Incoterms® 2020", "جدول المقارنة — الإنكوترمز الـ11 (2020)")}</h2>
+          <h2 className="font-bold">{L("Incoterms table — all 11 rules (2020)", "Table des Incoterms — les 11 règles (2020)", "جدول الإنكوترمز — القواعد الـ11 (2020)")}</h2>
           <p className="mt-1 text-xs text-[#75685d] dark:text-[#d8c9ae]">
             {L("Scroll sideways on mobile. Tap a code for the full explanation, example and risk point.",
                "Faites défiler horizontalement sur mobile. Touchez un code pour l'explication complète, l'exemple et le point de risque.",
@@ -473,7 +295,7 @@ export default function Incoterms() {
                 {INCOTERMS.map(i => (
                   <th key={i.code} className="px-2 py-3 text-center">
                     <button onClick={() => setSelected(i.code)}
-                      className={`rounded-lg px-3 py-1.5 font-black text-white ${i.family === "sea" ? "bg-[#ff5964]" : "bg-[#2456a6]"} ${selected === i.code ? "ring-2 ring-[#201a17] dark:ring-[#f7ecd2]" : ""}`}>
+                      className={`rounded-lg px-3 py-1.5 font-black text-white ${i.family === "sea" ? "bg-[#163a6b]" : "bg-[#2456a6]"} ${selected === i.code ? "ring-2 ring-[#201a17] dark:ring-[#f7ecd2]" : ""}`}>
                       {i.code}
                     </button>
                     <span className="mt-1 block text-[10px] font-semibold text-[#75685d] dark:text-[#d8c9ae]">
@@ -509,9 +331,188 @@ export default function Incoterms() {
         </div>
       </div>
 
+
+      {/* Two families */}
+      <div className="mt-8 grid gap-4 md:grid-cols-2">
+        {([
+          { family: "any" as const, icon: <Globe2 className="h-5 w-5 text-[#163a6b]" />,
+            title: L("Any mode of transport (7)", "Tous modes de transport (7)", "كل وسائل النقل (7)"),
+            text: L("Road, rail, air, sea and multimodal — including containerised sea freight.",
+                    "Route, rail, aérien, mer et multimodal — y compris le maritime conteneurisé.",
+                    "الطريق والسكك والجوي والبحري ومتعدد الوسائط — بما فيه الشحن البحري بالحاويات.") },
+          { family: "sea" as const, icon: <Ship className="h-5 w-5 text-[#163a6b]" />,
+            title: L("Sea & inland waterway only (4)", "Maritime et fluvial uniquement (4)", "البحري والنهري فقط (4)"),
+            text: L("Delivery/risk point is on the quay or on board the vessel. Not for road, air or terminal handovers.",
+                    "Le point de livraison/risque est sur le quai ou à bord du navire. Pas pour la route, l'aérien ou les remises en terminal.",
+                    "نقطة التسليم/المخاطرة على الرصيف أو على متن السفينة. ليست للطريق أو الجوي أو التسليم في المحطات.") },
+        ]).map(f => (
+          <div key={f.family} className={`${cardCls} p-5`}>
+            <h2 className="flex items-center gap-2 font-bold text-[#2456a6] dark:text-[#f3e3bd]">{f.icon}{f.title}</h2>
+            <p className="mt-1 text-sm text-[#5f5348] dark:text-[#d8c9ae]">{f.text}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {INCOTERMS.filter(i => i.family === f.family).map(i => (
+                <button key={i.code} onClick={() => setSelected(i.code)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${selected === i.code
+                    ? (f.family === "sea" ? "bg-[#163a6b] text-white" : "bg-[#2456a6] text-white")
+                    : "bg-[#f3e3bd] text-[#201a17] hover:ring-1 hover:ring-[#2456a6] dark:bg-[#211d1a] dark:text-[#f7ecd2]"}`}>
+                  {i.code}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filter + legend */}
+      <div className="mt-8 flex flex-wrap items-center gap-2" role="tablist" aria-label="Incoterms">
+        {([
+          ["all", L("All 11", "Les 11", "الـ11 كلها")],
+          ["any", L("Any mode (7)", "Tous modes (7)", "كل الوسائل (7)")],
+          ["sea", L("Sea only (4)", "Maritime uniquement (4)", "البحري فقط (4)")],
+        ] as const).map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}
+            className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${filter === key
+              ? "bg-[#2456a6] text-white dark:bg-[#2f6fb4]"
+              : "bg-[#fffaf0] text-[#201a17] ring-1 ring-[#e3d2ae] hover:ring-[#2456a6] dark:bg-[#2b2521] dark:text-[#f7ecd2] dark:ring-[#4a3f36]"}`}>
+            {label}
+          </button>
+        ))}
+        <span className="ml-auto flex flex-wrap items-center gap-3 text-xs font-semibold text-[#5f5348] dark:text-[#d8c9ae]">
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#2456a6]" />{pick(lang, SELLER)}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#d9b75f]" />{pick(lang, BUYER)}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-[#e3d2ae]" />{pick(lang, NONE)}</span>
+        </span>
+      </div>
+
+      {/* Cards */}
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map(i => (
+          <button key={i.code} onClick={() => setSelected(i.code)} aria-pressed={selected === i.code}
+            className={`${cardCls} p-5 text-left transition hover:-translate-y-0.5 ${selected === i.code ? "ring-2 ring-[#2456a6] dark:ring-[#e8c97a]" : ""}`}>
+            <span className="flex items-center gap-3">
+              <span className={`flex h-11 w-14 items-center justify-center rounded-xl font-black text-white ${i.family === "sea" ? "bg-[#163a6b]" : "bg-[#2456a6]"}`}>{i.code}</span>
+              <span>
+                <strong className="block">{pick(lang, i.name)}</strong>
+                <span className="flex items-center gap-1 text-xs font-semibold text-[#75685d] dark:text-[#d8c9ae]">
+                  {i.family === "sea" ? <Anchor className="h-3.5 w-3.5" /> : <Truck className="h-3.5 w-3.5" />}
+                  {i.family === "sea" ? L("Sea / waterway only", "Maritime/fluvial uniquement", "بحري/نهري فقط") : L("Any mode", "Tous modes", "كل الوسائل")}
+                </span>
+              </span>
+            </span>
+            <span className="mt-3 block text-sm leading-relaxed text-[#5f5348] dark:text-[#d8c9ae]">{pick(lang, i.summary)}</span>
+            <span className="mt-3 flex flex-wrap gap-1.5">
+              {rows.map(r => (
+                <span key={r.label.en} title={pick(lang, r.label)} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${whoChip(r.get(i))}`}>
+                  {pick(lang, r.short)}: {r.get(i) === "-" ? "—" : whoLabel(r.get(i))}
+                </span>
+              ))}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Selected detail */}
+      <article className={`${cardCls} mt-6 overflow-hidden`}>
+        <div className={`flex flex-wrap items-center gap-4 px-6 py-5 text-white ${current.family === "sea" ? "bg-[#163a6b]" : "bg-[#2456a6]"}`}>
+          <span className="flex h-16 w-20 items-center justify-center rounded-2xl bg-white/20 text-2xl font-black">{current.code}</span>
+          <div>
+            <h2 className="text-2xl font-black">{current.code} — {pick(lang, current.name)}</h2>
+            <p className="text-sm text-white/85">
+              {current.family === "sea" ? L("Sea & inland waterway only", "Maritime et fluvial uniquement", "البحري والنهري فقط") : L("Any mode of transport", "Tous modes de transport", "كل وسائل النقل")}
+              {" · "}Incoterms® 2020
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-6 p-6 lg:grid-cols-2">
+          <div>
+            <p className="leading-relaxed text-[#5f5348] dark:text-[#d8c9ae]">{pick(lang, current.summary)}</p>
+            <p className="mt-4 rounded-2xl bg-[#f3e3bd]/70 p-4 text-sm leading-relaxed ring-1 ring-[#e3d2ae] dark:bg-[#211d1a] dark:ring-[#4a3f36]">
+              <strong className="text-[#7a5a12] dark:text-[#e8c97a]">{L("Risk transfers:", "Transfert de risque :", "انتقال المخاطرة:")}</strong>{" "}
+              {pick(lang, current.risk)}
+            </p>
+            <p className="mt-4 flex gap-2 text-sm leading-relaxed">
+              <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-[#2456a6] dark:text-[#e8c97a]" />
+              <span><strong>{L("Example:", "Exemple :", "مثال:")}</strong> {pick(lang, current.example)}</span>
+            </p>
+            <p className="mt-3 flex gap-2 text-sm leading-relaxed">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#163a6b]" />
+              <span><strong>{L("Watch out:", "Attention :", "انتبه:")}</strong> {pick(lang, current.watch)}</span>
+            </p>
+          </div>
+          <div>
+            <h3 className="font-bold">{L("Who does what?", "Qui fait quoi ?", "من يفعل ماذا؟")}</h3>
+            <ul className="mt-3 space-y-2">
+              {rows.map(r => (
+                <li key={r.label.en} className="flex items-center justify-between gap-3 rounded-xl bg-[#fbf4df] px-4 py-3 text-sm ring-1 ring-[#e3d2ae] dark:bg-[#211d1a] dark:ring-[#4a3f36]">
+                  <span className="font-medium">{pick(lang, r.label)}</span>
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${whoChip(r.get(current))}`}>{whoLabel(r.get(current))}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-[#75685d] dark:text-[#d8c9ae]">
+              {L("“Not imposed” means the rule obliges neither party — agree it explicitly in the contract (especially insurance and unloading).",
+                 "« Non imposée » signifie que la règle n'oblige aucune partie — convenez-en explicitement dans le contrat (surtout l'assurance et le déchargement).",
+                 "«غير مفروضة» تعني أن القاعدة لا تلزم أي طرف — اتفقا عليها صراحة في العقد (خاصة التأمين والتفريغ).")}
+            </p>
+          </div>
+        </div>
+      </article>
+
+
+      {/* Simulator */}
+      <section className={`${cardCls} mt-6 p-6`} aria-label={L("Incoterms simulator", "Simulateur Incoterms", "محاكي الإنكوترمز")}>
+        <h2 className="text-2xl font-bold">{L("Simulator: who does what?", "Simulateur : qui fait quoi ?", "المحاكي: من يفعل ماذا؟")}</h2>
+        <p className="mt-2 text-sm text-[#5f5348] dark:text-[#d8c9ae]">{L("Choose a rule above, then a transport context. The chain shows seller (blue), buyer (gold) and not imposed (beige).", "Choisissez une règle ci-dessus, puis un contexte de transport. La chaîne montre vendeur (bleu), acheteur (doré) et non imposé (beige).", "اختر قاعدة أعلاه ثم سياق نقل. تُظهر السلسلة البائع (أزرق) والمشتري (ذهبي) وغير المفروض (بيج).")}</p>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <label className="text-sm font-bold">{L("Rule", "Règle", "القاعدة")}
+            <select value={selected} onChange={e=>setSelected(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e3d2ae] bg-[#fbf4df] px-4 py-3 dark:border-[#4a3f36] dark:bg-[#211d1a]">
+              {INCOTERMS.map(i=><option key={i.code} value={i.code}>{i.code} — {pick(lang,i.name)}</option>)}
+            </select></label>
+          <label className="text-sm font-bold">{L("Transport context", "Contexte de transport", "سياق النقل")}
+            <select value={simMode} onChange={e=>setSimMode(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e3d2ae] bg-[#fbf4df] px-4 py-3 dark:border-[#4a3f36] dark:bg-[#211d1a]">
+              <option value="road">{L("Road / rail / air", "Route / rail / aérien", "طريق / سكك / جوي")}</option>
+              <option value="container">{L("Containerised sea freight", "Maritime conteneurisé", "شحن بحري بالحاويات")}</option>
+              <option value="bulk">{L("Bulk / conventional sea freight", "Vrac / maritime conventionnel", "سائب / بحري تقليدي")}</option>
+              <option value="multimodal">{L("Multimodal", "Multimodal", "متعدد الوسائط")}</option>
+            </select></label>
+          <label className="text-sm font-bold">{L("Named place / handover", "Lieu désigné / remise", "المكان المحدد / التسليم")}
+            <select value={simPlace} onChange={e=>setSimPlace(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e3d2ae] bg-[#fbf4df] px-4 py-3 dark:border-[#4a3f36] dark:bg-[#211d1a]">
+              <option value="seller">{L("Seller's premises", "Locaux du vendeur", "مقر البائع")}</option>
+              <option value="terminal">{L("Terminal / carrier depot", "Terminal / dépôt transporteur", "محطة / مستودع الناقل")}</option>
+              <option value="port">{L("Port of shipment", "Port d'embarquement", "ميناء الشحن")}</option>
+              <option value="destination">{L("Named destination", "Destination désignée", "الوجهة المحددة")}</option>
+            </select></label>
+        </div>
+        {((current.family==="sea" && simMode!=="bulk") || (["FOB","FAS"].includes(current.code) && simMode==="container")) && (
+          <p className="mt-4 flex gap-2 rounded-2xl bg-[#163a6b]/10 p-4 text-sm font-semibold text-[#7a5a12] ring-1 ring-[#163a6b]/40 dark:text-[#f2d492]"><AlertTriangle className="h-5 w-5 shrink-0"/>{L("Warning: this sea-only rule fits this context poorly. For containers/road/air/multimodal, prefer FCA, CPT or CIP so risk transfers at the real handover.", "Attention : cette règle maritime convient mal à ce contexte. Pour conteneurs/route/aérien/multimodal, préférez FCA, CPT ou CIP pour que le risque passe à la remise réelle.", "تحذير: هذه القاعدة البحرية لا تناسب هذا السياق جيدًا. للحاويات/الطريق/الجوي/متعدد الوسائط فضّل FCA أو CPT أو CIP لتنتقل المخاطرة عند التسليم الفعلي.")}</p>
+        )}
+        <div className="mt-6 grid gap-3 md:grid-cols-6">
+          {[
+            {label:L("Loading / handover","Chargement / remise","التحميل / التسليم"),who:(current.code==="EXW"||current.code==="FAS"||(current.code==="FCA"&&simPlace!=="seller")?"B":"S") as Who},
+            {label:L("Export customs","Douane export","جمارك التصدير"),who:current.exportCustoms},
+            {label:L("Main transport","Transport principal","النقل الرئيسي"),who:current.transport},
+            {label:L("Insurance obligation","Obligation d'assurance","التزام التأمين"),who:current.insurance},
+            {label:L("Import customs + duties","Douane import + droits","جمارك الاستيراد + الرسوم"),who:current.importCustoms},
+            {label:L("Unloading","Déchargement","التفريغ"),who:current.unloading},
+          ].map((step,i)=>(
+            <div key={step.label} className="relative rounded-2xl bg-[#fbf4df] p-4 text-center ring-1 ring-[#e3d2ae] dark:bg-[#211d1a] dark:ring-[#4a3f36]">
+              <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-[#201a17] text-sm font-black text-[#f3e3bd]">{i+1}</span>
+              <p className="mt-3 min-h-10 text-sm font-bold leading-tight">{step.label}</p>
+              <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-bold ${whoChip(step.who)}`}>{whoLabel(step.who)}</span>
+              {i<5&&<span className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-xl font-black text-[#163a6b] md:block" aria-hidden>›</span>}
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <p className="rounded-2xl bg-[#2456a6]/10 p-4 text-sm ring-1 ring-[#2456a6]/25"><strong>{L("Risk point","Point de risque","نقطة المخاطرة")} :</strong> {pick(lang,current.risk)}</p>
+          <p className="rounded-2xl bg-[#f3e3bd]/70 p-4 text-sm ring-1 ring-[#e3d2ae] dark:bg-[#211d1a]"><strong>{L("Example","Exemple","مثال")} :</strong> {pick(lang,current.example)}</p>
+          <p className="rounded-2xl bg-[#163a6b]/10 p-4 text-sm ring-1 ring-[#163a6b]/30"><strong>{L("Warning","Attention","تحذير")} :</strong> {pick(lang,current.watch)}</p>
+        </div>
+      </section>
+
       {/* Common mistakes */}
       <h2 className="mt-10 flex items-center gap-2 text-2xl font-bold">
-        <AlertTriangle className="h-6 w-6 text-[#ff5964]" />
+        <AlertTriangle className="h-6 w-6 text-[#163a6b]" />
         {L("Common mistakes", "Erreurs fréquentes", "أخطاء شائعة")}
       </h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

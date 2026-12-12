@@ -36,7 +36,7 @@ const ADR_CLASSES: AdrClass[] = [
   },
   {
     num: "3", label_en: "Flammable Liquids", label_fr: "Liquides inflammables",
-    placard: "🔥", bg: "bg-red-100 dark:bg-red-900/30", text: "text-red-800 dark:text-red-200", border: "border-red-300 dark:border-red-700",
+    placard: "🔥", bg: "bg-amber-100 dark:bg-amber-900/30", text: "text-amber-800 dark:text-amber-200", border: "border-amber-300 dark:border-amber-700",
     examples_en: "Petrol, diesel, ethanol, acetone, paints, varnishes, adhesives", examples_fr: "Essence, gazole, éthanol, acétone, peintures, vernis, adhésifs",
     req_en: ["DGD required >1000L or >450kg", "Orange plates with UN number and hazard ID", "Static earthing during loading/unloading", "No open flames within loading zone", "Flame-proof electrical equipment in tank vehicles", "Vapour recovery systems for Class I liquids"],
     req_fr: ["DGD requis >1000L ou >450kg", "Plaques orange avec numéro ONU et code danger", "Mise à la terre lors du chargement/déchargement", "Pas de flammes nues dans la zone de chargement", "Équipements électriques antidéflagrants pour citernes", "Récupération de vapeurs pour liquides de catégorie I"],
@@ -44,7 +44,7 @@ const ADR_CLASSES: AdrClass[] = [
   },
   {
     num: "4", label_en: "Flammable Solids", label_fr: "Matières solides inflammables",
-    placard: "🪵", bg: "bg-red-100 dark:bg-red-900/30", text: "text-red-700 dark:text-red-200", border: "border-red-300 dark:border-red-700",
+    placard: "🪵", bg: "bg-amber-100 dark:bg-amber-900/30", text: "text-amber-700 dark:text-amber-200", border: "border-amber-300 dark:border-amber-700",
     examples_en: "Matches, sulphur, metal powders, nitrocellulose, self-reactive substances", examples_fr: "Allumettes, soufre, poudres métalliques, nitrocellulose, matières autoréactives",
     req_en: ["DGD required", "Keep away from heat and ignition sources", "4.1 (flammable solid), 4.2 (spontaneously combustible), 4.3 (dangerous when wet)", "Water-reactive materials (4.3): no water extinguisher", "Store separately from oxidisers"],
     req_fr: ["DGD requis", "Éloigner des sources de chaleur et d'inflammation", "4.1 (solide inflammable), 4.2 (spontanément combustible), 4.3 (dangereux au contact de l'eau)", "Matières réactives à l'eau (4.3) : pas d'extincteur à eau", "Stocker séparément des oxydants"],
@@ -60,7 +60,7 @@ const ADR_CLASSES: AdrClass[] = [
   },
   {
     num: "6", label_en: "Toxic & Infectious Substances", label_fr: "Matières toxiques et infectieuses",
-    placard: "☠️", bg: "bg-rose-100 dark:bg-rose-900/30", text: "text-rose-800 dark:text-rose-200", border: "border-rose-300 dark:border-rose-700",
+    placard: "☠️", bg: "bg-amber-100 dark:bg-amber-900/30", text: "text-amber-800 dark:text-amber-200", border: "border-amber-300 dark:border-amber-700",
     examples_en: "Pesticides, cyanides, medical waste, biological samples, viral cultures", examples_fr: "Pesticides, cyanures, déchets médicaux, échantillons biologiques, cultures virales",
     req_en: ["6.1 (toxic): DGD + safety data sheet", "6.2 (infectious): UN 2814/2900 — Category A pathogens require specific packaging P650", "Special training for infectious substances", "Triple packaging required (primary + secondary + outer)", "Keep refrigerated for Category A biological agents"],
     req_fr: ["6.1 (toxique) : DGD + fiche de données de sécurité", "6.2 (infectieux) : ONU 2814/2900 — agents catégorie A requièrent emballage P650", "Formation spécifique pour matières infectieuses", "Triple emballage requis (primaire + secondaire + externe)", "Maintenir réfrigéré pour agents biologiques catégorie A"],
@@ -250,7 +250,7 @@ export default function AdrRef() {
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <h4 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">{title}</h4>
-                  {req && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">{L("MANDATORY", "OBLIGATOIRE")}</span>}
+                  {req && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">{L("MANDATORY", "OBLIGATOIRE")}</span>}
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400">{desc}</p>
               </div>

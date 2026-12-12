@@ -91,7 +91,7 @@ export default function Calculator() {
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.delivery}</label>
               <div className="relative">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
                 <input type="text" value={delivery} onChange={e => setDelivery(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handleCalculate()} placeholder={tx.deliveryPh}
                   className={`${input} pl-10`} />
@@ -135,11 +135,11 @@ export default function Calculator() {
 
         {/* Error */}
         {error && (
-          <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-2xl p-5 flex gap-3 items-start">
-            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+          <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-5 flex gap-3 items-start">
+            <AlertCircle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-red-700 dark:text-red-400">{tx.errorTitle}</p>
-              <p className="text-sm text-red-600 dark:text-red-400 mt-0.5">{error}</p>
+              <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">{tx.errorTitle}</p>
+              <p className="text-sm text-amber-600 dark:text-amber-400 mt-0.5">{error}</p>
             </div>
           </div>
         )}
@@ -157,7 +157,7 @@ export default function Calculator() {
               <MapPin className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
               <span className="truncate font-medium">{result.pickup}</span>
               <ArrowRight className="w-4 h-4 flex-shrink-0 text-slate-400" />
-              <MapPin className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
+              <MapPin className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
               <span className="truncate font-medium">{result.delivery}</span>
             </div>
             <div className="grid grid-cols-3 gap-4 mb-5">

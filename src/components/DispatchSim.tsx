@@ -299,7 +299,7 @@ function Stars({ n, max = 5 }: { n: number; max?: number }) {
 
 // ─── Priority Badge ───────────────────────────────────────────────────────────
 function PriBadge({ p }: { p: Priority }) {
-  const cls = p === "Express" ? "bg-red-500/20 text-red-400 border-red-500/30"
+  const cls = p === "Express" ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
     : p === "Urgent" ? "bg-orange-500/20 text-orange-400 border-orange-500/30"
     : "bg-slate-500/20 text-slate-400 border-slate-500/30";
   return <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${cls}`}>{p}</span>;
@@ -503,7 +503,7 @@ export default function DispatchSim() {
             </div>
             <div className="bg-slate-700/50 rounded-xl p-3 text-center">
               <div className="text-xs text-slate-400 mb-1">{L("Earnings", "Bénéfice")}</div>
-              <div className={`font-bold text-sm ${resultMission.earnedEur >= 0 ? "text-green-400" : "text-red-400"}`}>
+              <div className={`font-bold text-sm ${resultMission.earnedEur >= 0 ? "text-green-400" : "text-amber-400"}`}>
                 {resultMission.earnedEur >= 0 ? "+" : ""}€{resultMission.earnedEur}
               </div>
             </div>
@@ -599,14 +599,14 @@ export default function DispatchSim() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className={`text-lg font-bold ${sc >= 80 ? "text-green-400" : sc >= 50 ? "text-yellow-400" : "text-red-400"}`}>{sc}%</div>
+                      <div className={`text-lg font-bold ${sc >= 80 ? "text-green-400" : sc >= 50 ? "text-yellow-400" : "text-amber-400"}`}>{sc}%</div>
                       <div className="text-xs text-slate-400">{L("score", "score")}</div>
                     </div>
                   </div>
                   <div className="mt-2 flex gap-2 text-[10px]">
                     <span className="bg-slate-700 rounded px-2 py-0.5 text-slate-300">{(t.maxWeightKg/1000).toFixed(0)}t max</span>
                     <span className="bg-slate-700 rounded px-2 py-0.5 text-slate-300">{t.maxPallets} {L("pal", "pal")}</span>
-                    {!canFit && <span className="bg-red-500/20 text-red-400 rounded px-2 py-0.5">{L("Over capacity", "Capacité dépassée")}</span>}
+                    {!canFit && <span className="bg-amber-500/20 text-amber-400 rounded px-2 py-0.5">{L("Over capacity", "Capacité dépassée")}</span>}
                     {!t.available && <span className="bg-orange-500/20 text-orange-400 rounded px-2 py-0.5">{L("Unavailable", "Indisponible")}</span>}
                   </div>
                 </button>
@@ -630,7 +630,7 @@ export default function DispatchSim() {
               ].map(({ label, val, bold, green }) => (
                 <div key={label} className={`flex justify-between py-1 text-sm ${bold ? "border-t border-slate-700 mt-1 pt-2 font-semibold" : ""}`}>
                   <span className="text-slate-400">{label}</span>
-                  <span className={green ? (val >= 0 ? "text-green-400" : "text-red-400") : "text-white"}>
+                  <span className={green ? (val >= 0 ? "text-green-400" : "text-amber-400") : "text-white"}>
                     {val < 0 ? "-" : ""}€{Math.abs(val)}
                   </span>
                 </div>
@@ -807,7 +807,7 @@ export default function DispatchSim() {
           <div className="space-y-3">
             <div className="text-sm text-slate-400 mb-2">{L("Click a pending mission to assign a truck.", "Cliquez sur une mission en attente pour assigner un camion.")}</div>
             {gs.missions.filter(m => m.status === "pending" || m.status === "delivered" || m.status === "failed").map(m => (
-              <div key={m.id} className={`bg-slate-800 rounded-xl border transition-all ${m.status === "pending" ? "border-slate-700 hover:border-blue-500 cursor-pointer" : m.status === "delivered" ? "border-green-500/20" : "border-red-500/20"}`}
+              <div key={m.id} className={`bg-slate-800 rounded-xl border transition-all ${m.status === "pending" ? "border-slate-700 hover:border-blue-500 cursor-pointer" : m.status === "delivered" ? "border-green-500/20" : "border-amber-500/20"}`}
                 onClick={() => m.status === "pending" && setAssigningMissionId(m.id)}>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -816,7 +816,7 @@ export default function DispatchSim() {
                         <span className="text-white font-semibold text-sm">{m.customer}</span>
                         <PriBadge p={m.priority} />
                         {m.status === "delivered" && <span className="text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 rounded px-2 py-0.5 font-bold">✅ {L("DELIVERED", "LIVRÉ")}</span>}
-                        {m.status === "failed" && <span className="text-[10px] bg-red-500/20 text-red-400 border border-red-500/30 rounded px-2 py-0.5 font-bold">❌ {L("FAILED", "ÉCHOUÉ")}</span>}
+                        {m.status === "failed" && <span className="text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded px-2 py-0.5 font-bold">❌ {L("FAILED", "ÉCHOUÉ")}</span>}
                       </div>
                       <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-2">
                         <MapPin size={11} /> {m.pickup}
@@ -832,7 +832,7 @@ export default function DispatchSim() {
                       <div className="text-green-400 font-bold">€{m.rewardEur}</div>
                       {m.status === "delivered" && m.rating != null && <Stars n={m.rating} />}
                       {m.status === "delivered" && m.earnedEur != null && (
-                        <div className={`text-xs font-medium mt-1 ${m.earnedEur >= 0 ? "text-green-400" : "text-red-400"}`}>
+                        <div className={`text-xs font-medium mt-1 ${m.earnedEur >= 0 ? "text-green-400" : "text-amber-400"}`}>
                           {m.earnedEur >= 0 ? "+" : ""}€{m.earnedEur} {L("profit", "bénéfice")}
                         </div>
                       )}
@@ -890,19 +890,19 @@ export default function DispatchSim() {
                     <div>
                       <div className="flex justify-between text-xs text-slate-400 mb-1">
                         <span>⏱ {L("Daily driving", "Conduite journalière")} ({t.drivingHoursToday.toFixed(1)}h / 9h)</span>
-                        <span className={dailyPct > 80 ? "text-red-400" : "text-slate-400"}>{Math.round(dailyPct)}%</span>
+                        <span className={dailyPct > 80 ? "text-amber-400" : "text-slate-400"}>{Math.round(dailyPct)}%</span>
                       </div>
                       <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full transition-all ${dailyPct > 80 ? "bg-red-500" : dailyPct > 60 ? "bg-orange-500" : "bg-green-500"}`} style={{ width: `${Math.min(100, dailyPct)}%` }} />
+                        <div className={`h-full rounded-full transition-all ${dailyPct > 80 ? "bg-amber-500" : dailyPct > 60 ? "bg-orange-500" : "bg-green-500"}`} style={{ width: `${Math.min(100, dailyPct)}%` }} />
                       </div>
                     </div>
                     <div>
                       <div className="flex justify-between text-xs text-slate-400 mb-1">
                         <span>📅 {L("Weekly hours", "Heures hebdomadaires")} ({t.weeklyHours.toFixed(0)}h / 56h)</span>
-                        <span className={weeklyPct > 80 ? "text-red-400" : "text-slate-400"}>{Math.round(weeklyPct)}%</span>
+                        <span className={weeklyPct > 80 ? "text-amber-400" : "text-slate-400"}>{Math.round(weeklyPct)}%</span>
                       </div>
                       <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full transition-all ${weeklyPct > 80 ? "bg-red-500" : weeklyPct > 60 ? "bg-orange-500" : "bg-blue-500"}`} style={{ width: `${Math.min(100, weeklyPct)}%` }} />
+                        <div className={`h-full rounded-full transition-all ${weeklyPct > 80 ? "bg-amber-500" : weeklyPct > 60 ? "bg-orange-500" : "bg-blue-500"}`} style={{ width: `${Math.min(100, weeklyPct)}%` }} />
                       </div>
                     </div>
                   </div>
@@ -927,7 +927,7 @@ export default function DispatchSim() {
                     </div>
                     <div className="text-right shrink-0">
                       <Stars n={h.rating} />
-                      <div className={`text-sm font-bold mt-1 ${h.earnedEur >= 0 ? "text-green-400" : "text-red-400"}`}>
+                      <div className={`text-sm font-bold mt-1 ${h.earnedEur >= 0 ? "text-green-400" : "text-amber-400"}`}>
                         {h.earnedEur >= 0 ? "+" : ""}€{h.earnedEur}
                       </div>
                     </div>

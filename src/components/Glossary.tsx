@@ -10,7 +10,7 @@ import {
 import type { GlossaryCategory, GlossaryEntry } from "@/lib/glossary";
 
 // Searchable school glossary in the Lazard logo palette
-// (cream #f3e3bd / paper #fbf4df / blue #2456a6 / coral #ff5964 / ink #201a17).
+// (cream #f3e3bd / paper #fbf4df / blue #2456a6 / navy #163a6b / ink #201a17).
 // The "ask billemax" button hands the question to the chatbot through a
 // window CustomEvent, so this component stays decoupled from Chatbot.tsx.
 
@@ -101,15 +101,15 @@ function GlossaryCard({ entry, lang }: { entry: GlossaryEntry; lang: Lang }) {
         </p>
       )}
       {entry.mistake && (
-        <p className="mt-2 border-s-2 border-[#ff5964] ps-2 text-xs leading-relaxed text-[#75685d] dark:text-[#d8c9ae]">
-          <span className="font-bold text-[#ff5964]">{t.mistake} : </span>
+        <p className="mt-2 border-s-2 border-[#163a6b] ps-2 text-xs leading-relaxed text-[#75685d] dark:text-[#d8c9ae]">
+          <span className="font-bold text-[#163a6b]">{t.mistake} : </span>
           {entry.mistake[lang]}
         </p>
       )}
       <button
         type="button"
         onClick={() => askChatbot(t.question(entry.term[lang]))}
-        className="mt-auto inline-flex items-center gap-1.5 self-start pt-3 text-xs font-bold text-[#2456a6] transition hover:text-[#ff5964] dark:text-[#f3e3bd] dark:hover:text-[#ff5964]"
+        className="mt-auto inline-flex items-center gap-1.5 self-start pt-3 text-xs font-bold text-[#2456a6] transition hover:text-[#163a6b] dark:text-[#f3e3bd] dark:hover:text-[#e8c97a]"
       >
         <MessageCircle className="h-3.5 w-3.5" />
         {t.ask}
@@ -151,7 +151,7 @@ export default function Glossary() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t.search}
-            className="w-full rounded-xl border border-[#e3d2ae] bg-[#fffaf0] py-2.5 pe-3 ps-9 text-sm text-[#201a17] placeholder:text-[#75685d] focus:outline-none focus:ring-2 focus:ring-[#ff5964]/60"
+            className="w-full rounded-xl border border-[#e3d2ae] bg-[#fffaf0] py-2.5 pe-3 ps-9 text-sm text-[#201a17] placeholder:text-[#75685d] focus:outline-none focus:ring-2 focus:ring-[#163a6b]/60"
           />
         </label>
       </div>
@@ -162,7 +162,7 @@ export default function Glossary() {
           onClick={() => setCategory("all")}
           className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
             category === "all"
-              ? "bg-[#ff5964] text-white"
+              ? "bg-[#163a6b] text-white"
               : "bg-[#f3e3bd] text-[#201a17] hover:bg-[#2456a6] hover:text-white dark:bg-[#3a312b] dark:text-[#f7ecd2]"
           }`}
         >
@@ -175,7 +175,7 @@ export default function Glossary() {
             onClick={() => setCategory(cat)}
             className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
               category === cat
-                ? "bg-[#ff5964] text-white"
+                ? "bg-[#163a6b] text-white"
                 : "bg-[#f3e3bd] text-[#201a17] hover:bg-[#2456a6] hover:text-white dark:bg-[#3a312b] dark:text-[#f7ecd2]"
             }`}
           >

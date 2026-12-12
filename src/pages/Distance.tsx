@@ -75,7 +75,7 @@ export default function Distance() {
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.to}</label>
               <div className="relative">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
                 <input type="text" value={to} onChange={e => setTo(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handleCalculate()} placeholder={tx.toPh} className={input} />
               </div>
@@ -89,9 +89,9 @@ export default function Distance() {
         </div>
 
         {error && (
-          <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-2xl p-5 flex gap-3 items-start">
-            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-5 flex gap-3 items-start">
+            <AlertCircle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-amber-600 dark:text-amber-400">{error}</p>
           </div>
         )}
 
@@ -102,7 +102,7 @@ export default function Distance() {
               <MapPin className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
               <span className="truncate font-medium">{result.fromInput}</span>
               <ArrowRight className="w-4 h-4 flex-shrink-0 text-slate-400" />
-              <MapPin className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
+              <MapPin className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
               <span className="truncate font-medium">{result.toInput}</span>
             </div>
             <div className="grid grid-cols-2 gap-4 mb-5">
@@ -125,7 +125,7 @@ export default function Distance() {
                 <MapPin className="w-3.5 h-3.5 text-green-500 flex-shrink-0 mt-0.5" /><span>{result.fromDisplay}</span>
               </div>
               <div className="flex gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <MapPin className="w-3.5 h-3.5 text-red-500 flex-shrink-0 mt-0.5" /><span>{result.toDisplay}</span>
+                <MapPin className="w-3.5 h-3.5 text-amber-500 flex-shrink-0 mt-0.5" /><span>{result.toDisplay}</span>
               </div>
             </div>
           </div>

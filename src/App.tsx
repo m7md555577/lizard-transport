@@ -29,7 +29,7 @@ function Router() {
       <Route path="/tracking"><Redirect to="/transport?section=suivi" /></Route>
       <Route path="/calculer"><Redirect to="/transport?section=prix" /></Route>
       <Route path="/tools"><Redirect to="/logistique?section=outils" /></Route>
-      <Route path="/incoterms"><Redirect to="/logistique?section=incoterms" /></Route>
+      <Route path="/incoterms"><Redirect to="/transport?section=incoterms#transport-incoterms" /></Route>
       <Route path="/documents"><Redirect to="/logistique?section=documents" /></Route>
       <Route path="/apprendre"><Redirect to="/logistique?section=definitions" /></Route>
       <Route path="/logistics"><Redirect to="/logistique" /></Route>

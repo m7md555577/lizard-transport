@@ -20,7 +20,7 @@ const MODES: Mode[] = [
   { key: "van",        label_en: "Diesel Van (3.5t)", label_fr: "Camionnette diesel (3,5t)", emoji: "🚐", co2PerTKm: 0.150, color: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500", note_en: "Urban delivery vans. High per-tonne emissions due to small payload.", note_fr: "Camionnettes urbaines. Émissions élevées par tonne vu la faible charge." },
   { key: "rail",       label_en: "Electric Train (rail)", label_fr: "Train électrique (ferroviaire)", emoji: "🚂", co2PerTKm: 0.006, color: "text-green-600 dark:text-green-400", bar: "bg-green-500", note_en: "Electric rail freight — the greenest land transport mode.", note_fr: "Fret ferroviaire électrique — le mode terrestre le plus écologique." },
   { key: "sea",        label_en: "Deep-Sea Container Ship", label_fr: "Navire porte-conteneurs", emoji: "🚢", co2PerTKm: 0.010, color: "text-teal-600 dark:text-teal-400", bar: "bg-teal-500", note_en: "Very efficient per tonne-km over long distances.", note_fr: "Très efficace par tonne-km sur les longues distances." },
-  { key: "air",        label_en: "Air Freight", label_fr: "Fret aérien", emoji: "✈️", co2PerTKm: 0.673, color: "text-red-600 dark:text-red-400", bar: "bg-red-500", note_en: "Highest emission mode. ~68× more than sea freight.", note_fr: "Mode le plus polluant. ~68× plus que le fret maritime." },
+  { key: "air",        label_en: "Air Freight", label_fr: "Fret aérien", emoji: "✈️", co2PerTKm: 0.673, color: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500", note_en: "Highest emission mode. ~68× more than sea freight.", note_fr: "Mode le plus polluant. ~68× plus que le fret maritime." },
 ];
 
 const TREE_ABSORPTION_KG_YEAR = 21; // kg CO₂ per tree per year

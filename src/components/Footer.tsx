@@ -16,14 +16,14 @@ export default function Footer() {
             <img src="/logo.png" alt="Logo" className="h-10 w-10 object-contain rounded-full" />
             <div>
               <p className="font-bold text-white">Lazard Transport</p>
-              <p className="text-xs text-[#ff5964]">{lang === "ar" ? "مشروع مدرسي · ثانوية سيمون لازار · 2025-2026" : lang === "en" ? "School project · Lycée Simon Lazard · 2025-2026" : "Projet scolaire · Lycée Simon Lazard · 2025-2026"}</p>
+              <p className="text-xs text-[#e8c97a]">{lang === "ar" ? "مشروع مدرسي · ثانوية سيمون لازار · 2025-2026" : lang === "en" ? "School project · Lycée Simon Lazard · 2025-2026" : "Projet scolaire · Lycée Simon Lazard · 2025-2026"}</p>
             </div>
           </div>
           <p className="text-sm text-[#e8dcc3] leading-relaxed">{ft.desc}</p>
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#ff5964] mb-4">{ft.navTitle}</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#e8c97a] mb-4">{ft.navTitle}</p>
           <ul className="space-y-2 text-sm text-[#e8dcc3]">
             <li><Link href="/" className="hover:text-white transition">{nav.home}</Link></li>
             <li><Link href="/transport" className="hover:text-white transition">{lang === "ar" ? "النقل" : "Transport"}</Link></li>
@@ -33,7 +33,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#ff5964] mb-4">{ft.infoTitle}</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#e8c97a] mb-4">{ft.infoTitle}</p>
           <ul className="space-y-2 text-sm text-[#e8dcc3]">
             {ft.info.map((item, i) => <li key={i}>{item}</li>)}
           </ul>

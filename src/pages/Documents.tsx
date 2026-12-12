@@ -531,7 +531,7 @@ function DeliveryTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; 
               <input type="text" value={item.unit} onChange={e => updateItem(i, "unit", e.target.value)}
                 placeholder={L("Unit", "Unité")} className="w-28 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
               {items.length > 1 && (
-                <button onClick={() => removeItem(i)} className="text-red-400 hover:text-red-600 transition flex-shrink-0">
+                <button onClick={() => removeItem(i)} className="text-amber-400 hover:text-amber-600 transition flex-shrink-0">
                   <Trash2 className="w-4 h-4" />
                 </button>
               )}
@@ -572,7 +572,7 @@ function HistoryTab({ history, onClear, lang }: { history: DocHistoryEntry[]; on
             : `${history.length} ${L("document(s) generated this session.", "document(s) généré(s) cette session.")}`}
         </p>
         {history.length > 0 && (
-          <button onClick={onClear} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 font-semibold transition">
+          <button onClick={onClear} className="flex items-center gap-1.5 text-xs text-amber-500 hover:text-amber-700 font-semibold transition">
             <Trash2 className="w-3.5 h-3.5" /> {L("Clear history", "Effacer l'historique")}
           </button>
         )}

@@ -110,7 +110,7 @@ function FitBounds({ points }: { points: [number, number][] }) {
 const blockColor: Record<string, string> = {
   blue: "bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300",
   amber: "bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300",
-  purple: "bg-rose-50 dark:bg-rose-900/30 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300",
+  purple: "bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300",
 };
 
 export default function Driver() {
@@ -181,7 +181,7 @@ export default function Driver() {
             <div className="space-y-3">
               {waypoints.map((wp, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 text-white ${i === 0 ? "bg-green-500" : i === waypoints.length - 1 ? "bg-red-500" : "bg-blue-400"}`}>
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 text-white ${i === 0 ? "bg-green-500" : i === waypoints.length - 1 ? "bg-amber-500" : "bg-blue-400"}`}>
                     {i === 0 ? "A" : i === waypoints.length - 1 ? "Z" : String.fromCharCode(65 + i)}
                   </div>
                   <input type="text" value={wp.address} onChange={e => updateAddress(i, e.target.value)}
@@ -189,7 +189,7 @@ export default function Driver() {
                     placeholder={i === 0 ? tx.pickupPh : i === waypoints.length - 1 ? tx.destPh : `${tx.stopPh} ${i}`}
                     className={inp} />
                   {waypoints.length > 2 && i > 0 && i < waypoints.length - 1 && (
-                    <button onClick={() => removeWaypoint(i)} className="w-7 h-7 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 flex items-center justify-center transition">
+                    <button onClick={() => removeWaypoint(i)} className="w-7 h-7 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/30 flex items-center justify-center transition">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -212,9 +212,9 @@ export default function Driver() {
           </div>
 
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-2xl p-4 flex gap-2 items-start">
-              <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+            <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 flex gap-2 items-start">
+              <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-600 dark:text-amber-400">{error}</p>
             </div>
           )}
 
