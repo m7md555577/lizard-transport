@@ -76,7 +76,7 @@ const ADR_CLASSES: AdrClass[] = [
   },
   {
     num: "8", label_en: "Corrosive Substances", label_fr: "Matières corrosives",
-    placard: "🧪", bg: "bg-slate-100 dark:bg-slate-700/60", text: "text-slate-800 dark:text-slate-200", border: "border-slate-300 dark:border-slate-600",
+    placard: "🧪", bg: "bg-stone-100 dark:bg-stone-700/60", text: "text-stone-800 dark:text-stone-200", border: "border-stone-300 dark:border-stone-600",
     examples_en: "Sulphuric acid, hydrochloric acid, caustic soda, batteries, electroplating solutions", examples_fr: "Acide sulfurique, acide chlorhydrique, soude caustique, batteries, solutions galvaniques",
     req_en: ["DGD required above thresholds", "Packaging must be leak-proof and resistant to corrosion", "Protective equipment required (gloves, goggles)", "Compatible packaging materials: glass, polyethylene, stainless steel", "Batteries (Class 8): must be protected against short-circuit"],
     req_fr: ["DGD requis au-dessus des seuils", "Emballage étanche et résistant à la corrosion", "Équipements de protection requis (gants, lunettes)", "Matériaux d'emballage compatibles : verre, polyéthylène, inox", "Batteries (classe 8) : protéger contre les courts-circuits"],
@@ -84,7 +84,7 @@ const ADR_CLASSES: AdrClass[] = [
   },
   {
     num: "9", label_en: "Miscellaneous Dangerous Substances", label_fr: "Matières et objets dangereux divers",
-    placard: "⚠️", bg: "bg-slate-100 dark:bg-slate-700/60", text: "text-slate-800 dark:text-slate-200", border: "border-slate-300 dark:border-slate-600",
+    placard: "⚠️", bg: "bg-stone-100 dark:bg-stone-700/60", text: "text-stone-800 dark:text-stone-200", border: "border-stone-300 dark:border-stone-600",
     examples_en: "Lithium batteries, dry ice, magnetised material, elevated temperature materials, hazardous waste", examples_fr: "Batteries lithium, glace carbonique, matières magnétisées, matières à haute température, déchets dangereux",
     req_en: ["Lithium batteries (UN 3090/3480): >300Wh require Class 9 labelling and DGD", "Dry ice (UN 1845): ventilated vehicle required, CO₂ warning label", "Magnetised material: 5m clearance from compass/navigation equipment", "Environmentally hazardous: fish symbol label", "Elevated temperature: vehicle and driver protection required"],
     req_fr: ["Batteries lithium (ONU 3090/3480) : >300Wh nécessitent étiquette classe 9 et DGD", "Glace carbonique (ONU 1845) : véhicule ventilé requis, étiquette CO₂", "Matières magnétisées : 5m de tout compas/équipement de navigation", "Dangereux pour l'environnement : étiquette poisson", "Matières à haute température : protection véhicule et chauffeur"],
@@ -141,7 +141,7 @@ export default function AdrRef() {
           const labels = { classes: ["9 Classes", "9 Classes"], un: ["UN Numbers", "Numéros ONU"], doc: ["Required Docs", "Documents requis"], lq: ["Limited Qty", "Quantités limitées"] };
           return (
             <button key={t} onClick={() => setTab(t)}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${tab === t ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300"}`}>
+              className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${tab === t ? "bg-[#2e6f6a] dark:bg-teal-700 text-white border-transparent" : "border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-300"}`}>
               {L(labels[t][0], labels[t][1])}
             </button>
           );
@@ -154,7 +154,7 @@ export default function AdrRef() {
           <div className="flex md:flex-col gap-2 flex-wrap">
             {ADR_CLASSES.map(c => (
               <button key={c.num} onClick={() => setActiveClass(activeClass === c.num ? null : c.num)}
-                className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all text-left ${activeClass === c.num ? `${c.bg} ${c.border} ${c.text}` : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-500"}`}>
+                className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all text-left ${activeClass === c.num ? `${c.bg} ${c.border} ${c.text}` : "border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-300 dark:hover:border-stone-500"}`}>
                 <span className="text-base">{c.placard}</span>
                 <span>{L(`Class ${c.num}`, `Classe ${c.num}`)}</span>
               </button>
@@ -167,7 +167,7 @@ export default function AdrRef() {
                 <div className="w-14 h-14 bg-white/60 dark:bg-black/20 rounded-xl flex items-center justify-center text-3xl">{cls.placard}</div>
                 <div>
                   <h3 className={`font-bold text-lg ${cls.text}`}>{L(`Class ${cls.num}: ${cls.label_en}`, `Classe ${cls.num} : ${cls.label_fr}`)}</h3>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{L("Examples:", "Exemples :")} {L(cls.examples_en, cls.examples_fr)}</div>
+                  <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{L("Examples:", "Exemples :")} {L(cls.examples_en, cls.examples_fr)}</div>
                 </div>
               </div>
 
@@ -175,8 +175,8 @@ export default function AdrRef() {
                 <h4 className={`font-semibold text-sm mb-2 ${cls.text}`}>{L("Transport Requirements", "Exigences de transport")}</h4>
                 <ul className="space-y-1.5">
                   {(lang === "fr" ? cls.req_fr : cls.req_en).map((req, i) => (
-                    <li key={i} className="flex gap-2 text-sm text-slate-700 dark:text-slate-300">
-                      <span className="text-slate-400 shrink-0">•</span> {req}
+                    <li key={i} className="flex gap-2 text-sm text-stone-700 dark:text-stone-300">
+                      <span className="text-stone-400 shrink-0">•</span> {req}
                     </li>
                   ))}
                 </ul>
@@ -184,13 +184,13 @@ export default function AdrRef() {
 
               {cls.incompatible.length > 0 && (
                 <div className="bg-white/60 dark:bg-black/20 rounded-xl p-3">
-                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">{L("Incompatible with:", "Incompatible avec :")}</p>
-                  <p className="text-sm text-slate-700 dark:text-slate-300">{L("Class", "Classe")} {cls.incompatible.join(", ")}</p>
+                  <p className="text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">{L("Incompatible with:", "Incompatible avec :")}</p>
+                  <p className="text-sm text-stone-700 dark:text-stone-300">{L("Class", "Classe")} {cls.incompatible.join(", ")}</p>
                 </div>
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-center h-48 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 text-slate-400 text-sm">
+            <div className="flex items-center justify-center h-48 bg-stone-50 dark:bg-stone-800/40 rounded-2xl border border-dashed border-stone-300 dark:border-stone-600 text-stone-400 text-sm">
               {L("Select a class to see details", "Sélectionnez une classe pour voir les détails")}
             </div>
           )}
@@ -201,42 +201,42 @@ export default function AdrRef() {
       {tab === "un" && (
         <div className="space-y-3">
           <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -transtone-y-1/2 text-stone-400" />
             <input type="text" placeholder={L("Search by UN number, name…", "Rechercher par numéro ONU, nom…")} value={search} onChange={e => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
+              className="w-full pl-9 pr-4 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-xl bg-white dark:bg-stone-700 text-stone-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40" />
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-700/50 text-left">
+                <tr className="bg-stone-50 dark:bg-stone-700/50 text-left">
                   {["UN No.", L("Substance", "Substance"), L("Class", "Classe"), "PG", L("Tunnel code", "Code tunnel")].map(h => (
-                    <th key={h} className="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-600">{h}</th>
+                    <th key={h} className="px-3 py-2 text-xs font-semibold text-stone-600 dark:text-stone-300 border-b border-stone-200 dark:border-stone-600">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {filteredUn.map(u => (
-                  <tr key={u.un} className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-3 py-2.5 font-mono font-bold text-[#2456a6] dark:text-blue-400">UN {u.un}</td>
-                    <td className="px-3 py-2.5 text-slate-700 dark:text-slate-200">{L(u.name_en, u.name_fr)}</td>
+                  <tr key={u.un} className="border-b border-stone-100 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800/40">
+                    <td className="px-3 py-2.5 font-mono font-bold text-[#2e6f6a] dark:text-teal-400">UN {u.un}</td>
+                    <td className="px-3 py-2.5 text-stone-700 dark:text-stone-200">{L(u.name_en, u.name_fr)}</td>
                     <td className="px-3 py-2.5">
                       <span className="font-bold text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">{L("Class", "Cl.")} {u.class}</span>
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-slate-600 dark:text-slate-400">{u.pg}</td>
-                    <td className="px-3 py-2.5 font-semibold text-slate-700 dark:text-slate-300">{u.tunnel || "—"}</td>
+                    <td className="px-3 py-2.5 font-mono text-stone-600 dark:text-stone-400">{u.pg}</td>
+                    <td className="px-3 py-2.5 font-semibold text-stone-700 dark:text-stone-300">{u.tunnel || "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-400">{L("PG = Packing Group (I = high danger, II = medium, III = low). 12 common substances shown.", "GE = Groupe d'emballage (I = grand danger, II = moyen, III = faible). 12 substances courantes affichées.")}</p>
+          <p className="text-xs text-stone-400">{L("PG = Packing Group (I = high danger, II = medium, III = low). 12 common substances shown.", "GE = Groupe d'emballage (I = grand danger, II = moyen, III = faible). 12 substances courantes affichées.")}</p>
         </div>
       )}
 
       {/* Required Documents tab */}
       {tab === "doc" && (
         <div className="space-y-3">
-          <h3 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Mandatory ADR Documents", "Documents ADR obligatoires")}</h3>
+          <h3 className="font-bold text-[#2e6f6a] dark:text-teal-300">{L("Mandatory ADR Documents", "Documents ADR obligatoires")}</h3>
           {[
             { icon: "📄", title: L("Dangerous Goods Transport Document (DGD)", "Lettre de voiture / Document de transport MDR"), desc: L("Mandatory for all dangerous goods shipments. Must include: UN number, proper shipping name, hazard class, packing group, quantity.", "Obligatoire pour tout envoi MDR. Doit mentionner : numéro ONU, désignation officielle, classe de danger, groupe d'emballage, quantité."), req: true },
             { icon: "💊", title: L("Safety Data Sheets (SDS / MSDS)", "Fiches de données de sécurité (FDS)"), desc: L("Required for hazardous chemicals (Classes 3, 6.1, 8). 16-section format per EU REACH Regulation (EC) 1907/2006.", "Requises pour produits chimiques dangereux (classes 3, 6.1, 8). Format 16 rubriques selon REACH (CE) 1907/2006."), req: true },
@@ -245,14 +245,14 @@ export default function AdrRef() {
             { icon: "📍", title: L("Vehicle Approval Certificate", "Certificat d'agrément du véhicule"), desc: L("Required for tanks, tank containers and bulk vehicles. Issued by national authority. Annual renewal.", "Requis pour citernes, conteneurs-citernes et véhicules en vrac. Délivré par autorité nationale. Renouvellement annuel."), req: false },
             { icon: "⚠️", title: L("Orange Plates & Labels", "Plaques orange et étiquettes"), desc: L("Front + rear rectangular orange plates on the vehicle. Specific hazard labels on packages. Tunnel codes displayed where applicable.", "Plaques orange rectangulaires avant + arrière du véhicule. Étiquettes de danger spécifiques sur les colis. Codes tunnel affichés si applicable."), req: true },
           ].map(({ icon, title, desc, req }) => (
-            <div key={title} className={`rounded-xl border p-4 flex gap-3 ${req ? "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/10" : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"}`}>
+            <div key={title} className={`rounded-xl border p-4 flex gap-3 ${req ? "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/10" : "border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800"}`}>
               <span className="text-2xl shrink-0">{icon}</span>
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <h4 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">{title}</h4>
+                  <h4 className="font-semibold text-stone-800 dark:text-stone-100 text-sm">{title}</h4>
                   {req && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">{L("MANDATORY", "OBLIGATOIRE")}</span>}
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">{desc}</p>
+                <p className="text-xs text-stone-600 dark:text-stone-400">{desc}</p>
               </div>
             </div>
           ))}
@@ -272,9 +272,9 @@ export default function AdrRef() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-700/50 text-left">
+                <tr className="bg-stone-50 dark:bg-stone-700/50 text-left">
                   {[L("Class", "Classe"), "LQ Max/inner", "LQ Max/outer (kg)", L("Mark", "Marque"), L("Key exemptions", "Exemptions clés")].map(h => (
-                    <th key={h} className="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-600">{h}</th>
+                    <th key={h} className="px-3 py-2 text-xs font-semibold text-stone-600 dark:text-stone-300 border-b border-stone-200 dark:border-stone-600">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -286,18 +286,18 @@ export default function AdrRef() {
                   { cls: "8", max: "1L/kg", outer: "30", mark: "♦ LQ", ex: L("No specialised vehicle needed", "Pas de véhicule spécialisé") },
                   { cls: "9", max: "5kg/L", outer: "30", mark: "♦ LQ", ex: L("Applies to most misc. substances", "S'applique à la plupart des matières diverses") },
                 ].map(r => (
-                  <tr key={r.cls} className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                  <tr key={r.cls} className="border-b border-stone-100 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800/40">
                     <td className="px-3 py-2.5 font-bold text-amber-600 dark:text-amber-400">{L("Class", "Classe")} {r.cls}</td>
-                    <td className="px-3 py-2.5 font-mono text-slate-700 dark:text-slate-200">{r.max}</td>
-                    <td className="px-3 py-2.5 font-mono text-slate-700 dark:text-slate-200">{r.outer} kg</td>
-                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">{r.mark}</td>
-                    <td className="px-3 py-2.5 text-slate-500 dark:text-slate-400">{r.ex}</td>
+                    <td className="px-3 py-2.5 font-mono text-stone-700 dark:text-stone-200">{r.max}</td>
+                    <td className="px-3 py-2.5 font-mono text-stone-700 dark:text-stone-200">{r.outer} kg</td>
+                    <td className="px-3 py-2.5 text-stone-600 dark:text-stone-300">{r.mark}</td>
+                    <td className="px-3 py-2.5 text-stone-500 dark:text-stone-400">{r.ex}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-400">{L("Classes 1, 2, 4, 6.2, 7 are NOT eligible for LQ provisions. Always verify against ADR Table 3.4.", "Classes 1, 2, 4, 6.2, 7 ne sont PAS éligibles aux dispositions QL. Vérifier toujours dans le tableau ADR 3.4.")}</p>
+          <p className="text-xs text-stone-400">{L("Classes 1, 2, 4, 6.2, 7 are NOT eligible for LQ provisions. Always verify against ADR Table 3.4.", "Classes 1, 2, 4, 6.2, 7 ne sont PAS éligibles aux dispositions QL. Vérifier toujours dans le tableau ADR 3.4.")}</p>
         </div>
       )}
     </div>

@@ -4,7 +4,8 @@ export type TransportSection =
   | "prix"
   | "chauffeur"
   | "suivi"
-  | "sauvegardes";
+  | "sauvegardes"
+  | "monde";
 
 export type LogistiqueSection =
   | "outils"
@@ -14,7 +15,8 @@ export type LogistiqueSection =
   | "quiz"
   | "co2"
   | "dispatch"
-  | "geography";
+  | "geography"
+  | "jeu";
 
 const TRANSPORT_ALIASES: Record<string, TransportSection> = {
   incoterms: "incoterms",
@@ -32,6 +34,11 @@ const TRANSPORT_ALIASES: Record<string, TransportSection> = {
   sauvegardes: "sauvegardes",
   saved: "sauvegardes",
   compare: "sauvegardes",
+  monde: "monde",
+  world: "monde",
+  "carte-monde": "monde",
+  maritime: "monde",
+  simulation: "suivi",
 };
 
 const LOGISTIQUE_ALIASES: Record<string, LogistiqueSection> = {
@@ -55,6 +62,10 @@ const LOGISTIQUE_ALIASES: Record<string, LogistiqueSection> = {
   geography: "geography",
   geographie: "geography",
   geo: "geography",
+  jeu: "jeu",
+  game: "jeu",
+  chargement: "jeu",
+  loading: "jeu",
 };
 
 /** Returns null for the section hub (no subsection selected). */

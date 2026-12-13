@@ -428,13 +428,13 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
     const props = feature?.properties;
     if (quizMode && quizTarget) {
       const isTarget = layer === "regions" ? props?.nom === (quizTarget as RegionInfo).name : props?.code === (quizTarget as DeptInfo).code;
-      if (isTarget && feedback === "correct") return { fillColor: "#22c55e", fillOpacity: 0.7, color: "#16a34a", weight: 2 };
+      if (isTarget && feedback === "correct") return { fillColor: "#7a8450", fillOpacity: 0.7, color: "#16a34a", weight: 2 };
     }
     const isSelected = layer === "regions"
       ? selected && props?.nom === (selected as RegionInfo).name
       : selected && props?.code === (selected as DeptInfo).code;
-    if (isSelected) return { fillColor: "#3b82f6", fillOpacity: 0.5, color: "#1d4ed8", weight: 2 };
-    return { fillColor: "#2456a6", fillOpacity: 0.15, color: "#3b82f6", weight: 1 };
+    if (isSelected) return { fillColor: "#2e6f6a", fillOpacity: 0.5, color: "#1d4ed8", weight: 2 };
+    return { fillColor: "#2e6f6a", fillOpacity: 0.15, color: "#2e6f6a", weight: 1 };
   }, [quizMode, quizTarget, feedback, selected, layer]);
 
   const onEachFeature = useCallback((feature: any, leafletLayer: Layer) => {
@@ -457,25 +457,25 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           <button onClick={() => { setLayer("regions"); setSelected(null); setQuizMode(false); }}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${layer === "regions" ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"}`}>
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${layer === "regions" ? "bg-[#2e6f6a] dark:bg-teal-700 text-white border-transparent" : "border-stone-300 dark:border-stone-600 text-stone-600 dark:text-stone-300 hover:border-stone-400"}`}>
             {L("13 Regions", "13 Régions")}
           </button>
           <button onClick={() => { setLayer("departments"); setSelected(null); setQuizMode(false); }}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${layer === "departments" ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"}`}>
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${layer === "departments" ? "bg-[#2e6f6a] dark:bg-teal-700 text-white border-transparent" : "border-stone-300 dark:border-stone-600 text-stone-600 dark:text-stone-300 hover:border-stone-400"}`}>
             {L("101 Departments", "101 Départements")}
           </button>
         </div>
         <div className="flex gap-2">
           {quizMode
-            ? <button onClick={() => { setQuizMode(false); setQuizTarget(null); setFeedback(null); }} className="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-semibold">{L("Stop Quiz", "Arrêter")}</button>
-            : <button onClick={startQuiz} className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-semibold transition-colors">{L("Quiz Mode", "Mode Quiz")}</button>
+            ? <button onClick={() => { setQuizMode(false); setQuizTarget(null); setFeedback(null); }} className="px-4 py-2 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl text-sm font-semibold">{L("Stop Quiz", "Arrêter")}</button>
+            : <button onClick={startQuiz} className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-sm font-semibold transition-colors">{L("Quiz Mode", "Mode Quiz")}</button>
           }
         </div>
       </div>
 
       {/* Quiz prompt */}
       {quizMode && quizTarget && (
-        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-green-50 border-green-400 text-green-700 dark:bg-green-900/20 dark:text-green-400" : feedback === "wrong" ? "bg-amber-50 border-amber-400 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400" : "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-900/20 dark:border-blue-600 dark:text-blue-300"}`}>
+        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-green-50 border-green-400 text-green-700 dark:bg-green-900/20 dark:text-green-400" : feedback === "wrong" ? "bg-amber-50 border-amber-400 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400" : "bg-teal-50 border-teal-300 text-teal-700 dark:bg-teal-900/20 dark:border-teal-600 dark:text-teal-300"}`}>
           {feedback === "correct" ? "✓ " + L("Correct!", "Correct !") : feedback === "wrong" ? "✗ " + L("Wrong — try again", "Incorrect — réessayez") : (
             <>
               {layer === "regions" ? L("Click on the region:", "Cliquez sur la région :") : L("Click on the department:", "Cliquez sur le département :")}
@@ -489,10 +489,10 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
 
       <div className="grid lg:grid-cols-[1fr_340px] gap-4">
         {/* Map */}
-        <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700" style={{ height: 480 }}>
+        <div className="relative rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700" style={{ height: 480 }}>
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-slate-100 dark:bg-slate-800 z-10">
-              <div className="text-slate-500 dark:text-slate-400 text-sm flex items-center gap-2">
+            <div className="absolute inset-0 flex items-center justify-center bg-stone-100 dark:bg-stone-800 z-10">
+              <div className="text-stone-500 dark:text-stone-400 text-sm flex items-center gap-2">
                 <RefreshCw size={16} className="animate-spin" /> {L("Loading map…", "Chargement de la carte…")}
               </div>
             </div>
@@ -506,24 +506,24 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
         </div>
 
         {/* Info panel */}
-        <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 p-4 overflow-y-auto" style={{ maxHeight: 480 }}>
+        <div className="bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-200 dark:border-stone-700 p-4 overflow-y-auto" style={{ maxHeight: 480 }}>
           {!selected && !quizMode && (
-            <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 gap-3">
+            <div className="h-full flex flex-col items-center justify-center text-center text-stone-400 gap-3">
               <Globe size={32} className="opacity-50" />
               <p className="text-sm">{L("Click a region or department on the map to see detailed logistics information.", "Cliquez sur une région ou un département pour voir les informations logistiques.")}</p>
             </div>
           )}
           {!selected && quizMode && quizTarget && (
             <div className="space-y-2">
-              <h4 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Quiz Active", "Quiz en cours")}</h4>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{L("Click on the map to identify the highlighted location.", "Cliquez sur la carte pour identifier la zone demandée.")}</p>
+              <h4 className="font-bold text-[#2e6f6a] dark:text-teal-300">{L("Quiz Active", "Quiz en cours")}</h4>
+              <p className="text-sm text-stone-500 dark:text-stone-400">{L("Click on the map to identify the highlighted location.", "Cliquez sur la carte pour identifier la zone demandée.")}</p>
             </div>
           )}
           {regionInfo && (
             <div className="space-y-3">
               <div>
-                <h3 className="font-bold text-[#2456a6] dark:text-blue-300 text-lg">{regionInfo.name}</h3>
-                <p className="text-slate-500 dark:text-slate-400 text-xs">{L("INSEE code:", "Code INSEE :")} {regionInfo.code}</p>
+                <h3 className="font-bold text-[#2e6f6a] dark:text-teal-300 text-lg">{regionInfo.name}</h3>
+                <p className="text-stone-500 dark:text-stone-400 text-xs">{L("INSEE code:", "Code INSEE :")} {regionInfo.code}</p>
               </div>
               {[
                 { label: L("Capital", "Capitale"), value: regionInfo.capital },
@@ -533,36 +533,36 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
                 { label: L("Ports", "Ports"), value: regionInfo.ports },
               ].map(({ label, value }) => (
                 <div key={label}>
-                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-0.5">{label}</div>
-                  <div className="text-sm text-slate-700 dark:text-slate-300">{value}</div>
+                  <div className="text-[10px] font-semibold text-stone-400 uppercase tracking-wide mb-0.5">{label}</div>
+                  <div className="text-sm text-stone-700 dark:text-stone-300">{value}</div>
                 </div>
               ))}
-              <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 border border-blue-200 dark:border-blue-700">
-                <div className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 uppercase mb-1">{L("Strategic importance", "Importance stratégique")}</div>
-                <div className="text-xs text-blue-800 dark:text-blue-300">{L(regionInfo.importance, regionInfo.importance_fr)}</div>
+              <div className="bg-teal-50 dark:bg-teal-900/20 rounded-lg p-3 border border-teal-200 dark:border-teal-700">
+                <div className="text-[10px] font-semibold text-teal-600 dark:text-teal-400 uppercase mb-1">{L("Strategic importance", "Importance stratégique")}</div>
+                <div className="text-xs text-teal-800 dark:text-teal-300">{L(regionInfo.importance, regionInfo.importance_fr)}</div>
               </div>
             </div>
           )}
           {deptInfo && (
             <div className="space-y-3">
               <div>
-                <h3 className="font-bold text-[#2456a6] dark:text-blue-300 text-lg">{deptInfo.code} — {deptInfo.name}</h3>
-                <p className="text-slate-500 dark:text-slate-400 text-xs">{deptInfo.region}</p>
+                <h3 className="font-bold text-[#2e6f6a] dark:text-teal-300 text-lg">{deptInfo.code} — {deptInfo.name}</h3>
+                <p className="text-stone-500 dark:text-stone-400 text-xs">{deptInfo.region}</p>
               </div>
               {[
                 { label: L("Prefecture", "Préfecture"), value: deptInfo.prefecture },
                 { label: L("Region", "Région"), value: deptInfo.region },
               ].map(({ label, value }) => (
                 <div key={label}>
-                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-0.5">{label}</div>
-                  <div className="text-sm text-slate-700 dark:text-slate-300">{value}</div>
+                  <div className="text-[10px] font-semibold text-stone-400 uppercase tracking-wide mb-0.5">{label}</div>
+                  <div className="text-sm text-stone-700 dark:text-stone-300">{value}</div>
                 </div>
               ))}
               {deptRegion && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 border border-blue-200 dark:border-blue-700">
-                  <div className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 uppercase mb-1">{L("Regional logistics", "Logistique régionale")}</div>
-                  <div className="text-xs text-blue-800 dark:text-blue-300">{L(deptRegion.importance, deptRegion.importance_fr)}</div>
-                  <div className="text-[10px] text-blue-700 dark:text-blue-400 mt-2"><span className="font-semibold">{L("Key roads:", "Axes routiers :")}</span> {deptRegion.roads}</div>
+                <div className="bg-teal-50 dark:bg-teal-900/20 rounded-lg p-3 border border-teal-200 dark:border-teal-700">
+                  <div className="text-[10px] font-semibold text-teal-600 dark:text-teal-400 uppercase mb-1">{L("Regional logistics", "Logistique régionale")}</div>
+                  <div className="text-xs text-teal-800 dark:text-teal-300">{L(deptRegion.importance, deptRegion.importance_fr)}</div>
+                  <div className="text-[10px] text-teal-700 dark:text-teal-400 mt-2"><span className="font-semibold">{L("Key roads:", "Axes routiers :")}</span> {deptRegion.roads}</div>
                 </div>
               )}
             </div>
@@ -586,7 +586,7 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
   const [feedbackMsg, setFeedbackMsg] = useState("");
 
   const points = worldLayer === "ports" ? WORLD_PORTS : worldLayer === "straits" ? WORLD_STRAITS : WORLD_CANALS;
-  const colorMap: Record<WorldLayer, string> = { ports: "#3b82f6", straits: "#f59e0b", canals: "#10b981" };
+  const colorMap: Record<WorldLayer, string> = { ports: "#2e6f6a", straits: "#c4744e", canals: "#10b981" };
   const color = colorMap[worldLayer];
 
   const startQuiz = () => {
@@ -637,7 +637,7 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
             const labels = { ports: [L("Ports", "Ports"), "28"], straits: [L("Straits", "Détroits"), "9"], canals: [L("Canals", "Canaux"), "7"] };
             return (
               <button key={w} onClick={() => { setWorldLayer(w); setSelected(null); setQuizMode(false); setFeedback(null); }}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${worldLayer === w ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"}`}>
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${worldLayer === w ? "bg-[#2e6f6a] dark:bg-teal-700 text-white border-transparent" : "border-stone-300 dark:border-stone-600 text-stone-600 dark:text-stone-300 hover:border-stone-400"}`}>
                 {labels[w][0]} <span className="text-[10px] opacity-70">({labels[w][1]})</span>
               </button>
             );
@@ -645,8 +645,8 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
         </div>
         <div className="flex gap-2">
           {quizMode
-            ? <button onClick={() => { setQuizMode(false); setQuizTarget(null); setFeedback(null); }} className="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-semibold">{L("Stop Quiz", "Arrêter")}</button>
-            : <button onClick={startQuiz} className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-semibold transition-colors">{L("Quiz Mode", "Mode Quiz")}</button>
+            ? <button onClick={() => { setQuizMode(false); setQuizTarget(null); setFeedback(null); }} className="px-4 py-2 bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl text-sm font-semibold">{L("Stop Quiz", "Arrêter")}</button>
+            : <button onClick={startQuiz} className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-sm font-semibold transition-colors">{L("Quiz Mode", "Mode Quiz")}</button>
           }
         </div>
       </div>
@@ -660,7 +660,7 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
 
       <div className="grid lg:grid-cols-[1fr_340px] gap-4">
         {/* Map */}
-        <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700" style={{ height: 480 }}>
+        <div className="rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700" style={{ height: 480 }}>
           <MapContainer center={viewConfig[worldLayer].center} zoom={viewConfig[worldLayer].zoom} style={{ height: "100%", width: "100%" }} scrollWheelZoom={false}>
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap" />
             <MapFitter center={viewConfig[worldLayer].center} zoom={viewConfig[worldLayer].zoom} />
@@ -668,7 +668,7 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
               const isTarget = quizTarget?.id === pt.id;
               const isSelected = selected?.id === pt.id;
               const r = isTarget && quizMode ? 14 : isSelected ? 12 : 9;
-              const fill = isTarget && quizMode && feedback === "correct" ? "#22c55e" : isSelected ? "#b98a1e" : color;
+              const fill = isTarget && quizMode && feedback === "correct" ? "#7a8450" : isSelected ? "#a85a38" : color;
               return (
                 <CircleMarker key={pt.id} center={[pt.lat, pt.lng]} radius={r} pathOptions={{ color: "#fff", fillColor: fill, fillOpacity: 0.85, weight: 2 }}
                   eventHandlers={{ click: () => handleMarkerClick(pt) }}>
@@ -685,68 +685,68 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
         </div>
 
         {/* Info panel */}
-        <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 p-4 overflow-y-auto" style={{ maxHeight: 480 }}>
+        <div className="bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-200 dark:border-stone-700 p-4 overflow-y-auto" style={{ maxHeight: 480 }}>
           {!selected && !quizMode && (
-            <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 gap-3">
+            <div className="h-full flex flex-col items-center justify-center text-center text-stone-400 gap-3">
               <Anchor size={32} className="opacity-50" />
               <p className="text-sm">{L("Click a marker on the map to see detailed information.", "Cliquez sur un marqueur pour voir les informations.")}</p>
               <div className="mt-2 grid grid-cols-1 gap-2 w-full text-left">
                 {points.slice(0, 4).map(p => (
                   <button key={p.id} onClick={() => { setSelected(p); setImgError(false); }}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:border-blue-400 text-left transition-colors">
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 hover:border-teal-400 text-left transition-colors">
                     <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
                     <div>
-                      <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">{p.name}</div>
-                      <div className="text-[10px] text-slate-400">{p.country}</div>
+                      <div className="text-xs font-semibold text-stone-700 dark:text-stone-200">{p.name}</div>
+                      <div className="text-[10px] text-stone-400">{p.country}</div>
                     </div>
-                    <ChevronRight size={12} className="ml-auto text-slate-400" />
+                    <ChevronRight size={12} className="ml-auto text-stone-400" />
                   </button>
                 ))}
-                <p className="text-[10px] text-slate-400 text-center">{L("and more…", "et plus…")}</p>
+                <p className="text-[10px] text-stone-400 text-center">{L("and more…", "et plus…")}</p>
               </div>
             </div>
           )}
           {selected && (
             <div className="space-y-3">
               <div>
-                <h3 className="font-bold text-[#2456a6] dark:text-blue-300 text-base">{selected.name}</h3>
+                <h3 className="font-bold text-[#2e6f6a] dark:text-teal-300 text-base">{selected.name}</h3>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">{selected.country}</span>
-                  <span className="text-slate-300">·</span>
+                  <span className="text-xs text-stone-500 dark:text-stone-400">{selected.country}</span>
+                  <span className="text-stone-300">·</span>
                   <span className="text-xs font-medium px-2 py-0.5 rounded-full border" style={{ color, borderColor: `${color}50`, backgroundColor: `${color}15` }}>{L(selected.type_en, selected.type_fr)}</span>
                 </div>
               </div>
 
               {selected.img && !imgError && (
                 <img src={selected.img} alt={selected.name} onError={() => setImgError(true)}
-                  className="w-full h-32 object-cover rounded-lg border border-slate-200 dark:border-slate-600" />
+                  className="w-full h-32 object-cover rounded-lg border border-stone-200 dark:border-stone-600" />
               )}
               {(!selected.img || imgError) && (
-                <div className="w-full h-20 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-400 text-xs gap-2">
+                <div className="w-full h-20 rounded-lg border border-dashed border-stone-300 dark:border-stone-600 flex items-center justify-center text-stone-400 text-xs gap-2">
                   <Globe size={16} /> {selected.name}
                 </div>
               )}
 
               {selected.teu && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-2.5 border border-blue-200 dark:border-blue-700 flex gap-4 text-xs">
-                  <div><div className="text-blue-500 font-bold text-sm">{selected.teu}</div><div className="text-blue-700 dark:text-blue-400">{L("Volume", "Volume")}</div></div>
-                  <div><div className="text-blue-500 font-semibold">{selected.cargo}</div><div className="text-blue-700 dark:text-blue-400">{L("Main cargo", "Cargo principal")}</div></div>
+                <div className="bg-teal-50 dark:bg-teal-900/20 rounded-lg p-2.5 border border-teal-200 dark:border-teal-700 flex gap-4 text-xs">
+                  <div><div className="text-teal-500 font-bold text-sm">{selected.teu}</div><div className="text-teal-700 dark:text-teal-400">{L("Volume", "Volume")}</div></div>
+                  <div><div className="text-teal-500 font-semibold">{selected.cargo}</div><div className="text-teal-700 dark:text-teal-400">{L("Main cargo", "Cargo principal")}</div></div>
                 </div>
               )}
 
               <div>
-                <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-1">{L("Strategic role", "Rôle stratégique")}</div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{L(selected.info_en, selected.info_fr)}</p>
+                <div className="text-[10px] font-semibold text-stone-400 uppercase tracking-wide mb-1">{L("Strategic role", "Rôle stratégique")}</div>
+                <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">{L(selected.info_en, selected.info_fr)}</p>
               </div>
 
               <div className="flex gap-2">
-                <div className="bg-slate-100 dark:bg-slate-700 rounded-lg p-2 text-center flex-1">
-                  <div className="text-[10px] text-slate-400">{L("Latitude", "Latitude")}</div>
-                  <div className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300">{selected.lat.toFixed(2)}°</div>
+                <div className="bg-stone-100 dark:bg-stone-700 rounded-lg p-2 text-center flex-1">
+                  <div className="text-[10px] text-stone-400">{L("Latitude", "Latitude")}</div>
+                  <div className="text-xs font-mono font-semibold text-stone-600 dark:text-stone-300">{selected.lat.toFixed(2)}°</div>
                 </div>
-                <div className="bg-slate-100 dark:bg-slate-700 rounded-lg p-2 text-center flex-1">
-                  <div className="text-[10px] text-slate-400">{L("Longitude", "Longitude")}</div>
-                  <div className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300">{selected.lng.toFixed(2)}°</div>
+                <div className="bg-stone-100 dark:bg-stone-700 rounded-lg p-2 text-center flex-1">
+                  <div className="text-[10px] text-stone-400">{L("Longitude", "Longitude")}</div>
+                  <div className="text-xs font-mono font-semibold text-stone-600 dark:text-stone-300">{selected.lng.toFixed(2)}°</div>
                 </div>
               </div>
             </div>
@@ -759,12 +759,12 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
           {points.map(p => (
             <button key={p.id} onClick={() => { setSelected(p); setImgError(false); }}
-              className="text-left px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-blue-400 dark:hover:border-blue-500 transition-all group">
+              className="text-left px-3 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:border-teal-400 dark:hover:border-teal-500 transition-all group">
               <div className="flex items-center gap-2 mb-0.5">
                 <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate">{p.name}</div>
+                <div className="text-xs font-semibold text-stone-700 dark:text-stone-200 group-hover:text-teal-600 dark:group-hover:text-teal-400 truncate">{p.name}</div>
               </div>
-              <div className="text-[10px] text-slate-400 pl-4">{p.country}</div>
+              <div className="text-[10px] text-stone-400 pl-4">{p.country}</div>
             </button>
           ))}
         </div>
@@ -860,11 +860,11 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
     return (
       <div className="space-y-5">
         <div>
-          <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-1">{L("Choose a topic", "Choisissez un sujet")}</h3>
+          <h3 className="font-bold text-[#2e6f6a] dark:text-teal-300 mb-1">{L("Choose a topic", "Choisissez un sujet")}</h3>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(catLabels) as (QuizCategory | "all")[]).map(c => (
               <button key={c} onClick={() => setCategory(c)}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${category === c ? "bg-[#2456a6] dark:bg-blue-700 text-white border-transparent" : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300"}`}>
+                className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${category === c ? "bg-[#2e6f6a] dark:bg-teal-700 text-white border-transparent" : "border-stone-300 dark:border-stone-600 text-stone-600 dark:text-stone-300"}`}>
                 {L(catLabels[c][0], catLabels[c][1])}
               </button>
             ))}
@@ -872,17 +872,17 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
         </div>
 
         {sessionCorrect + sessionWrong > 0 && (
-          <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-            <h4 className="font-semibold text-slate-700 dark:text-slate-300 mb-3">{L("Last Session Results", "Résultats de la dernière session")}</h4>
+          <div className="bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-200 dark:border-stone-700 p-4">
+            <h4 className="font-semibold text-stone-700 dark:text-stone-300 mb-3">{L("Last Session Results", "Résultats de la dernière session")}</h4>
             <div className="flex gap-6">
               <div className="flex items-center gap-2 text-green-600 dark:text-green-400"><CheckCircle size={16} /><span className="font-bold text-lg">{sessionCorrect}</span><span className="text-sm">{L("correct", "corrects")}</span></div>
               <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400"><XCircle size={16} /><span className="font-bold text-lg">{sessionWrong}</span><span className="text-sm">{L("wrong", "incorrects")}</span></div>
-              <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400"><Star size={16} /><span className="font-bold text-lg">{Math.round(sessionCorrect / (sessionCorrect + sessionWrong) * 100)}%</span></div>
+              <div className="flex items-center gap-2 text-teal-600 dark:text-teal-400"><Star size={16} /><span className="font-bold text-lg">{Math.round(sessionCorrect / (sessionCorrect + sessionWrong) * 100)}%</span></div>
             </div>
           </div>
         )}
 
-        <button onClick={startQuiz} className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-lg transition-all flex items-center justify-center gap-2">
+        <button onClick={startQuiz} className="w-full py-4 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-lg transition-all flex items-center justify-center gap-2">
           <BookOpen size={20} /> {L("Start Quiz", "Démarrer le quiz")}
         </button>
       </div>
@@ -893,9 +893,9 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
     return (
       <div className="text-center py-8">
         <Trophy size={40} className="text-yellow-400 mx-auto mb-3" />
-        <h3 className="font-bold text-xl text-slate-700 dark:text-slate-200 mb-1">{L("Quiz Complete!", "Quiz terminé !")}</h3>
-        <p className="text-slate-500 mb-4">{sessionCorrect} / {sessionCorrect + sessionWrong} {L("correct", "corrects")} — {Math.round(sessionCorrect / Math.max(1, sessionCorrect + sessionWrong) * 100)}%</p>
-        <button onClick={startQuiz} className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold transition-all">{L("Try Again", "Rejouer")}</button>
+        <h3 className="font-bold text-xl text-stone-700 dark:text-stone-200 mb-1">{L("Quiz Complete!", "Quiz terminé !")}</h3>
+        <p className="text-stone-500 mb-4">{sessionCorrect} / {sessionCorrect + sessionWrong} {L("correct", "corrects")} — {Math.round(sessionCorrect / Math.max(1, sessionCorrect + sessionWrong) * 100)}%</p>
+        <button onClick={startQuiz} className="px-6 py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold transition-all">{L("Try Again", "Rejouer")}</button>
       </div>
     );
   }
@@ -907,38 +907,38 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
     <div className="space-y-4 max-w-2xl mx-auto">
       {/* Progress & timer */}
       <div className="flex items-center gap-3">
-        <div className="flex-1 text-xs text-slate-400">{L(`Question ${idx + 1} of ${questions.length}`, `Question ${idx + 1} sur ${questions.length}`)}</div>
+        <div className="flex-1 text-xs text-stone-400">{L(`Question ${idx + 1} of ${questions.length}`, `Question ${idx + 1} sur ${questions.length}`)}</div>
         <div className="flex items-center gap-1.5">
-          <Clock size={13} className={timeLeft <= 10 ? "text-amber-500" : "text-slate-400"} />
-          <span className={`font-mono font-bold text-sm ${timeLeft <= 10 ? "text-amber-500" : "text-slate-600 dark:text-slate-300"}`}>{timeLeft}s</span>
+          <Clock size={13} className={timeLeft <= 10 ? "text-amber-500" : "text-stone-400"} />
+          <span className={`font-mono font-bold text-sm ${timeLeft <= 10 ? "text-amber-500" : "text-stone-600 dark:text-stone-300"}`}>{timeLeft}s</span>
         </div>
       </div>
 
-      <div className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+      <div className="h-1.5 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
         <div className={`h-full rounded-full transition-all ${timePct > 60 ? "bg-green-500" : timePct > 30 ? "bg-yellow-500" : "bg-amber-500"}`} style={{ width: `${timePct}%` }} />
       </div>
 
       {/* Category badge */}
       <div className="flex items-center gap-2">
-        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-blue-300 text-blue-600 dark:border-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20">
+        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-teal-300 text-teal-600 dark:border-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-900/20">
           {L(catLabels[q.category][0], catLabels[q.category][1])}
         </span>
-        <span className="text-xs text-slate-400">{sessionCorrect} ✓ {sessionWrong} ✗</span>
+        <span className="text-xs text-stone-400">{sessionCorrect} ✓ {sessionWrong} ✗</span>
       </div>
 
       {/* Question */}
-      <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <p className="font-semibold text-slate-800 dark:text-slate-100 text-base leading-relaxed">{L(q.question, q.question_fr)}</p>
+      <div className="bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-200 dark:border-stone-700 p-5">
+        <p className="font-semibold text-stone-800 dark:text-stone-100 text-base leading-relaxed">{L(q.question, q.question_fr)}</p>
       </div>
 
       {/* Options */}
       <div className="grid grid-cols-1 gap-2">
         {q.options.map(opt => {
-          let cls = "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20";
+          let cls = "border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-200 bg-white dark:bg-stone-800 hover:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20";
           if (chosen !== null) {
             if (opt === q.answer) cls = "border-green-400 bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-300";
             else if (opt === chosen && opt !== q.answer) cls = "border-amber-400 bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400";
-            else cls = "border-slate-200 dark:border-slate-700 text-slate-400 opacity-60";
+            else cls = "border-stone-200 dark:border-stone-700 text-stone-400 opacity-60";
           }
           return (
             <button key={opt} onClick={() => handleAnswer(opt)} disabled={chosen !== null}
@@ -955,13 +955,13 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
 
       {/* Explanation */}
       {chosen !== null && (
-        <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-700 p-4">
+        <div className="bg-teal-50 dark:bg-teal-900/20 rounded-xl border border-teal-200 dark:border-teal-700 p-4">
           <div className="flex items-center gap-2 mb-1.5">
-            <Info size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
-            <span className="text-xs font-bold text-blue-700 dark:text-blue-400 uppercase">{L("Explanation", "Explication")}</span>
+            <Info size={14} className="text-teal-600 dark:text-teal-400 shrink-0" />
+            <span className="text-xs font-bold text-teal-700 dark:text-teal-400 uppercase">{L("Explanation", "Explication")}</span>
           </div>
-          <p className="text-sm text-blue-800 dark:text-blue-300">{chosen === "__timeout__" ? L(`Time's up! The correct answer was: ${q.answer}`, `Temps écoulé ! La bonne réponse était : ${q.answer}`) : L(q.explanation, q.explanation_fr)}</p>
-          <button onClick={nextQuestion} className="mt-3 w-full bg-blue-600 hover:bg-blue-500 text-white rounded-lg py-2.5 text-sm font-semibold transition-all">
+          <p className="text-sm text-teal-800 dark:text-teal-300">{chosen === "__timeout__" ? L(`Time's up! The correct answer was: ${q.answer}`, `Temps écoulé ! La bonne réponse était : ${q.answer}`) : L(q.explanation, q.explanation_fr)}</p>
+          <button onClick={nextQuestion} className="mt-3 w-full bg-teal-600 hover:bg-teal-500 text-white rounded-lg py-2.5 text-sm font-semibold transition-all">
             {idx + 1 >= questions.length ? L("See Results", "Voir les résultats") : L("Next Question →", "Question suivante →")}
           </button>
         </div>
@@ -975,27 +975,27 @@ function ScorePanel({ s, level, reset, L }: { s: ScoreState; level: number; rese
   const xpInLevel = s.xp % 100;
   const total = s.correct + s.wrong;
   return (
-    <div className="bg-gradient-to-r from-[#2456a6] to-blue-700 rounded-2xl p-4 mb-6 flex flex-wrap items-center gap-4 text-white">
+    <div className="bg-[#1f4d4a] rounded-2xl p-4 mb-6 flex flex-wrap items-center gap-4 text-white">
       <div className="flex items-center gap-3">
         <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
           <Trophy size={24} className="text-yellow-300" />
         </div>
         <div>
-          <div className="text-xs text-blue-200">{L("Level", "Niveau")} {level}</div>
+          <div className="text-xs text-teal-200">{L("Level", "Niveau")} {level}</div>
           <div className="font-bold text-xl">{s.xp} XP</div>
         </div>
       </div>
       <div className="flex-1 min-w-[140px]">
-        <div className="text-xs text-blue-200 mb-1">XP {L("progress", "progression")}</div>
+        <div className="text-xs text-teal-200 mb-1">XP {L("progress", "progression")}</div>
         <div className="h-2 bg-white/20 rounded-full overflow-hidden">
           <div className="h-full bg-yellow-400 rounded-full transition-all" style={{ width: `${xpInLevel}%` }} />
         </div>
-        <div className="text-xs text-blue-200 mt-0.5">{xpInLevel}/100 → {L("Level", "Niveau")} {level + 1}</div>
+        <div className="text-xs text-teal-200 mt-0.5">{xpInLevel}/100 → {L("Level", "Niveau")} {level + 1}</div>
       </div>
       <div className="flex gap-4 text-center">
-        <div><div className="text-lg font-bold text-green-300">{s.correct}</div><div className="text-xs text-blue-200">{L("Correct", "Corrects")}</div></div>
-        <div><div className="text-lg font-bold text-amber-300">{s.wrong}</div><div className="text-xs text-blue-200">{L("Wrong", "Incorrects")}</div></div>
-        <div><div className="text-lg font-bold">{total > 0 ? Math.round(s.correct / total * 100) : 0}%</div><div className="text-xs text-blue-200">{L("Rate", "Taux")}</div></div>
+        <div><div className="text-lg font-bold text-green-300">{s.correct}</div><div className="text-xs text-teal-200">{L("Correct", "Corrects")}</div></div>
+        <div><div className="text-lg font-bold text-amber-300">{s.wrong}</div><div className="text-xs text-teal-200">{L("Wrong", "Incorrects")}</div></div>
+        <div><div className="text-lg font-bold">{total > 0 ? Math.round(s.correct / total * 100) : 0}%</div><div className="text-xs text-teal-200">{L("Rate", "Taux")}</div></div>
       </div>
       <button onClick={reset} className="flex items-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-xs transition-colors">
         <RefreshCw size={12} /> {L("Reset", "Réinit.")}
@@ -1027,18 +1027,18 @@ export default function GeoChallenge() {
       <div className="flex flex-col sm:flex-row gap-2 mb-6">
         {tabs.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`flex-1 flex items-center gap-3 px-4 py-3 rounded-xl text-left border-2 transition-all ${tab === t.id ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-transparent bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-500"}`}>
-            <span className={tab === t.id ? "text-blue-600 dark:text-blue-400" : "text-slate-400"}>{t.icon}</span>
+            className={`flex-1 flex items-center gap-3 px-4 py-3 rounded-xl text-left border-2 transition-all ${tab === t.id ? "border-teal-500 bg-teal-50 dark:bg-teal-900/20" : "border-transparent bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 hover:border-stone-300 dark:hover:border-stone-500"}`}>
+            <span className={tab === t.id ? "text-teal-600 dark:text-teal-400" : "text-stone-400"}>{t.icon}</span>
             <div>
-              <div className={`font-semibold text-sm ${tab === t.id ? "text-blue-700 dark:text-blue-300" : "text-slate-700 dark:text-slate-200"}`}>{lang === "fr" ? t.labelFr : t.label}</div>
-              <div className="text-[11px] text-slate-400">{lang === "fr" ? t.descFr : t.desc}</div>
+              <div className={`font-semibold text-sm ${tab === t.id ? "text-teal-700 dark:text-teal-300" : "text-stone-700 dark:text-stone-200"}`}>{lang === "fr" ? t.labelFr : t.label}</div>
+              <div className="text-[11px] text-stone-400">{lang === "fr" ? t.descFr : t.desc}</div>
             </div>
           </button>
         ))}
       </div>
 
       {/* Content */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5">
+      <div className="bg-white dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-5">
         {tab === "france" && <FranceMapTab L={L} addCorrect={addCorrect} addWrong={addWrong} />}
         {tab === "world" && <WorldMapTab L={L} addCorrect={addCorrect} addWrong={addWrong} />}
         {tab === "quiz" && <QuizTab L={L} addCorrect={addCorrect} addWrong={addWrong} />}

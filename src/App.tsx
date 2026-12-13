@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Chatbot from "@/components/Chatbot";
 import SchoolNotice from "@/components/SchoolNotice";
+import CookieNotice from "@/components/CookieNotice";
 import Home from "@/pages/Home";
 import Transport from "@/pages/Transport";
 import Logistique from "@/pages/Logistique";
@@ -44,7 +45,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AppProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <div className="flex min-h-screen flex-col bg-[#fbf4df] text-[#201a17] transition-colors duration-200 dark:bg-[#211d1a] dark:text-[#f7ecd2]">
+          <div className="flex min-h-screen flex-col bg-[#faf6ec] text-[#26211c] transition-colors duration-200 dark:bg-[#221e1a] dark:text-[#f5efe3]">
             <Navbar />
             <SchoolNotice />
             <main className="flex-1">
@@ -52,6 +53,7 @@ function App() {
             </main>
             <Footer />
             <Chatbot />
+            <CookieNotice />
           </div>
         </WouterRouter>
       </AppProvider>

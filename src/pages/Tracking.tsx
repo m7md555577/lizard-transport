@@ -137,7 +137,7 @@ export default function Tracking() {
 
   const statusConfig = {
     preparing: { color: "amber", icon: <Clock className="w-5 h-5 text-amber-500" />, bg: "bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300" },
-    transit: { color: "blue", icon: <Truck className="w-5 h-5 text-blue-500" />, bg: "bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300" },
+    transit: { color: "blue", icon: <Truck className="w-5 h-5 text-teal-500" />, bg: "bg-teal-50 dark:bg-teal-900/30 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300" },
     delivered: { color: "green", icon: <CheckCircle className="w-5 h-5 text-green-500" />, bg: "bg-green-50 dark:bg-green-900/30 border-green-200 dark:border-green-800 text-green-700 dark:text-green-300" },
   };
 
@@ -148,36 +148,36 @@ export default function Tracking() {
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-4 mb-2">
-          <div className="w-12 h-12 bg-[#2456a6] dark:bg-blue-700 rounded-xl flex items-center justify-center flex-shrink-0">
+          <div className="w-12 h-12 bg-[#2e6f6a] dark:bg-teal-700 rounded-xl flex items-center justify-center flex-shrink-0">
             <Package className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-[#2456a6] dark:text-blue-300">{tx.title}</h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">{tx.subtitle}</p>
+            <h1 className="text-2xl font-bold text-[#2e6f6a] dark:text-teal-300">{tx.title}</h1>
+            <p className="text-stone-500 dark:text-stone-400 text-sm mt-0.5">{tx.subtitle}</p>
           </div>
         </div>
       </div>
 
       {/* Search box */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 mb-6 transition-colors">
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{tx.inputLabel}</label>
+      <div className="bg-white dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-6 mb-6 transition-colors">
+        <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-2">{tx.inputLabel}</label>
         <div className="flex gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -transtone-y-1/2 w-4 h-4 text-stone-400" />
             <input
               type="text" value={input} onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleTrack()}
               placeholder={tx.inputPh}
-              className="w-full pl-10 pr-4 py-3 border border-slate-200 dark:border-slate-600 rounded-xl text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40 dark:focus:ring-blue-500/40 transition"
+              className="w-full pl-10 pr-4 py-3 border border-stone-200 dark:border-stone-600 rounded-xl text-sm bg-white dark:bg-stone-700 text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40 dark:focus:ring-teal-500/40 transition"
             />
           </div>
           <button onClick={handleTrack}
-            className="bg-[#2456a6] hover:bg-[#1d478c] dark:bg-blue-700 dark:hover:bg-blue-600 text-white font-semibold px-6 py-3 rounded-xl transition text-sm flex items-center gap-2">
+            className="bg-[#2e6f6a] hover:bg-[#255954] dark:bg-teal-700 dark:hover:bg-teal-600 text-white font-semibold px-6 py-3 rounded-xl transition text-sm flex items-center gap-2">
             <Search className="w-4 h-4" /> {tx.btn}
           </button>
         </div>
-        <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
-          {tx.demo} <span className="font-mono text-[#2456a6] dark:text-blue-400 font-semibold">
+        <p className="mt-3 text-xs text-stone-400 dark:text-stone-500">
+          {tx.demo} <span className="font-mono text-[#2e6f6a] dark:text-teal-400 font-semibold">
             {Object.keys(SHIPMENTS).join(" · ")}
           </span>
         </p>
@@ -196,14 +196,14 @@ export default function Tracking() {
           {/* Left: status + details */}
           <div className="lg:col-span-2 space-y-4">
             {/* Tracking number */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 transition-colors">
-              <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-1">Tracking #</p>
-              <p className="font-mono font-bold text-xl text-[#2456a6] dark:text-blue-300">{trackingNum}</p>
+            <div className="bg-white dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-5 transition-colors">
+              <p className="text-xs text-stone-400 dark:text-stone-500 uppercase tracking-wide mb-1">Tracking #</p>
+              <p className="font-mono font-bold text-xl text-[#2e6f6a] dark:text-teal-300">{trackingNum}</p>
             </div>
 
             {/* Status timeline */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 transition-colors">
-              <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-4">{tx.statusLabel}</h2>
+            <div className="bg-white dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-5 transition-colors">
+              <h2 className="text-sm font-semibold text-stone-700 dark:text-stone-300 uppercase tracking-wide mb-4">{tx.statusLabel}</h2>
               <div className="space-y-1">
                 {STATUS_STEPS.map((s, i) => {
                   const activeIdx = STATUS_STEPS.indexOf(shipment.status);
@@ -214,17 +214,17 @@ export default function Tracking() {
                       <div className={`flex items-center gap-3 p-3 rounded-xl transition-colors ${
                         isActive ? statusConfig[s].bg
                           : isDone ? "bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-900"
-                          : "bg-slate-50 dark:bg-slate-700/30 border border-slate-100 dark:border-slate-700"
+                          : "bg-stone-50 dark:bg-stone-700/30 border border-stone-100 dark:border-stone-700"
                       } border`}>
                         <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
-                          isActive ? "bg-white dark:bg-slate-700 shadow-sm"
+                          isActive ? "bg-white dark:bg-stone-700 shadow-sm"
                             : isDone ? "bg-green-100 dark:bg-green-900/50"
-                            : "bg-slate-200 dark:bg-slate-600"
+                            : "bg-stone-200 dark:bg-stone-600"
                         }`}>
                           {isDone && !isActive ? <CheckCircle className="w-4 h-4 text-green-500" /> : statusConfig[s].icon}
                         </div>
                         <div className="flex-1">
-                          <p className={`text-sm font-semibold ${isActive ? "" : isDone ? "text-green-700 dark:text-green-400" : "text-slate-400 dark:text-slate-500"}`}>
+                          <p className={`text-sm font-semibold ${isActive ? "" : isDone ? "text-green-700 dark:text-green-400" : "text-stone-400 dark:text-stone-500"}`}>
                             {tx.statuses[s]}
                           </p>
                           {isActive && (
@@ -236,7 +236,7 @@ export default function Tracking() {
                         )}
                       </div>
                       {i < STATUS_STEPS.length - 1 && (
-                        <div className={`ml-6 w-0.5 h-3 ${i < activeIdx ? "bg-green-300 dark:bg-green-700" : "bg-slate-200 dark:bg-slate-700"}`} />
+                        <div className={`ml-6 w-0.5 h-3 ${i < activeIdx ? "bg-green-300 dark:bg-green-700" : "bg-stone-200 dark:bg-stone-700"}`} />
                       )}
                     </div>
                   );
@@ -245,37 +245,37 @@ export default function Tracking() {
             </div>
 
             {/* Shipment details */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 transition-colors">
-              <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-4">{tx.details}</h2>
+            <div className="bg-white dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-5 transition-colors">
+              <h2 className="text-sm font-semibold text-stone-700 dark:text-stone-300 uppercase tracking-wide mb-4">{tx.details}</h2>
               <div className="space-y-3">
                 {[
                   { icon: <MapPin className="w-4 h-4 text-green-500" />, label: tx.origin, val: shipment.origin },
                   { icon: <MapPin className="w-4 h-4 text-amber-500" />, label: tx.destination, val: shipment.dest },
-                  { icon: <User className="w-4 h-4 text-blue-500" />, label: tx.driver, val: shipment.driver },
+                  { icon: <User className="w-4 h-4 text-teal-500" />, label: tx.driver, val: shipment.driver },
                   { icon: <Package className="w-4 h-4 text-amber-500" />, label: tx.pallets, val: `${shipment.pallets} EUR pallets` },
-                  { icon: <Calendar className="w-4 h-4 text-slate-400" />, label: tx.date, val: shipment.date },
+                  { icon: <Calendar className="w-4 h-4 text-stone-400" />, label: tx.date, val: shipment.date },
                 ].map(({ icon, label, val }) => (
                   <div key={label} className="flex items-start gap-3">
                     <div className="mt-0.5 flex-shrink-0">{icon}</div>
                     <div>
-                      <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">{label}</p>
-                      <p className="text-sm font-medium text-slate-700 dark:text-slate-200 mt-0.5">{val}</p>
+                      <p className="text-xs text-stone-400 dark:text-stone-500 uppercase tracking-wide">{label}</p>
+                      <p className="text-sm font-medium text-stone-700 dark:text-stone-200 mt-0.5">{val}</p>
                     </div>
                   </div>
                 ))}
               </div>
 
               {/* Distance bar */}
-              <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
-                <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
+              <div className="mt-4 pt-4 border-t border-stone-100 dark:border-stone-700">
+                <div className="flex justify-between text-xs text-stone-500 dark:text-stone-400 mb-2">
                   <span>{shipment.origin.split(",")[0]}</span>
-                  <span className="font-semibold text-[#2456a6] dark:text-blue-300">{shipment.distKm} km</span>
+                  <span className="font-semibold text-[#2e6f6a] dark:text-teal-300">{shipment.distKm} km</span>
                   <span>{shipment.dest.split(",")[0]}</span>
                 </div>
-                <div className="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2 relative overflow-hidden">
+                <div className="w-full bg-stone-200 dark:bg-stone-600 rounded-full h-2 relative overflow-hidden">
                   <div className={`h-2 rounded-full transition-all duration-1000 ${
                     shipment.status === "delivered" ? "bg-green-500 w-full"
-                      : shipment.status === "transit" ? "bg-blue-500 w-[55%]"
+                      : shipment.status === "transit" ? "bg-teal-500 w-[55%]"
                       : "bg-amber-400 w-[5%]"
                   }`} />
                 </div>
@@ -285,15 +285,15 @@ export default function Tracking() {
 
           {/* Right: animated map */}
           <div className="lg:col-span-3">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden transition-colors h-full" style={{ minHeight: "500px" }}>
-              <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center gap-2">
-                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{tx.mapTitle}</span>
+            <div className="bg-white dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm overflow-hidden transition-colors h-full" style={{ minHeight: "500px" }}>
+              <div className="px-5 py-3 border-b border-stone-100 dark:border-stone-700 flex items-center gap-2">
+                <span className="text-sm font-semibold text-stone-700 dark:text-stone-300">{tx.mapTitle}</span>
                 {shipment.status === "transit" && (
-                  <span className="flex items-center gap-1 text-xs text-blue-500 ml-2">
-                    <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" /> Live
+                  <span className="flex items-center gap-1 text-xs text-teal-500 ml-2">
+                    <span className="w-2 h-2 bg-teal-500 rounded-full animate-pulse" /> Live
                   </span>
                 )}
-                <span className="text-xs text-slate-400 ml-auto">{tx.mapCredit}</span>
+                <span className="text-xs text-stone-400 ml-auto">{tx.mapCredit}</span>
               </div>
               <div style={{ height: "460px" }}>
                 <MapContainer center={mapCenter} zoom={4} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
@@ -308,7 +308,7 @@ export default function Tracking() {
                       {/* Completed portion */}
                       <Polyline
                         positions={routePoints.slice(0, shipment.status === "delivered" ? routePoints.length : Math.floor(routePoints.length * 0.55))}
-                        color="#2456a6" weight={4} opacity={0.85}
+                        color="#2e6f6a" weight={4} opacity={0.85}
                       />
                       <FitRoute points={[routePoints[0], routePoints[routePoints.length - 1]]} />
                       {/* Origin marker */}
@@ -332,12 +332,12 @@ export default function Tracking() {
 
       {/* Placeholder when nothing searched yet */}
       {!shipment && !notFound && (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-16 text-center transition-colors">
+        <div className="bg-white dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700 p-16 text-center transition-colors">
           <div className="text-6xl mb-4">🚛</div>
-          <h3 className="text-lg font-bold text-[#2456a6] dark:text-blue-300 mb-2">
+          <h3 className="text-lg font-bold text-[#2e6f6a] dark:text-teal-300 mb-2">
             {lang === "en" ? "Enter a tracking number to get started" : "Entrez un numéro de suivi pour commencer"}
           </h3>
-          <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm mx-auto">
+          <p className="text-stone-500 dark:text-stone-400 text-sm max-w-sm mx-auto">
             {lang === "en"
               ? "Try LT2025001 (in transit), LT2025002 (delivered), or LT2025003 (preparing)"
               : "Essayez LT2025001 (en transit), LT2025002 (livré), ou LT2025003 (en préparation)"}
@@ -345,7 +345,7 @@ export default function Tracking() {
           <div className="flex flex-wrap justify-center gap-2 mt-5">
             {Object.keys(SHIPMENTS).map(k => (
               <button key={k} onClick={() => { setInput(k); }}
-                className="font-mono text-xs bg-slate-100 dark:bg-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-[#2456a6] dark:text-blue-300 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 transition">
+                className="font-mono text-xs bg-stone-100 dark:bg-stone-700 hover:bg-teal-50 dark:hover:bg-teal-900/30 text-[#2e6f6a] dark:text-teal-300 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-600 transition">
                 {k}
               </button>
             ))}

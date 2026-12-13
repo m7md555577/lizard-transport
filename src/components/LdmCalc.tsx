@@ -81,10 +81,10 @@ export default function LdmCalc() {
   const bar = (pct: number, label: string, color: string) => (
     <div>
       <div className="flex justify-between text-xs mb-1">
-        <span className="text-slate-500 dark:text-slate-400">{label}</span>
+        <span className="text-stone-500 dark:text-stone-400">{label}</span>
         <span className={`font-semibold ${pct > 90 ? "text-amber-500" : pct > 70 ? "text-amber-500" : "text-green-600 dark:text-green-400"}`}>{pct}%</span>
       </div>
-      <div className="h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+      <div className="h-2.5 bg-stone-100 dark:bg-stone-700 rounded-full overflow-hidden">
         <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -93,11 +93,11 @@ export default function LdmCalc() {
   return (
     <div className="space-y-6">
       {/* Info banner */}
-      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4 flex gap-3">
-        <Info size={18} className="text-blue-500 shrink-0 mt-0.5" />
+      <div className="bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl p-4 flex gap-3">
+        <Info size={18} className="text-teal-500 shrink-0 mt-0.5" />
         <div>
-          <p className="font-semibold text-blue-700 dark:text-blue-300 text-sm">{L("Loadmetre (LDM) Calculator", "Calculateur de Mètres Linéaires (ML)")}</p>
-          <p className="text-blue-600 dark:text-blue-400 text-xs mt-0.5">
+          <p className="font-semibold text-teal-700 dark:text-teal-300 text-sm">{L("Loadmetre (LDM) Calculator", "Calculateur de Mètres Linéaires (ML)")}</p>
+          <p className="text-teal-600 dark:text-teal-400 text-xs mt-0.5">
             {L("A Loadmetre (LDM) represents 1 metre of trailer floor length × full trailer width (2.4 m). Used for groupage and partial loads across Europe.", "Un mètre linéaire (ML) représente 1 mètre de longueur de plancher × pleine largeur de remorque (2,4 m). Utilisé pour les envois groupage et les chargements partiels en Europe.")}
           </p>
         </div>
@@ -106,27 +106,27 @@ export default function LdmCalc() {
       <div className="grid md:grid-cols-2 gap-6">
         {/* Inputs */}
         <div className="space-y-4">
-          <h3 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Cargo Details", "Détails de la marchandise")}</h3>
+          <h3 className="font-bold text-[#2e6f6a] dark:text-teal-300">{L("Cargo Details", "Détails de la marchandise")}</h3>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Pallet type", "Type de palette")}</label>
+            <label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">{L("Pallet type", "Type de palette")}</label>
             <select value={palletKey} onChange={e => setPalletKey(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40">
+              className="w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40">
               {PALLET_TYPES.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
             </select>
           </div>
 
           {palletKey === "custom" && (
-            <div className="grid grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+            <div className="grid grid-cols-2 gap-3 bg-stone-50 dark:bg-stone-800/60 rounded-xl p-3 border border-stone-200 dark:border-stone-700">
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Length (m)", "Longueur (m)")}</label>
+                <label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">{L("Length (m)", "Longueur (m)")}</label>
                 <input type="number" step="0.01" min="0.4" max="2.4" value={customL} onChange={e => setCustomL(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
+                  className="w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Width (m)", "Largeur (m)")}</label>
+                <label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">{L("Width (m)", "Largeur (m)")}</label>
                 <input type="number" step="0.01" min="0.4" max="2.4" value={customW} onChange={e => setCustomW(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
+                  className="w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40" />
               </div>
             </div>
           )}
@@ -138,16 +138,16 @@ export default function LdmCalc() {
             { label: L("Cargo weight per pallet (kg)", "Poids marchandise par palette (kg)"), val: cargoWeightPerPallet, set: setCargoWeightPerPallet, min: "0", max: "2000", step: "10" },
           ].map(({ label, val, set, min, max, step }) => (
             <div key={label}>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{label}</label>
+              <label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">{label}</label>
               <input type="number" min={min} max={max} step={step} value={val} onChange={e => set(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2456a6]/40" />
+                className="w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40" />
             </div>
           ))}
         </div>
 
         {/* Results */}
         <div className="space-y-4">
-          <h3 className="font-bold text-[#2456a6] dark:text-blue-300">{L("Results", "Résultats")}</h3>
+          <h3 className="font-bold text-[#2e6f6a] dark:text-teal-300">{L("Results", "Résultats")}</h3>
 
           {/* Main result */}
           <div className={`rounded-xl p-5 border-2 ${result.fits ? "border-green-400 bg-green-50 dark:bg-green-900/20" : "border-amber-400 bg-amber-50 dark:bg-amber-900/20"}`}>
@@ -160,7 +160,7 @@ export default function LdmCalc() {
               </span>
             </div>
             <p className={`text-sm font-semibold ${result.fits ? "text-green-700 dark:text-green-300" : "text-amber-600 dark:text-amber-400"}`}>{result.freightClass}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
               {result.ldmPerPallet.toFixed(3)} LDM {L("per pallet", "par palette")} · {result.perRow} {L("pallets/row", "pal./rangée")}
             </p>
           </div>
@@ -172,17 +172,17 @@ export default function LdmCalc() {
               { label: L("Total volume", "Volume total"), val: `${result.volTotal.toFixed(1)} m³`, sub: `/ ${(TRAILER_L * TRAILER_W * TRAILER_H).toFixed(0)} m³` },
               { label: L("Total weight", "Poids total"), val: `${(result.totalKg / 1000).toFixed(2)} t`, sub: `/ 24 t` },
             ].map(({ label, val, sub }) => (
-              <div key={label} className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 text-center border border-slate-200 dark:border-slate-700">
-                <div className="text-[10px] text-slate-400 mb-1">{label}</div>
-                <div className="font-bold text-slate-800 dark:text-slate-100 text-sm">{val}</div>
-                <div className="text-[10px] text-slate-400">{sub}</div>
+              <div key={label} className="bg-stone-50 dark:bg-stone-800/60 rounded-xl p-3 text-center border border-stone-200 dark:border-stone-700">
+                <div className="text-[10px] text-stone-400 mb-1">{label}</div>
+                <div className="font-bold text-stone-800 dark:text-stone-100 text-sm">{val}</div>
+                <div className="text-[10px] text-stone-400">{sub}</div>
               </div>
             ))}
           </div>
 
           {/* Progress bars */}
           <div className="space-y-3">
-            {bar(result.ldmPct, `LDM — ${result.ldmTotal.toFixed(2)} / ${TRAILER_L} m`, result.ldmPct > 90 ? "bg-amber-500" : result.ldmPct > 70 ? "bg-amber-400" : "bg-blue-500")}
+            {bar(result.ldmPct, `LDM — ${result.ldmTotal.toFixed(2)} / ${TRAILER_L} m`, result.ldmPct > 90 ? "bg-amber-500" : result.ldmPct > 70 ? "bg-amber-400" : "bg-teal-500")}
             {bar(result.weightPct, `${L("Weight", "Poids")} — ${(result.totalKg / 1000).toFixed(2)} / 24 t`, result.weightPct > 90 ? "bg-amber-500" : result.weightPct > 70 ? "bg-amber-400" : "bg-green-500")}
             {bar(result.volPct, `${L("Volume", "Volume")} — ${result.volTotal.toFixed(1)} / ${(TRAILER_L * TRAILER_W * TRAILER_H).toFixed(0)} m³`, result.volPct > 90 ? "bg-amber-500" : "bg-amber-500")}
           </div>
@@ -191,13 +191,13 @@ export default function LdmCalc() {
 
       {/* Reference table */}
       <div>
-        <h3 className="font-bold text-[#2456a6] dark:text-blue-300 mb-3">{L("Standard LDM Reference", "Référence ML standard")}</h3>
+        <h3 className="font-bold text-[#2e6f6a] dark:text-teal-300 mb-3">{L("Standard LDM Reference", "Référence ML standard")}</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 dark:bg-slate-700/50 text-left">
+              <tr className="bg-stone-50 dark:bg-stone-700/50 text-left">
                 {[L("Pallet", "Palette"), "LDM/pal.", L("Pallets/row", "Pal./rangée"), L("Max in 13.6m trailer", "Max en semi 13,6m"), L("Freight type", "Type d'envoi")].map(h => (
-                  <th key={h} className="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-600">{h}</th>
+                  <th key={h} className="px-3 py-2 text-xs font-semibold text-stone-600 dark:text-stone-300 border-b border-stone-200 dark:border-stone-600">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -208,18 +208,18 @@ export default function LdmCalc() {
                 { name: "Demi-EUR (80×60)", ldm: "0.27", pRow: 4, max: 68, type: "Groupage" },
                 { name: "EUR 2 (120×100)", ldm: "0.60", pRow: 2, max: 22, type: L("Groupage / FTL", "Groupage / FTL") },
               ].map(r => (
-                <tr key={r.name} className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="px-3 py-2.5 font-medium text-slate-800 dark:text-slate-200">{r.name}</td>
-                  <td className="px-3 py-2.5 font-mono text-blue-600 dark:text-blue-400">{r.ldm} LDM</td>
-                  <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">{r.pRow}</td>
-                  <td className="px-3 py-2.5 font-semibold text-slate-700 dark:text-slate-200">{r.max}</td>
-                  <td className="px-3 py-2.5 text-slate-500 dark:text-slate-400">{r.type}</td>
+                <tr key={r.name} className="border-b border-stone-100 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800/40">
+                  <td className="px-3 py-2.5 font-medium text-stone-800 dark:text-stone-200">{r.name}</td>
+                  <td className="px-3 py-2.5 font-mono text-teal-600 dark:text-teal-400">{r.ldm} LDM</td>
+                  <td className="px-3 py-2.5 text-stone-600 dark:text-stone-300">{r.pRow}</td>
+                  <td className="px-3 py-2.5 font-semibold text-stone-700 dark:text-stone-200">{r.max}</td>
+                  <td className="px-3 py-2.5 text-stone-500 dark:text-stone-400">{r.type}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-slate-400 mt-2">* {L("Trailer: 13.6m × 2.4m × 2.7m, max 24t. LDM = pallet length ÷ pallets per row.", "Semi-remorque : 13,6m × 2,4m × 2,7m, max 24t. ML = longueur palette ÷ palettes par rangée.")}</p>
+        <p className="text-xs text-stone-400 mt-2">* {L("Trailer: 13.6m × 2.4m × 2.7m, max 24t. LDM = pallet length ÷ pallets per row.", "Semi-remorque : 13,6m × 2,4m × 2,7m, max 24t. ML = longueur palette ÷ palettes par rangée.")}</p>
       </div>
     </div>
   );

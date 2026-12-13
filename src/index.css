@@ -275,28 +275,28 @@
 
 /* Lazard Transport identity — sampled from public/logo.png */
 :root {
-  --lazard-cream: #f3e3bd;
-  --lazard-paper: #fbf4df;
-  --lazard-blue: #2456a6;
-  --lazard-blue-dark: #1d478c;
-  --lazard-navy: #163a6b;
-  --lazard-ink: #201a17;
+  --lazard-cream: #f0e7d3;
+  --lazard-paper: #faf6ec;
+  --lazard-blue: #2e6f6a;
+  --lazard-blue-dark: #255954;
+  --lazard-navy: #1f4d4a;
+  --lazard-ink: #26211c;
 }
 body { background: var(--lazard-paper); color: var(--lazard-ink); }
-.dark body { background: #211d1a; color: #f7ecd2; }
+.dark body { background: #221e1a; color: #f5efe3; }
 h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.015em; }
 [dir="rtl"] body, [dir="rtl"] h1, [dir="rtl"] h2 { font-family: 'Cairo', 'Source Sans 3', sans-serif; }
 ::selection { background: var(--lazard-navy); color: white; }
 /* Editorial flat colour instead of generic blue/violet gradients. */
 [class*="bg-gradient-to-"] { background-image: none !important; background-color: var(--lazard-blue); }
-.dark [class*="bg-gradient-to-"] { background-color: #2b2521; }
-.bg-white { background-color: #fffaf0 !important; }
-.dark .dark\:bg-slate-800, .dark .dark\:bg-slate-900, .dark .dark\:bg-slate-950 { background-color: #2b2521 !important; }
-.dark .dark\:bg-slate-700 { background-color: #3a312b !important; }
-.text-slate-500, .text-slate-400 { color: #75685d !important; }
-.dark .dark\:text-slate-300, .dark .dark\:text-slate-400 { color: #d8c9ae !important; }
-.border-slate-200, .border-slate-100 { border-color: #e3d2ae !important; }
-.dark .dark\:border-slate-700, .dark .dark\:border-slate-600 { border-color: #4a3f36 !important; }
+.dark [class*="bg-gradient-to-"] { background-color: #292420; }
+.bg-white { background-color: #fffdf7 !important; }
+.dark .dark\:bg-slate-800, .dark .dark\:bg-slate-900, .dark .dark\:bg-slate-950 { background-color: #292420 !important; }
+.dark .dark\:bg-slate-700 { background-color: #38302a !important; }
+.text-slate-500, .text-slate-400 { color: #776a5c !important; }
+.dark .dark\:text-slate-300, .dark .dark\:text-slate-400 { color: #d6c9b4 !important; }
+.border-slate-200, .border-slate-100 { border-color: #ddd0b8 !important; }
+.dark .dark\:border-slate-700, .dark .dark\:border-slate-600 { border-color: #4a4038 !important; }
 
 /* Trip print / PDF export */
 .trip-print{display:none}
@@ -304,16 +304,27 @@ h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.0
   @page{size:A4;margin:14mm}
   body *{visibility:hidden!important}
   .trip-print,.trip-print *{visibility:visible!important}
-  .trip-print{display:block!important;position:absolute;inset:0 auto auto 0;width:100%;color:#201a17;background:#fff;font-family:Georgia,serif}
-  .trip-print header{border-bottom:3px solid #2456a6;padding-bottom:12px;margin-bottom:18px}
-  .trip-print-kicker{color:#163a6b;font:700 11px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase}
-  .trip-print h1{font-size:28px;margin:4px 0;color:#2456a6}
-  .trip-print h2{font-size:19px;margin:20px 0 8px;color:#2456a6}
+  .trip-print{display:block!important;position:absolute;inset:0 auto auto 0;width:100%;color:#26211c;background:#fff;font-family:Georgia,serif}
+  .trip-print header{border-bottom:3px solid #2e6f6a;padding-bottom:12px;margin-bottom:18px}
+  .trip-print-kicker{color:#1f4d4a;font:700 11px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+  .trip-print h1{font-size:28px;margin:4px 0;color:#2e6f6a}
+  .trip-print h2{font-size:19px;margin:20px 0 8px;color:#2e6f6a}
   .trip-print h3{font-size:15px;margin:14px 0 6px}
   .trip-print table{width:100%;border-collapse:collapse;margin:8px 0 12px;font:12px Arial,sans-serif}
-  .trip-print th,.trip-print td{border:1px solid #d8c9ae;padding:6px 8px;text-align:left;vertical-align:top}
-  .trip-print th{background:#f3e3bd}
+  .trip-print th,.trip-print td{border:1px solid #d6c9b4;padding:6px 8px;text-align:left;vertical-align:top}
+  .trip-print th{background:#f0e7d3}
   .trip-print p,.trip-print footer{font:12px/1.5 Arial,sans-serif}
-  .trip-print footer{border-top:2px solid #163a6b;margin-top:20px;padding-top:10px}
+  .trip-print footer{border-top:2px solid #1f4d4a;margin-top:20px;padding-top:10px}
   .trip-print section,.trip-print tr{break-inside:avoid}
+}
+
+/* World shipping map: gently flowing sea routes */
+@keyframes sea-route-flow {
+  to { stroke-dashoffset: -130; }
+}
+.sea-route-dash {
+  animation: sea-route-flow 9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sea-route-dash { animation: none; }
 }

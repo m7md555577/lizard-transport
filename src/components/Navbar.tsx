@@ -23,20 +23,20 @@ export default function Navbar() {
   const linkClass = (active: boolean) =>
     `px-4 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${
       active
-        ? "bg-[#2456a6] text-white dark:bg-[#2f6fb4]"
-        : "text-[#201a17] dark:text-[#f7ecd2] hover:bg-[#f3e3bd] dark:hover:bg-[#3a312b]"
+        ? "bg-[#2e6f6a] text-white dark:bg-[#3a857c]"
+        : "text-[#26211c] dark:text-[#f5efe3] hover:bg-[#f0e7d3] dark:hover:bg-[#38302a]"
     }`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#e3d2ae] bg-[#fbf4df]/95 backdrop-blur dark:border-[#4a3f36] dark:bg-[#211d1a]/95">
+    <header className="sticky top-0 z-50 border-b border-[#ddd0b8] bg-[#faf6ec]/95 backdrop-blur dark:border-[#4a4038] dark:bg-[#221e1a]/95">
       <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-3 px-4">
         <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="Lazard Transport">
           <img src="/logo.png" alt="Logo Lazard Transport" className="h-12 w-12 rounded-full object-contain" />
           <span className="hidden leading-tight sm:block">
-            <span className="font-display block text-lg font-bold text-[#2456a6] dark:text-[#f7ecd2]">
+            <span className="font-display block text-lg font-bold text-[#2e6f6a] dark:text-[#f5efe3]">
               {lang === "ar" ? "لازار للنقل" : "Lazard Transport"}
             </span>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#163a6b]">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#1f4d4a]">
               {lang === "ar" ? "ثانوية سيمون لازار" : "Lycée Simon Lazard"}
             </span>
           </span>
@@ -49,27 +49,27 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <div className="flex overflow-hidden rounded-full border border-[#e3d2ae] dark:border-[#4a3f36]">
+          <div className="flex overflow-hidden rounded-full border border-[#ddd0b8] dark:border-[#4a4038]">
             {(["fr", "en", "ar"] as Lang[]).map(l => (
               <button key={l} onClick={() => setLang(l)} title={LANG_NAMES[l]}
-                className={`px-3 py-2 text-xs font-bold ${lang === l ? "bg-[#201a17] text-[#fbf4df] dark:bg-[#f3e3bd] dark:text-[#201a17]" : "text-[#75685d] dark:text-[#d8c9ae]"}`}>
+                className={`px-3 py-2 text-xs font-bold ${lang === l ? "bg-[#26211c] text-[#faf6ec] dark:bg-[#f0e7d3] dark:text-[#26211c]" : "text-[#776a5c] dark:text-[#d6c9b4]"}`}>
                 {LANG_LABELS[l]}
               </button>
             ))}
           </div>
           <button onClick={toggleTheme} aria-label={L("Toggle theme", "Changer le thème", "تغيير المظهر")}
-            className="rounded-full border border-[#e3d2ae] p-2.5 text-[#2456a6] dark:border-[#4a3f36] dark:text-[#f3e3bd]">
+            className="rounded-full border border-[#ddd0b8] p-2.5 text-[#2e6f6a] dark:border-[#4a4038] dark:text-[#f0e7d3]">
             {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
           </button>
         </div>
 
-        <button className="p-2 text-[#201a17] dark:text-[#f7ecd2] lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
+        <button className="p-2 text-[#26211c] dark:text-[#f5efe3] lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
 
       {open && (
-        <div className="border-t border-[#e3d2ae] px-4 pb-5 pt-3 dark:border-[#4a3f36] lg:hidden">
+        <div className="border-t border-[#ddd0b8] px-4 pb-5 pt-3 dark:border-[#4a4038] lg:hidden">
           <nav className="grid gap-1" aria-label="Navigation mobile">
             {links.map(link => (
               <Link key={link.href} href={link.href} onClick={() => setOpen(false)}
@@ -81,12 +81,12 @@ export default function Navbar() {
           <div className="mt-4 flex gap-2">
             {(["fr", "en", "ar"] as Lang[]).map(l => (
               <button key={l} onClick={() => { setLang(l); setOpen(false); }}
-                className={`flex-1 rounded-full py-2.5 text-sm font-bold ${lang === l ? "bg-[#2456a6] text-white" : "bg-[#f3e3bd] text-[#201a17] dark:bg-[#3a312b] dark:text-[#f7ecd2]"}`}>
+                className={`flex-1 rounded-full py-2.5 text-sm font-bold ${lang === l ? "bg-[#2e6f6a] text-white" : "bg-[#f0e7d3] text-[#26211c] dark:bg-[#38302a] dark:text-[#f5efe3]"}`}>
                 {LANG_NAMES[l]}
               </button>
             ))}
             <button onClick={toggleTheme} aria-label={L("Toggle theme", "Changer le thème", "تغيير المظهر")}
-              className="rounded-full border border-[#e3d2ae] px-4 dark:border-[#4a3f36]">
+              className="rounded-full border border-[#ddd0b8] px-4 dark:border-[#4a4038]">
               {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
           </div>

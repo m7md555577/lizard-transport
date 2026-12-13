@@ -39,7 +39,7 @@ export default function SchoolNotice() {
       aria-hidden={!visible}
     >
       <div
-        className="absolute inset-0 bg-slate-950/25 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-stone-950/25 backdrop-blur-[2px]"
         aria-hidden="true"
       />
 
@@ -47,28 +47,28 @@ export default function SchoolNotice() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="school-notice-title"
-        className={`relative w-full max-w-3xl overflow-hidden rounded-2xl border border-[#D9B75F]/50 bg-[#fffdf8] shadow-2xl transition-transform duration-300 dark:border-slate-600 dark:bg-slate-800 ${
-          visible ? "translate-y-0" : "translate-y-8"
+        className={`relative w-full max-w-3xl overflow-hidden rounded-2xl border border-[#c4744e]/50 bg-[#fffdf7] shadow-2xl transition-transform duration-300 dark:border-stone-600 dark:bg-stone-800 ${
+          visible ? "transtone-y-0" : "transtone-y-8"
         }`}
       >
-        <div className="h-1 bg-gradient-to-r from-[#2456a6] via-[#f3e3bd] to-[#163a6b]" />
+        <div className="h-1 bg-[#c4744e]" />
 
         <div className="flex gap-3 p-4 sm:gap-5 sm:p-6">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1A2E4A] text-[#F8F0E1] sm:h-12 sm:w-12">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1f4d4a] text-[#f5efe3] sm:h-12 sm:w-12">
             <AlertTriangle className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
           </div>
 
           <div className="min-w-0 flex-1">
-            <h2 id="school-notice-title" className="text-base font-bold text-[#1A2E4A] sm:text-lg dark:text-white">
+            <h2 id="school-notice-title" className="text-base font-bold text-[#1f4d4a] sm:text-lg dark:text-white">
               ⚠️ Information
             </h2>
 
-            <div className="mt-3 space-y-2 text-sm leading-6 text-slate-700 dark:text-slate-200 sm:text-[15px]">
+            <div className="mt-3 space-y-2 text-sm leading-6 text-stone-700 dark:text-stone-200 sm:text-[15px]">
               <p>Ce site web a été réalisé dans le cadre d’un projet scolaire de Bac Pro Transport – année 2025-2026.</p>
               <p>Il s’agit d’un projet réalisé à des fins éducatives et scolaires.</p>
               <p>Les informations présentes sur ce site sont destinées principalement aux élèves et à la découverte du domaine du transport et de la logistique.</p>
               <p>En continuant sur ce site, vous reconnaissez avoir pris connaissance de cette information.</p>
-              <p className="pt-1 font-semibold text-[#1A2E4A] dark:text-blue-200">
+              <p className="pt-1 font-semibold text-[#1f4d4a] dark:text-teal-200">
                 Projet réalisé par :<br />
                 Hussein Ali Mohamed
               </p>
@@ -78,7 +78,7 @@ export default function SchoolNotice() {
               <button
                 type="button"
                 onClick={acknowledge}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1A2E4A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2A4A7A] focus:outline-none focus:ring-2 focus:ring-[#D9B75F] focus:ring-offset-2 dark:focus:ring-offset-slate-800"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1f4d4a] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2e6f6a] focus:outline-none focus:ring-2 focus:ring-[#c4744e] focus:ring-offset-2 dark:focus:ring-offset-stone-800"
               >
                 <Check className="h-4 w-4" aria-hidden="true" />
                 Compris

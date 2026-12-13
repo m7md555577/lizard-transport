@@ -10,7 +10,7 @@ import {
 import type { GlossaryCategory, GlossaryEntry } from "@/lib/glossary";
 
 // Searchable school glossary in the Lazard logo palette
-// (cream #f3e3bd / paper #fbf4df / blue #2456a6 / navy #163a6b / ink #201a17).
+// (cream #f0e7d3 / paper #faf6ec / blue #2e6f6a / navy #1f4d4a / ink #26211c).
 // The "ask billemax" button hands the question to the chatbot through a
 // window CustomEvent, so this component stays decoupled from Chatbot.tsx.
 
@@ -76,40 +76,40 @@ function askChatbot(question: string) {
 function GlossaryCard({ entry, lang }: { entry: GlossaryEntry; lang: Lang }) {
   const t = TEXT[lang];
   return (
-    <article className="flex flex-col rounded-2xl border border-[#e3d2ae] bg-[#fffaf0] p-4 shadow-sm dark:border-[#4a3f35] dark:bg-[#2b2521]">
+    <article className="flex flex-col rounded-2xl border border-[#ddd0b8] bg-[#fffdf7] p-4 shadow-sm dark:border-[#4a4038] dark:bg-[#292420]">
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h3 className="text-base font-bold text-[#1d478c] dark:text-[#f3e3bd]">
+        <h3 className="text-base font-bold text-[#255954] dark:text-[#f0e7d3]">
           {entry.term[lang]}
         </h3>
-        <span className="shrink-0 rounded-full bg-[#f3e3bd] px-2 py-0.5 text-[10px] font-semibold text-[#201a17] dark:bg-[#2456a6] dark:text-white">
+        <span className="shrink-0 rounded-full bg-[#f0e7d3] px-2 py-0.5 text-[10px] font-semibold text-[#26211c] dark:bg-[#2e6f6a] dark:text-white">
           {GLOSSARY_CATEGORY_LABELS[entry.category][lang]}
         </span>
       </div>
-      <p className="text-sm leading-relaxed text-[#201a17] dark:text-[#f7ecd2]">
+      <p className="text-sm leading-relaxed text-[#26211c] dark:text-[#f5efe3]">
         {entry.definition[lang]}
       </p>
       {entry.formula && (
-        <p className="mt-2 rounded-lg bg-[#fbf4df] px-2.5 py-1.5 text-xs font-medium text-[#1d478c] dark:bg-[#211d1a] dark:text-[#f3e3bd]">
+        <p className="mt-2 rounded-lg bg-[#faf6ec] px-2.5 py-1.5 text-xs font-medium text-[#255954] dark:bg-[#221e1a] dark:text-[#f0e7d3]">
           <span className="font-bold">{t.formula} : </span>
           {entry.formula}
         </p>
       )}
       {entry.example && (
-        <p className="mt-2 text-xs leading-relaxed text-[#75685d] dark:text-[#d8c9ae]">
+        <p className="mt-2 text-xs leading-relaxed text-[#776a5c] dark:text-[#d6c9b4]">
           <span className="font-bold">{t.example} : </span>
           {entry.example[lang]}
         </p>
       )}
       {entry.mistake && (
-        <p className="mt-2 border-s-2 border-[#163a6b] ps-2 text-xs leading-relaxed text-[#75685d] dark:text-[#d8c9ae]">
-          <span className="font-bold text-[#163a6b]">{t.mistake} : </span>
+        <p className="mt-2 border-s-2 border-[#1f4d4a] ps-2 text-xs leading-relaxed text-[#776a5c] dark:text-[#d6c9b4]">
+          <span className="font-bold text-[#1f4d4a]">{t.mistake} : </span>
           {entry.mistake[lang]}
         </p>
       )}
       <button
         type="button"
         onClick={() => askChatbot(t.question(entry.term[lang]))}
-        className="mt-auto inline-flex items-center gap-1.5 self-start pt-3 text-xs font-bold text-[#2456a6] transition hover:text-[#163a6b] dark:text-[#f3e3bd] dark:hover:text-[#e8c97a]"
+        className="mt-auto inline-flex items-center gap-1.5 self-start pt-3 text-xs font-bold text-[#2e6f6a] transition hover:text-[#1f4d4a] dark:text-[#f0e7d3] dark:hover:text-[#e0a37e]"
       >
         <MessageCircle className="h-3.5 w-3.5" />
         {t.ask}
@@ -138,20 +138,20 @@ export default function Glossary() {
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-8">
-      <div className="mb-6 rounded-3xl bg-[#2456a6] px-5 py-6 text-white shadow-md dark:bg-[#1d478c]">
+      <div className="mb-6 rounded-3xl bg-[#2e6f6a] px-5 py-6 text-white shadow-md dark:bg-[#255954]">
         <h2 className="flex items-center gap-2 text-2xl font-extrabold">
-          <BookOpen className="h-6 w-6 text-[#f3e3bd]" />
+          <BookOpen className="h-6 w-6 text-[#f0e7d3]" />
           {t.title}
         </h2>
-        <p className="mt-1 max-w-2xl text-sm text-[#f3e3bd]">{t.subtitle}</p>
+        <p className="mt-1 max-w-2xl text-sm text-[#f0e7d3]">{t.subtitle}</p>
         <label className="relative mt-4 block max-w-xl">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#75685d]" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -transtone-y-1/2 text-[#776a5c]" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t.search}
-            className="w-full rounded-xl border border-[#e3d2ae] bg-[#fffaf0] py-2.5 pe-3 ps-9 text-sm text-[#201a17] placeholder:text-[#75685d] focus:outline-none focus:ring-2 focus:ring-[#163a6b]/60"
+            className="w-full rounded-xl border border-[#ddd0b8] bg-[#fffdf7] py-2.5 pe-3 ps-9 text-sm text-[#26211c] placeholder:text-[#776a5c] focus:outline-none focus:ring-2 focus:ring-[#1f4d4a]/60"
           />
         </label>
       </div>
@@ -162,8 +162,8 @@ export default function Glossary() {
           onClick={() => setCategory("all")}
           className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
             category === "all"
-              ? "bg-[#163a6b] text-white"
-              : "bg-[#f3e3bd] text-[#201a17] hover:bg-[#2456a6] hover:text-white dark:bg-[#3a312b] dark:text-[#f7ecd2]"
+              ? "bg-[#1f4d4a] text-white"
+              : "bg-[#f0e7d3] text-[#26211c] hover:bg-[#2e6f6a] hover:text-white dark:bg-[#38302a] dark:text-[#f5efe3]"
           }`}
         >
           {t.all} ({GLOSSARY.length})
@@ -175,8 +175,8 @@ export default function Glossary() {
             onClick={() => setCategory(cat)}
             className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
               category === cat
-                ? "bg-[#163a6b] text-white"
-                : "bg-[#f3e3bd] text-[#201a17] hover:bg-[#2456a6] hover:text-white dark:bg-[#3a312b] dark:text-[#f7ecd2]"
+                ? "bg-[#1f4d4a] text-white"
+                : "bg-[#f0e7d3] text-[#26211c] hover:bg-[#2e6f6a] hover:text-white dark:bg-[#38302a] dark:text-[#f5efe3]"
             }`}
           >
             {GLOSSARY_CATEGORY_LABELS[cat][lang]}
@@ -185,7 +185,7 @@ export default function Glossary() {
       </div>
 
       {results.length === 0 ? (
-        <p className="rounded-2xl border border-[#e3d2ae] bg-[#fffaf0] p-5 text-sm text-[#75685d] dark:border-[#4a3f35] dark:bg-[#2b2521] dark:text-[#d8c9ae]">
+        <p className="rounded-2xl border border-[#ddd0b8] bg-[#fffdf7] p-5 text-sm text-[#776a5c] dark:border-[#4a4038] dark:bg-[#292420] dark:text-[#d6c9b4]">
           {t.empty}
         </p>
       ) : (

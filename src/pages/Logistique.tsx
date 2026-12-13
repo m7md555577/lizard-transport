@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import {
-  AlertTriangle, BookOpen, Calculator, FileText, Globe, GraduationCap, Leaf, Truck,
+  AlertTriangle, BookOpen, Calculator, FileText, Forklift, Globe, GraduationCap, Leaf, Truck,
 } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
 import LogisticsTools from "@/pages/LogisticsTools";
 import Documents from "@/pages/Documents";
 import Glossary from "@/components/Glossary";
 import BacProQuiz from "@/components/BacProQuiz";
+import LoadingGame from "@/components/LoadingGame";
 import { SectionBar, SectionHub, pickTri, triText, type HubSection } from "@/components/SectionHub";
 import { resolveLogistiqueSection, type LogistiqueSection } from "@/lib/sections";
 
@@ -52,6 +53,11 @@ const SECTIONS: HubSection<LogistiqueSection>[] = [
     description: triText("Organise drivers, vehicles and deliveries.", "Organiser chauffeurs, véhicules et livraisons.", "تنظيم السائقين والمركبات والتسليمات."),
   },
   {
+    id: "jeu", icon: Forklift,
+    label: triText("Truck loading game", "Jeu de chargement", "لعبة تحميل الشاحنة"),
+    description: triText("Drag pallets into the 13.6 m trailer, fill % and LDM score.", "Glissez les palettes dans la remorque de 13,6 m, % de remplissage et ML.", "اسحب المنصات إلى مقطورة 13.6 م، نسبة الامتلاء والمتر الطولي."),
+  },
+  {
     id: "geography", icon: Globe,
     label: triText("Geo challenge", "Géo Challenge", "تحدي الجغرافيا"),
     description: triText("Test your knowledge of places and routes.", "Tester vos connaissances des lieux et des routes.", "اختبر معرفتك بالأماكن والطرق."),
@@ -93,13 +99,13 @@ export default function Logistique() {
 
   return (
     <div>
-      <div className="border-b border-[#e3d2ae] bg-[#f3e3bd] dark:border-[#4a3f36] dark:bg-[#2b2521]">
+      <div className="border-b border-[#ddd0b8] bg-[#f0e7d3] dark:border-[#4a4038] dark:bg-[#292420]">
         <div className="mx-auto max-w-6xl px-4 pb-8 pt-10">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#163a6b]">Lazard Transport</p>
-          <h1 className="text-4xl font-bold text-[#201a17] dark:text-[#f7ecd2] md:text-5xl">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#1f4d4a]">Lazard Transport</p>
+          <h1 className="text-4xl font-bold text-[#26211c] dark:text-[#f5efe3] md:text-5xl">
             {L("Logistics", "Logistique", "اللوجستيك")}
           </h1>
-          <p className="mt-3 max-w-3xl text-lg text-[#5f5348] dark:text-[#d8c9ae]">
+          <p className="mt-3 max-w-3xl text-lg text-[#6b5f52] dark:text-[#d6c9b4]">
             {L("Choose a subsection below. Only the part you open is displayed — no giant page to scroll through. The Incoterms table lives in Transport.",
                "Choisissez une sous-section ci-dessous. Seule la partie ouverte s'affiche — pas de page géante à faire défiler. La table des Incoterms est dans Transport.",
                "اختر قسمًا فرعيًا أدناه. يظهر فقط الجزء الذي تفتحه — دون صفحة ضخمة للتمرير. جدول الإنكوترمز موجود في النقل.")}
@@ -133,6 +139,7 @@ export default function Logistique() {
             {active === "co2" && <LogisticsTools tool="co2" />}
             {active === "dispatch" && <LogisticsTools tool="dispatch" />}
             {active === "geography" && <LogisticsTools tool="geography" />}
+            {active === "jeu" && <LoadingGame />}
           </>
         )}
       </div>
