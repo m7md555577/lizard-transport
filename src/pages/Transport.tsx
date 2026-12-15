@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from "react-leaflet";
-import L from "leaflet";
+import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
   AlertCircle, ArrowRight, BedDouble, Calculator, CheckCircle2, Clock3,
@@ -14,6 +14,7 @@ import TripSimulation from "@/components/TripSimulation";
 const WorldShippingMap = lazy(() => import("@/components/WorldShippingMap"));
 import { compareTrips, downsamplePolyline, estimateCo2Kg, loadSavedTrips, persistSavedTrips, type SavedTrip } from "@/lib/trips";
 import { buildSchedule, type Block, type BlockType, type Schedule } from "@/lib/driverPlan";
+import { pointAlongPolyline, routeStops } from "@/lib/visuals";
 
 /*
  * Unified Transport experience.
@@ -22,8 +23,8 @@ import { buildSchedule, type Block, type BlockType, type Schedule } from "@/lib/
  * Geocoding: Nominatim (OpenStreetMap). Routing: OSRM. Map: Leaflet.
  */
 
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
+delete (Leaflet.Icon.Default.prototype as any)._getIconUrl;
+Leaflet.Icon.Default.mergeOptions({
   iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
@@ -72,7 +73,7 @@ async function getRoute(from: Place, to: Place): Promise<RouteResult> {
 function FitBounds({ points }: { points: [number, number][] }) {
   const map = useMap();
   useEffect(() => {
-    if (points.length >= 2) map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
+    if (points.length >= 2) map.fitBounds(Leaflet.latLngBounds(points), { padding: [40, 40] });
   }, [points, map]);
   return null;
 }
@@ -366,6 +367,20 @@ export default function Transport() {
   const labelCls = "mb-1.5 block text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]";
   const cardCls = "rounded-3xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]";
 
+  // Break/rest stops at their real position along the searched route
+  // (cumulative driving km -> fraction of the polyline), matching the
+  // timeline blocks one-to-one.
+  const stopMarkers = route && schedule
+    ? routeStops(schedule.blocks.map(b => ({ type: b.type, minutes: b.minutes, km: b.km, leg: b.leg })), totalDistanceKm)
+        .map(stop => ({ stop, block: schedule.blocks[stop.blockIndex], pos: pointAlongPolyline(route.polyline, stop.fraction) }))
+        .filter((x): x is typeof x & { pos: [number, number] } => Boolean(x.pos))
+    : [];
+  const stopIcon = (type: "break" | "rest") => Leaflet.divIcon({
+    className: "",
+    html: `<div style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9999px;background:${type === "break" ? "#f39c12" : "#162c66"};color:#fff;font-size:15px;font-weight:700;border:2.5px solid #fff;box-shadow:0 2px 8px rgba(15,23,42,.45)">${type === "break" ? "☕" : "☾"}</div>`,
+    iconSize: [30, 30], iconAnchor: [15, 15],
+  });
+
   const milestones = schedule ? [
     { label: L("Loading starts", "Début du chargement", "بدء التحميل"), at: schedule.blocks[0]?.start ?? new Date(departure), done: true },
     { label: L("Departure after loading", "Départ après chargement", "الانطلاق بعد التحميل"), at: schedule.blocks.find(b => b.type === "drive")?.start, done: true },
@@ -651,12 +666,30 @@ export default function Transport() {
                       <FitBounds points={route.polyline} />
                       <Marker position={[route.from.lat, route.from.lon]}><Popup>{route.from.display}</Popup></Marker>
                       <Marker position={[route.to.lat, route.to.lon]}><Popup>{route.to.display}</Popup></Marker>
+                      {stopMarkers.map(({ stop, block, pos }) => (
+                        <Marker key={stop.blockIndex} position={pos} icon={stopIcon(stop.type)}>
+                          <Popup>
+                            <strong>{blockLabel(block).title}</strong><br />
+                            {L("Stop here after", "Arrêt ici après", "التوقف هنا بعد")} ≈ {stop.drivenKm} km
+                            {roundTrip ? ` · ${stop.leg === 2 ? L("return leg", "trajet retour", "رحلة العودة") : L("outbound leg", "trajet aller", "رحلة الذهاب")}` : ""}<br />
+                            {L("Arrival at stop", "Arrivée à l'arrêt", "الوصول إلى التوقف")} : {fmtDateTime(block.start, lang)}<br />
+                            {L("Departure after", "Départ après", "الانطلاق بعد")} {fmtDur(block.minutes)} : {fmtDateTime(block.end, lang)}<br />
+                            <span>{blockLabel(block).detail}</span>
+                          </Popup>
+                        </Marker>
+                      ))}
                     </>
                   )}
                 </MapContainer>
               </div>
             </div>
             <div className={`${cardCls} lg:col-span-2`}>
+              {stopMarkers.length > 0 && (
+                <p className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#4b5563] dark:text-[#cbd5e1]">
+                  <span>☕ {L("Break stop on the route (click the marker)", "Arrêt pause sur l'itinéraire (cliquez le marqueur)", "توقف استراحة على المسار (اضغط العلامة)")}</span>
+                  <span>☾ {L("Daily-rest stop on the route", "Arrêt repos journalier sur l'itinéraire", "توقف راحة يومية على المسار")}</span>
+                </p>
+              )}
               <h3 className="flex items-center gap-2 font-bold"><Clock3 className="h-5 w-5 text-[#1e3a8a] dark:text-[#f4c06a]" />{L("Planned tracking", "Suivi prévisionnel", "التتبع المخطط")}</h3>
               <p className="mt-1 text-xs text-[#64748b] dark:text-[#cbd5e1]">
                 {L("Planned milestones from your trip — this school site has no live GPS tracking.",

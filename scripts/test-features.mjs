@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { compareTrips, downsamplePolyline, estimateCo2Kg, parseSavedTrips } from "../src/lib/trips.ts";
 import { QUIZ_CATEGORIES, QUIZ_QUESTIONS, shuffleQuestions } from "../src/lib/quiz.ts";
 import { resolveLogistiqueSection, resolveTransportSection } from "../src/lib/sections.ts";
-import { simulationAt, pointAlongPolyline, INCO_CHAIN, INCO_ORDER, gameScore, canPlace, GAME_SLOTS } from "../src/lib/visuals.ts";
+import { simulationAt, pointAlongPolyline, routeStops, INCO_CHAIN, INCO_ORDER, gameScore, canPlace, GAME_SLOTS } from "../src/lib/visuals.ts";
 import { SHIP_POINTS, SEA_ROUTES, smoothRoute } from "../src/lib/shipping.ts";
 import { buildSchedule } from "../src/lib/driverPlan.ts";
 let passed=0;const failures=[];
@@ -136,5 +136,23 @@ check("sim return halfway back",Math.abs(simulationAt(rtSim,45+180+45+45+45+90,4
 const rtEnd=simulationAt(rtSim,99999,420);
 check("sim round trip ends at origin",rtEnd.finished&&rtEnd.fraction===0&&rtEnd.progressFraction===1&&rtEnd.drivenKm===420);
 check("transport aller-retour toggle",transport.includes("Aller-retour")&&transport.includes("roundTrip")&&transport.includes("ذهاب وعودة"));
+
+// Break/rest stop positions along any searched route (generic, no hard-coded cities)
+const stops210=routeStops(rtSim,420);
+check("turnaround stop at destination",stops210.length===1&&stops210[0].type==="break"&&stops210[0].fraction===1&&stops210[0].drivenKm===210);
+check("turnaround stop times offset",stops210[0].startOffsetMin===270&&stops210[0].endOffsetMin===315);
+// Berlin -> Munich ~585 km at 80 km/h: break after 4h30 = 360 km along the route
+const bm=buildSchedule({...baseOpts,distanceKm:585,avgSpeedKmh:80});
+const bmStops=routeStops(bm.blocks.map(b=>({type:b.type,minutes:b.minutes,km:b.km,leg:b.leg})),585);
+check("berlin-munich one break stop",bmStops.length===1&&bmStops[0].type==="break"&&bmStops[0].minutes===45,JSON.stringify(bmStops));
+check("berlin-munich stop at 360km",bmStops[0].drivenKm===360&&Math.abs(bmStops[0].fraction-360/585)<0.01,`frac ${bmStops[0].fraction}`);
+check("berlin-munich stop clock offset",bmStops[0].startOffsetMin===45+270&&bmStops[0].endOffsetMin===45+270+45);
+// Round trip stops mirror back along the same polyline
+const plStops=routeStops(pl.blocks.map(b=>({type:b.type,minutes:b.minutes,km:b.km,leg:b.leg})),930);
+check("paris-lyon stops count",plStops.length===3,JSON.stringify(plStops.map(x=>x.type)));
+check("paris-lyon outbound break fraction",Math.abs(plStops[0].fraction-405/465)<0.02,`frac ${plStops[0].fraction}`);
+check("paris-lyon turnaround at destination",plStops[1].fraction===1);
+check("paris-lyon return rest mirrored",plStops[2].type==="rest"&&plStops[2].leg===2&&plStops[2].fraction>0&&plStops[2].fraction<0.3,`frac ${plStops[2].fraction}`);
+check("stop markers on leaflet map",transport.includes("routeStops")&&transport.includes("stopMarkers")&&transport.includes("Arrêt ici après"));
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);

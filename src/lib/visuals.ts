@@ -68,6 +68,59 @@ export function simulationAt(blocks: SimBlock[], elapsedMin: number, totalKm: nu
   return { elapsedMin: elapsed, totalMin, blockIndex: -1, block: null, inBlockMin: 0, drivenKm: 0, totalKm, fraction: 0, progressFraction: 0, finished: true };
 }
 
+export interface RouteStop {
+  blockIndex: number;
+  type: "break" | "rest";
+  leg: 1 | 2;
+  minutes: number;
+  /** 0..1 position along the one-way route polyline (1 = destination) */
+  fraction: number;
+  /** cumulative km driven in the whole journey when the stop starts */
+  drivenKm: number;
+  /** minutes from trip start when the stop starts / ends */
+  startOffsetMin: number;
+  endOffsetMin: number;
+}
+
+/**
+ * Geographic stop positions for every break/daily-rest block, computed
+ * generically from cumulative driving km along whatever route was searched
+ * (any origin/destination in the world). Outbound stops sit at
+ * driven/legKm along the polyline; return stops mirror back from the
+ * destination. Turnaround stops sit at the destination (fraction 1).
+ */
+export function routeStops(blocks: SimBlock[], totalKm: number): RouteStop[] {
+  const totalDriveMin = blocks.filter(b => b.type === "drive").reduce((s, b) => s + b.minutes, 0);
+  const blockKmOf = (b: SimBlock) => b.type === "drive"
+    ? (b.km ?? (totalDriveMin > 0 ? (b.minutes / totalDriveMin) * totalKm : 0))
+    : 0;
+  const hasReturn = blocks.some(b => b.leg === 2);
+  const legKm = hasReturn
+    ? blocks.filter(b => b.leg !== 2).reduce((sum, b) => sum + blockKmOf(b), 0) || totalKm / 2
+    : totalKm;
+  const stops: RouteStop[] = [];
+  let offset = 0;
+  let drivenKm = 0;
+  let legDrivenKm = 0;
+  blocks.forEach((b, i) => {
+    if (b.type === "break" || b.type === "rest") {
+      const along = legKm > 0 ? Math.min(1, legDrivenKm / legKm) : 0;
+      stops.push({
+        blockIndex: i, type: b.type, leg: b.leg ?? 1, minutes: b.minutes,
+        fraction: b.leg === 2 ? 1 - along : along,
+        drivenKm: Math.round(drivenKm),
+        startOffsetMin: offset, endOffsetMin: offset + b.minutes,
+      });
+    }
+    const km = blockKmOf(b);
+    drivenKm += km;
+    if (blocks[i + 1]?.leg === 2 && b.leg !== 2) legDrivenKm = 0;
+    else legDrivenKm += km;
+    offset += b.minutes;
+  });
+  return stops;
+}
+
 /** Point at `fraction` (0..1) of a polyline's length. Points are [lat, lon]. */
 export function pointAlongPolyline(points: [number, number][], fraction: number): [number, number] | null {
   if (!points.length) return null;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BedDouble, Coffee, Forklift, Package, Pause, Play, RotateCcw, Truck } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
-import { pointAlongPolyline, simulationAt, type SimBlock } from "@/lib/visuals";
+import { pointAlongPolyline, routeStops, simulationAt, type SimBlock } from "@/lib/visuals";
 
 /*
  * Animated trip simulation: a truck moves along the route while a time
@@ -89,7 +89,7 @@ export default function TripSimulation(props: TripSimulationProps) {
     { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
   // Project polyline into an SVG viewBox (simple equirectangular fit).
-  const { path, truckXY, fromXY, toXY } = useMemo(() => {
+  const { path, truckXY, fromXY, toXY, stops } = useMemo(() => {
     const W = 800, H = 360, pad = 46;
     const lats = polyline.map(p => p[0]), lons = polyline.map(p => p[1]);
     const minLat = Math.min(...lats), maxLat = Math.max(...lats);
@@ -104,8 +104,12 @@ export default function TripSimulation(props: TripSimulationProps) {
     const pts = polyline.map(proj);
     const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
     const truck = pointAlongPolyline(polyline, state.fraction);
-    return { path: d, truckXY: truck ? proj(truck) : pts[0], fromXY: pts[0], toXY: pts[pts.length - 1] };
-  }, [polyline, state.fraction]);
+    const stops = routeStops(blocks, totalKm).map(stop => {
+      const at = pointAlongPolyline(polyline, stop.fraction);
+      return { ...stop, xy: at ? proj(at) : pts[0] };
+    });
+    return { path: d, truckXY: truck ? proj(truck) : pts[0], fromXY: pts[0], toXY: pts[pts.length - 1], stops };
+  }, [polyline, state.fraction, blocks, totalKm]);
 
   const status = (() => {
     if (state.finished) return { icon: <Package className="h-5 w-5" />, text: blocks.some(b => b.leg === 2) ? L("Back at origin — round trip finished.", "Retour au départ — aller-retour terminé.", "عاد إلى الانطلاق — انتهت رحلة الذهاب والعودة.") : L("Delivered — trip finished.", "Livré — trajet terminé.", "تم التسليم — انتهت الرحلة.") };
@@ -154,6 +158,21 @@ export default function TripSimulation(props: TripSimulationProps) {
         <text x={toXY[0]} y={toXY[1] - 18} textAnchor="middle" fontSize="17" fontWeight="700" fill="currentColor">
           {isDemo ? "Lyon" : (props.toLabel ?? "")}
         </text>
+        {stops.map(stop => {
+          const arrive = new Date(start.getTime() + stop.startOffsetMin * 60000);
+          const leave = new Date(start.getTime() + stop.endOffsetMin * 60000);
+          const label = stop.type === "break"
+            ? L(`Break ${stop.minutes} min`, `Pause ${stop.minutes} min`, `استراحة ${stop.minutes} دقيقة`)
+            : L(`Daily rest ${Math.round(stop.minutes / 60)}h`, `Repos journalier ${Math.round(stop.minutes / 60)} h`, `راحة يومية ${Math.round(stop.minutes / 60)} ساعات`);
+          return (
+            <g key={stop.blockIndex} transform={`translate(${stop.xy[0]},${stop.xy[1]})`}>
+              <title>{`${label} · ≈ ${stop.drivenKm} km · ${fmtClock(arrive)} → ${fmtClock(leave)}`}</title>
+              <circle r="14" fill={stop.type === "break" ? "#f39c12" : "#162c66"} stroke="#ffffff" strokeWidth="2.5" />
+              <text textAnchor="middle" dy="5" fontSize="13" fontWeight="700" fill="#ffffff">{stop.type === "break" ? "☕" : "☾"}</text>
+              <text y="-20" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="currentColor">{label} · {fmtClock(arrive)}</text>
+            </g>
+          );
+        })}
         <g transform={`translate(${truckXY[0]},${truckXY[1]})`}>
           <circle r="21" fill="#162c66" stroke="#ffffff" strokeWidth="3" />
           <g fill="#ffffff"><rect x="-13" y="-8" width="16" height="11" rx="1.5"/><path d="M3,-4 h6 l4,4 v3 h-10 z"/><circle cx="-8" cy="5" r="3" fill="#0f172a"/><circle cx="8" cy="5" r="3" fill="#0f172a"/></g>
