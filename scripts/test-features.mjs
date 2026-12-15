@@ -4,6 +4,7 @@ import { QUIZ_CATEGORIES, QUIZ_QUESTIONS, shuffleQuestions } from "../src/lib/qu
 import { resolveLogistiqueSection, resolveTransportSection } from "../src/lib/sections.ts";
 import { simulationAt, pointAlongPolyline, INCO_CHAIN, INCO_ORDER, gameScore, canPlace, GAME_SLOTS } from "../src/lib/visuals.ts";
 import { SHIP_POINTS, SEA_ROUTES, smoothRoute } from "../src/lib/shipping.ts";
+import { buildSchedule } from "../src/lib/driverPlan.ts";
 let passed=0;const failures=[];
 const check=(name,ok,detail="")=>ok?passed++:failures.push(`${name} ${detail}`);
 check("corrupted storage -> []",parseSavedTrips("{nope").length===0);
@@ -102,5 +103,38 @@ const cookie=readFileSync(new URL("../src/components/CookieNotice.tsx",import.me
 check("cookie notice honest",cookie.includes("no tracking")&&cookie.includes("local storage")&&cookie.includes("tous droits réservés"));
 const home=readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8");
 check("globe lazy on home",home.includes('lazy(() => import("@/components/Globe"))'));
+
+// Round-trip driver planning (aller-retour on the existing one-way timeline)
+const baseOpts={start:new Date("2026-12-16T06:00:00"),avgSpeedKmh:70,loadingMin:45,unloadingMin:45,splitBreak:false,useExtension:false,extensionsAlreadyUsed:0,reducedRest:false,reducedAlreadyUsed:0};
+// 210 km at 70 km/h = 3h driving each way: break must appear at turnaround
+const rt=buildSchedule({...baseOpts,distanceKm:210,roundTrip:true});
+check("round trip flag/totals",rt.roundTrip&&rt.totalDistanceKm===420&&rt.legDistanceKm===210&&rt.drivingMin===360);
+check("round trip sequence",rt.blocks.map(b=>b.type).join(",")==="loading,drive,unloading,break,loading,drive,unloading",rt.blocks.map(b=>b.type).join(","));
+check("round trip turnaround break",rt.blocks[3].turnaround===true&&rt.blocks[3].minutes===45&&rt.breakMin===45);
+check("round trip legs",rt.blocks[1].leg===1&&rt.blocks[5].leg===2&&rt.blocks[5].km===210);
+check("round trip destination arrival",rt.destinationArrival.getTime()-baseOpts.start.getTime()===(45+180+45)*60000);
+check("round trip home arrival",rt.arrival.getTime()-baseOpts.start.getTime()===(45+180+45+45+45+180+45)*60000);
+check("round trip other work x2",rt.otherWorkMin===180);
+// One-way unchanged
+const ow=buildSchedule({...baseOpts,distanceKm:210});
+check("one-way unchanged",!ow.roundTrip&&ow.totalDistanceKm===210&&ow.blocks.map(b=>b.type).join(",")==="loading,drive,unloading"&&ow.breakMin===0&&ow.arrival.getTime()===ow.destinationArrival.getTime());
+// Paris-Lyon scale: 465 km at 90 km/h each way -> breaks + daily rest, limits respected
+const pl=buildSchedule({...baseOpts,distanceKm:465,avgSpeedKmh:90,roundTrip:true});
+check("paris-lyon totals",pl.totalDistanceKm===930&&pl.drivingMin===620,`driving ${pl.drivingMin}`);
+check("paris-lyon has break and rest",pl.breakMin>=45&&pl.restMin>=660,`break ${pl.breakMin} rest ${pl.restMin}`);
+check("paris-lyon return leg present",pl.blocks.some(b=>b.leg===2&&b.type==="drive")&&pl.blocks[pl.blocks.length-1].type==="unloading"&&pl.blocks[pl.blocks.length-1].leg===2);
+for(const d of pl.days)check(`paris-lyon day ${d.day} driving limit`,d.drivingMin<=540,`got ${d.drivingMin}`);
+{let since=0,ok=true;for(const b of pl.blocks){if(b.type==="drive"){since+=b.minutes;if(since>270)ok=false;}else if((b.type==="break"&&b.minutes>=45)||b.type==="rest")since=0;}check("paris-lyon never >4h30 continuous",ok);}
+// Split break round trip still completes both legs
+const rtSplit=buildSchedule({...baseOpts,distanceKm:210,roundTrip:true,splitBreak:true});
+check("round trip split completes",rtSplit.drivingMin===360&&rtSplit.blocks.some(b=>b.leg===2&&b.type==="drive"));
+// Simulation goes there and back
+const rtSim=rt.blocks.map(b=>({type:b.type,minutes:b.minutes,km:b.km,leg:b.leg}));
+check("sim outbound halfway",Math.abs(simulationAt(rtSim,45+90,420).fraction-0.5)<0.01);
+check("sim at destination",Math.abs(simulationAt(rtSim,45+180+45,420).fraction-1)<0.01);
+check("sim return halfway back",Math.abs(simulationAt(rtSim,45+180+45+45+45+90,420).fraction-0.5)<0.01);
+const rtEnd=simulationAt(rtSim,99999,420);
+check("sim round trip ends at origin",rtEnd.finished&&rtEnd.fraction===0&&rtEnd.progressFraction===1&&rtEnd.drivenKm===420);
+check("transport aller-retour toggle",transport.includes("Aller-retour")&&transport.includes("roundTrip")&&transport.includes("ذهاب وعودة"));
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);

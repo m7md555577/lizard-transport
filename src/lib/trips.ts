@@ -3,11 +3,15 @@ export interface TripInputs {
   departure: string; avgSpeed: string; loadingMin: string; unloadingMin: string;
   splitBreak: boolean; useExtension: boolean; extensionsAlreadyUsed: string;
   reducedRest: boolean; reducedAlreadyUsed: string;
+  /** aller-retour; absent on trips saved before the feature existed */
+  roundTrip?: boolean;
 }
 export interface TripSummary {
   distanceKm: number; costEur: number; durationMin: number; drivingMin: number;
   breakMin: number; restMin: number; otherWorkMin: number; arrivalIso: string;
   pallets: number; cartons: number | null; co2Kg: number;
+  /** distanceKm/cost/duration already cover both legs when true */
+  roundTrip?: boolean;
 }
 export interface SavedTrip {
   id: string; name: string; savedAt: string; inputs: TripInputs; summary: TripSummary;

@@ -13,6 +13,7 @@ import { resolveTransportSection, type TransportSection } from "@/lib/sections";
 import TripSimulation from "@/components/TripSimulation";
 const WorldShippingMap = lazy(() => import("@/components/WorldShippingMap"));
 import { compareTrips, downsamplePolyline, estimateCo2Kg, loadSavedTrips, persistSavedTrips, type SavedTrip } from "@/lib/trips";
+import { buildSchedule, type Block, type BlockType, type Schedule } from "@/lib/driverPlan";
 
 /*
  * Unified Transport experience.
@@ -31,15 +32,6 @@ L.Icon.Default.mergeOptions({
 const RATE_PER_KM = 1.2; // pedagogical estimate, kept from the former Calculator
 const RATE_PER_PALLET = 5;
 
-// EU Regulation (EC) No 561/2006 — the limits modelled here.
-const MAX_CONTINUOUS_DRIVE_MIN = 270; // 4h30, then a break of at least 45 min
-const BREAK_MIN = 45;
-const SPLIT_FIRST_MIN = 15; // split break: at least 15 min, then at least 30 min
-const SPLIT_SECOND_MIN = 30;
-const MAX_DAILY_DRIVE_MIN = 540; // 9h
-const MAX_DAILY_DRIVE_EXT_MIN = 600; // 10h, at most twice a week
-const REGULAR_DAILY_REST_MIN = 660; // 11h
-const REDUCED_DAILY_REST_MIN = 540; // 9h, at most 3 between two weekly rests
 
 type Tri = { en: string; fr: string; ar: string };
 const pick = (lang: Lang, t: Tri) => (lang === "ar" ? t.ar : lang === "en" ? t.en : t.fr);
@@ -52,16 +44,6 @@ interface RouteResult {
   polyline: [number, number][];
 }
 
-type BlockType = "loading" | "drive" | "break" | "rest" | "unloading";
-interface Block {
-  type: BlockType; day: number; start: Date; end: Date; minutes: number;
-  km?: number; reduced?: boolean; splitPart?: 1 | 2;
-}
-interface Schedule {
-  blocks: Block[]; days: { day: number; blocks: Block[]; drivingMin: number; limitMin: number }[];
-  arrival: Date; drivingMin: number; breakMin: number; restMin: number; otherWorkMin: number;
-  extensionsUsed: number; reducedRestsUsed: number;
-}
 
 async function geocode(address: string): Promise<Place> {
   const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1`;
@@ -108,141 +90,6 @@ const fmtTime = (d: Date, lang: Lang) =>
   d.toLocaleTimeString(lang === "ar" ? "ar" : lang === "en" ? "en-GB" : "fr-FR", { hour: "2-digit", minute: "2-digit" });
 const fmtDay = (d: Date, lang: Lang) =>
   d.toLocaleDateString(lang === "ar" ? "ar" : lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long" });
-
-interface ScheduleOptions {
-  start: Date; distanceKm: number; avgSpeedKmh: number;
-  loadingMin: number; unloadingMin: number;
-  splitBreak: boolean; useExtension: boolean; extensionsAlreadyUsed: number;
-  reducedRest: boolean; reducedAlreadyUsed: number;
-}
-
-/**
- * Builds the driver timeline.
- * - Loading/unloading are "other work": they do not count as driving and do
- *   not reset the 4h30 counter, but they do use up the day's amplitude.
- * - Amplitude: the daily rest must be completed within 24h of the end of the
- *   previous rest, so a day followed by an 11h rest can span at most 13h,
- *   and a day followed by a reduced 9h rest at most 15h.
- * - Weekly driving (56h) and weekly rest are NOT modelled; the counters for
- *   10h extensions (max 2/week) and reduced rests (max 3 between two weekly
- *   rests) start from the values the driver declares.
- */
-export function buildSchedule(o: ScheduleOptions): Schedule {
-  const totalDrivingMin = Math.round((o.distanceKm / o.avgSpeedKmh) * 60);
-  const blocks: Block[] = [];
-  let cursor = new Date(o.start);
-  let day = 1;
-  let remainingDrive = totalDrivingMin;
-  let extensionsLeft = o.useExtension ? Math.max(0, 2 - o.extensionsAlreadyUsed) : 0;
-  let reducedLeft = o.reducedRest ? Math.max(0, 3 - o.reducedAlreadyUsed) : 0;
-  let extensionsUsed = 0;
-  let reducedRestsUsed = 0;
-
-  const push = (type: BlockType, minutes: number, extra: Partial<Block> = {}) => {
-    if (minutes <= 0) return;
-    const start = new Date(cursor);
-    cursor = new Date(cursor.getTime() + minutes * 60000);
-    blocks.push({ type, day, start, end: new Date(cursor), minutes, ...extra });
-  };
-
-  // State for the current "day" (period between two daily rests).
-  let dayStart = new Date(cursor);
-  let dayDriven = 0;
-  let sinceBreak = 0; // driving since last break/rest of at least 45 min (or completed split)
-  let splitFirstTaken = false;
-  let dayLimit = MAX_DAILY_DRIVE_MIN;
-  let dayUsesExtension = false;
-
-  const amplitudeLimit = () => 24 * 60 - (reducedLeft > 0 ? REDUCED_DAILY_REST_MIN : REGULAR_DAILY_REST_MIN);
-  const elapsedToday = () => (cursor.getTime() - dayStart.getTime()) / 60000;
-
-  const decideDayLimit = () => {
-    // Use a 10h extension only when the remaining driving actually needs it.
-    dayUsesExtension = extensionsLeft > 0 && remainingDrive > MAX_DAILY_DRIVE_MIN;
-    dayLimit = dayUsesExtension ? MAX_DAILY_DRIVE_EXT_MIN : MAX_DAILY_DRIVE_MIN;
-  };
-  decideDayLimit();
-
-  const takeDailyRest = () => {
-    const reduced = reducedLeft > 0;
-    if (reduced) { reducedLeft--; reducedRestsUsed++; }
-    if (dayUsesExtension && dayDriven > MAX_DAILY_DRIVE_MIN) { extensionsLeft--; extensionsUsed++; }
-    push("rest", reduced ? REDUCED_DAILY_REST_MIN : REGULAR_DAILY_REST_MIN, { reduced });
-    day++;
-    dayStart = new Date(cursor);
-    dayDriven = 0; sinceBreak = 0; splitFirstTaken = false;
-    decideDayLimit();
-  };
-
-  push("loading", o.loadingMin);
-
-  let guard = 0;
-  while (remainingDrive > 0 && guard++ < 500) {
-    // Break due before driving further?
-    const breakThreshold = o.splitBreak && !splitFirstTaken ? MAX_CONTINUOUS_DRIVE_MIN / 2 : MAX_CONTINUOUS_DRIVE_MIN;
-    if (sinceBreak >= breakThreshold) {
-      const breakLen = o.splitBreak ? (splitFirstTaken ? SPLIT_SECOND_MIN : SPLIT_FIRST_MIN) : BREAK_MIN;
-      // If the break no longer fits in today's amplitude, rest instead.
-      if (elapsedToday() + breakLen > amplitudeLimit() || dayDriven >= dayLimit) {
-        takeDailyRest();
-        continue;
-      }
-      push("break", breakLen, o.splitBreak ? { splitPart: splitFirstTaken ? 2 : 1 } : {});
-      if (o.splitBreak && !splitFirstTaken) {
-        // 15 min taken; the 4h30 counter keeps running: the 30 min part is
-        // still owed before cumulative driving since the last full break
-        // (or rest) exceeds 4h30.
-        splitFirstTaken = true;
-      } else {
-        splitFirstTaken = false;
-        sinceBreak = 0;
-      }
-      continue;
-    }
-
-    if (dayDriven >= dayLimit || elapsedToday() >= amplitudeLimit()) {
-      takeDailyRest();
-      continue;
-    }
-
-    const untilBreak = breakThreshold - sinceBreak;
-    const untilDayLimit = dayLimit - dayDriven;
-    const untilAmplitude = amplitudeLimit() - elapsedToday();
-    const chunk = Math.min(remainingDrive, untilBreak, untilDayLimit, untilAmplitude);
-    if (chunk <= 0) { takeDailyRest(); continue; }
-
-    push("drive", chunk, { km: Math.round((chunk / 60) * o.avgSpeedKmh) });
-    remainingDrive -= chunk;
-    dayDriven += chunk;
-    sinceBreak += chunk;
-  }
-
-  // Unloading is other work: if it would push the day past its amplitude,
-  // the daily rest comes first and unloading happens the next day.
-  if (o.unloadingMin > 0 && elapsedToday() + o.unloadingMin > amplitudeLimit()) {
-    takeDailyRest();
-  }
-  push("unloading", o.unloadingMin);
-  if (dayUsesExtension && dayDriven > MAX_DAILY_DRIVE_MIN) extensionsUsed++;
-
-  const sum = (type: BlockType) => blocks.filter(b => b.type === type).reduce((s, b) => s + b.minutes, 0);
-  const dayNumbers = [...new Set(blocks.map(b => b.day))];
-  return {
-    blocks,
-    days: dayNumbers.map(d => {
-      const dayBlocks = blocks.filter(b => b.day === d);
-      const drivingMin = dayBlocks.filter(b => b.type === "drive").reduce((s, b) => s + b.minutes, 0);
-      return { day: d, blocks: dayBlocks, drivingMin, limitMin: drivingMin > MAX_DAILY_DRIVE_MIN ? MAX_DAILY_DRIVE_EXT_MIN : MAX_DAILY_DRIVE_MIN };
-    }),
-    arrival: new Date(cursor),
-    drivingMin: sum("drive"),
-    breakMin: sum("break"),
-    restMin: sum("rest"),
-    otherWorkMin: sum("loading") + sum("unloading"),
-    extensionsUsed,
-    reducedRestsUsed,
-  };
-}
 
 const SECTIONS: HubSection<TransportSection>[] = [
   {
@@ -313,6 +160,7 @@ export default function Transport() {
   const [extensionsAlreadyUsed, setExtensionsAlreadyUsed] = useState("0");
   const [reducedRest, setReducedRest] = useState(false);
   const [reducedAlreadyUsed, setReducedAlreadyUsed] = useState("0");
+  const [roundTrip, setRoundTrip] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -399,29 +247,32 @@ export default function Transport() {
       extensionsAlreadyUsed: Math.round(num(extensionsAlreadyUsed) || 0),
       reducedRest,
       reducedAlreadyUsed: Math.round(num(reducedAlreadyUsed) || 0),
+      roundTrip,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, departure, avgSpeed, loadingMin, unloadingMin, splitBreak, useExtension, extensionsAlreadyUsed, reducedRest, reducedAlreadyUsed, validation.length]);
+  }, [route, departure, avgSpeed, loadingMin, unloadingMin, splitBreak, useExtension, extensionsAlreadyUsed, reducedRest, reducedAlreadyUsed, roundTrip, validation.length]);
 
   const palletCount = Math.max(0, Math.round(num(pallets) || 0));
   const cartons = cartonsPerPallet.trim() ? Math.round(num(cartonsPerPallet) || 0) : null;
-  const distanceCost = route ? route.distanceKm * RATE_PER_KM : 0;
-  const palletCost = palletCount * RATE_PER_PALLET;
+  const legCount = roundTrip ? 2 : 1;
+  const totalDistanceKm = route ? route.distanceKm * legCount : 0;
+  const distanceCost = totalDistanceKm * RATE_PER_KM;
+  const palletCost = palletCount * RATE_PER_PALLET * legCount;
   const totalCost = distanceCost + palletCost;
   const money = (v: number) => v.toLocaleString(lang === "ar" ? "ar" : lang === "en" ? "en-GB" : "fr-FR", { style: "currency", currency: "EUR" });
 
-  const co2Kg = route ? estimateCo2Kg(route.distanceKm, palletCount) : 0;
+  const co2Kg = route ? estimateCo2Kg(totalDistanceKm, palletCount) : 0;
   const updateSaved = (next: SavedTrip[]) => { setSavedTrips(next); persistSavedTrips(next); };
   const saveCurrentTrip = () => {
     if (!route || !schedule) return;
-    const fallback = `${route.from.label} → ${route.to.label}`;
+    const fallback = roundTrip ? `${route.from.label} ⇄ ${route.to.label}` : `${route.from.label} → ${route.to.label}`;
     const trip: SavedTrip = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: tripName.trim() || fallback,
       savedAt: new Date().toISOString(),
-      inputs: { origin, destination, pallets, cartonsPerPallet, departure, avgSpeed, loadingMin, unloadingMin, splitBreak, useExtension, extensionsAlreadyUsed, reducedRest, reducedAlreadyUsed },
+      inputs: { origin, destination, pallets, cartonsPerPallet, departure, avgSpeed, loadingMin, unloadingMin, splitBreak, useExtension, extensionsAlreadyUsed, reducedRest, reducedAlreadyUsed, roundTrip },
       summary: {
-        distanceKm: route.distanceKm, costEur: totalCost,
+        distanceKm: totalDistanceKm, costEur: totalCost, roundTrip,
         durationMin: Math.round((schedule.arrival.getTime() - new Date(departure).getTime()) / 60000),
         drivingMin: schedule.drivingMin, breakMin: schedule.breakMin, restMin: schedule.restMin,
         otherWorkMin: schedule.otherWorkMin, arrivalIso: schedule.arrival.toISOString(),
@@ -438,7 +289,7 @@ export default function Transport() {
     setOrigin(i.origin); setDestination(i.destination); setPallets(i.pallets); setCartonsPerPallet(i.cartonsPerPallet);
     setDeparture(i.departure); setAvgSpeed(i.avgSpeed); setLoadingMin(i.loadingMin); setUnloadingMin(i.unloadingMin);
     setSplitBreak(i.splitBreak); setUseExtension(i.useExtension); setExtensionsAlreadyUsed(i.extensionsAlreadyUsed);
-    setReducedRest(i.reducedRest); setReducedAlreadyUsed(i.reducedAlreadyUsed);
+    setReducedRest(i.reducedRest); setReducedAlreadyUsed(i.reducedAlreadyUsed); setRoundTrip(Boolean(i.roundTrip));
     setRoute(trip.route); setError(null);
     setSaveMessage(L(`Loaded “${trip.name}”.`, `« ${trip.name} » chargé.`, `تم تحميل «${trip.name}».`));
     goToSection("prix");
@@ -451,16 +302,37 @@ export default function Transport() {
 
   const blockLabel = (b: Block): { title: string; detail: string } => {
     switch (b.type) {
-      case "loading": return { title: L("Loading (other work)", "Chargement (autre tâche)", "التحميل (عمل آخر)"), detail: L("Counts in the day's amplitude, not as driving; does not reset the 4h30 counter.", "Compte dans l'amplitude de la journée, pas comme conduite ; ne remet pas le compteur 4 h 30 à zéro.", "يُحسب في مدة اليوم لا كقيادة، ولا يعيد عدّاد 4س30 إلى الصفر.") };
-      case "unloading": return { title: L("Unloading (other work)", "Déchargement (autre tâche)", "التفريغ (عمل آخر)"), detail: L("End of the trip after unloading.", "Fin du trajet après le déchargement.", "نهاية الرحلة بعد التفريغ.") };
-      case "drive": return { title: `${L("Driving", "Conduite", "قيادة")} ${fmtDur(b.minutes)}`, detail: `≈ ${b.km} km ${L("at", "à", "بسرعة")} ${num(avgSpeed)} km/h` };
+      case "loading": return {
+        title: b.leg === 2
+          ? L("Return loading (other work)", "Chargement retour (autre tâche)", "تحميل العودة (عمل آخر)")
+          : L("Loading (other work)", "Chargement (autre tâche)", "التحميل (عمل آخر)"),
+        detail: b.leg === 2
+          ? L("Same loading time as outbound, reused for the return leg. Other work: does not reset the 4h30 counter.", "Même temps de chargement qu'à l'aller, réutilisé pour le retour. Autre tâche : ne remet pas le compteur 4 h 30 à zéro.", "نفس وقت التحميل في الذهاب، يُعاد استعماله للعودة. عمل آخر: لا يعيد عدّاد 4س30 إلى الصفر.")
+          : L("Counts in the day's amplitude, not as driving; does not reset the 4h30 counter.", "Compte dans l'amplitude de la journée, pas comme conduite ; ne remet pas le compteur 4 h 30 à zéro.", "يُحسب في مدة اليوم لا كقيادة، ولا يعيد عدّاد 4س30 إلى الصفر."),
+      };
+      case "unloading": return {
+        title: roundTrip && b.leg === 1
+          ? L("Unloading at destination (other work)", "Déchargement à destination (autre tâche)", "التفريغ في الوجهة (عمل آخر)")
+          : roundTrip
+            ? L("Final unloading back at origin (other work)", "Déchargement final au retour (autre tâche)", "التفريغ النهائي عند العودة (عمل آخر)")
+            : L("Unloading (other work)", "Déchargement (autre tâche)", "التفريغ (عمل آخر)"),
+        detail: roundTrip && b.leg === 1
+          ? L("Arrival at destination. Break/rest, return loading and the drive back follow in the same timeline.", "Arrivée à destination. Pause/repos, chargement retour et conduite retour suivent dans le même planning.", "الوصول إلى الوجهة. تليها الاستراحة/الراحة وتحميل العودة والقيادة عودة في نفس الجدول.")
+          : L("End of the trip after unloading.", "Fin du trajet après le déchargement.", "نهاية الرحلة بعد التفريغ."),
+      };
+      case "drive": return {
+        title: `${roundTrip ? (b.leg === 2 ? L("Return driving", "Conduite retour", "قيادة العودة") : L("Outbound driving", "Conduite aller", "قيادة الذهاب")) : L("Driving", "Conduite", "قيادة")} ${fmtDur(b.minutes)}`,
+        detail: `≈ ${b.km} km ${L("at", "à", "بسرعة")} ${num(avgSpeed)} km/h${route ? ` · ${b.leg === 2 ? route.to.label : route.from.label} → ${b.leg === 2 ? route.from.label : route.to.label}` : ""}`,
+      };
       case "break": return {
         title: b.splitPart
           ? `${L("Split break", "Pause fractionnée", "استراحة مقسّمة")} ${b.splitPart}/2 — ${b.minutes} min`
           : `${L("Break", "Pause", "استراحة")} — 45 min`,
         detail: b.splitPart === 1
           ? L("First part (at least 15 min). A second part of at least 30 min must follow before exceeding 4h30 of driving.", "Première partie (au moins 15 min). Une deuxième partie d'au moins 30 min doit suivre avant de dépasser 4 h 30 de conduite.", "الجزء الأول (15 دقيقة على الأقل). يجب أن يتبعه جزء ثانٍ لا يقل عن 30 دقيقة قبل تجاوز 4س30 قيادة.")
-          : L("Mandatory after 4h30 of driving (Reg. 561/2006).", "Obligatoire après 4 h 30 de conduite (règlement 561/2006).", "إلزامية بعد 4س30 من القيادة (اللائحة 561/2006)."),
+          : b.turnaround
+            ? L("Break at the destination before the return leg: outbound + return driving would exceed 4h30, and a 45 min break at destination resets the counter (Reg. 561/2006).", "Pause à destination avant le retour : aller + retour dépasseraient 4 h 30 de conduite, et une pause de 45 min à destination remet le compteur à zéro (règlement 561/2006).", "استراحة في الوجهة قبل العودة: قيادة الذهاب + العودة ستتجاوز 4س30، واستراحة 45 دقيقة في الوجهة تعيد العدّاد إلى الصفر (اللائحة 561/2006).")
+            : L("Mandatory after 4h30 of driving (Reg. 561/2006).", "Obligatoire après 4 h 30 de conduite (règlement 561/2006).", "إلزامية بعد 4س30 من القيادة (اللائحة 561/2006)."),
       };
       case "rest": return {
         title: b.reduced
@@ -468,7 +340,9 @@ export default function Transport() {
           : L("Daily rest — 11h", "Repos journalier — 11 h", "راحة يومية — 11 ساعة"),
         detail: b.reduced
           ? L("Reduced rest: at most 3 between two weekly rests. No compensation is due for a reduced daily rest itself.", "Repos réduit : au maximum 3 entre deux repos hebdomadaires. Aucune compensation n'est due pour le repos journalier réduit lui-même.", "راحة مخفّضة: 3 كحد أقصى بين راحتين أسبوعيتين. لا تعويض مستحق عن الراحة اليومية المخفّضة نفسها.")
-          : L("Regular daily rest. The next day starts after these 11h.", "Repos journalier normal. La journée suivante commence après ces 11 h.", "راحة يومية عادية. يبدأ اليوم التالي بعد هذه الساعات الـ11."),
+          : b.turnaround
+            ? L("Daily rest at the destination before the return leg (daily driving/amplitude limit reached). The return starts after this rest.", "Repos journalier à destination avant le retour (limite de conduite/amplitude journalière atteinte). Le retour commence après ce repos.", "راحة يومية في الوجهة قبل العودة (بلغ حد القيادة/مدة اليوم). تبدأ العودة بعد هذه الراحة.")
+            : L("Regular daily rest. The next day starts after these 11h.", "Repos journalier normal. La journée suivante commence après ces 11 h.", "راحة يومية عادية. يبدأ اليوم التالي بعد هذه الساعات الـ11."),
       };
     }
   };
@@ -499,8 +373,14 @@ export default function Transport() {
       label: b.type === "break" ? L("Break", "Pause", "استراحة") : L("Daily rest", "Repos journalier", "راحة يومية"),
       at: b.start, done: false,
     })),
-    { label: L("Arrival (before unloading)", "Arrivée (avant déchargement)", "الوصول (قبل التفريغ)"), at: [...schedule.blocks].reverse().find(b => b.type === "drive")?.end, done: false },
-    { label: L("Delivered (unloading finished)", "Livré (déchargement terminé)", "تم التسليم (انتهى التفريغ)"), at: schedule.arrival, done: false },
+    ...(roundTrip ? [
+      { label: L("Arrival at destination (unloading finished)", "Arrivée à destination (déchargement terminé)", "الوصول إلى الوجهة (انتهى التفريغ)"), at: schedule.destinationArrival, done: false },
+      { label: L("Return departure (after turnaround + return loading)", "Départ retour (après pause/repos et chargement retour)", "انطلاق العودة (بعد الاستراحة/الراحة وتحميل العودة)"), at: schedule.blocks.find(b => b.leg === 2 && b.type === "drive")?.start, done: false },
+      { label: L("Back at origin (final unloading finished)", "Retour au départ (déchargement final terminé)", "العودة إلى الانطلاق (انتهى التفريغ النهائي)"), at: schedule.arrival, done: false },
+    ] : [
+      { label: L("Arrival (before unloading)", "Arrivée (avant déchargement)", "الوصول (قبل التفريغ)"), at: [...schedule.blocks].reverse().find(b => b.type === "drive")?.end, done: false },
+      { label: L("Delivered (unloading finished)", "Livré (déchargement terminé)", "تم التسليم (انتهى التفريغ)"), at: schedule.arrival, done: false },
+    ]),
   ] : [];
 
   return (
@@ -564,6 +444,28 @@ export default function Transport() {
                   <input id="destination" value={destination} onChange={e => setDestination(e.target.value)} onKeyDown={e => e.key === "Enter" && handleSubmit()}
                     placeholder={L("e.g. Lyon, France", "ex. Lyon, France", "مثال: ليون، فرنسا")} className={`${inputCls} pl-10`} />
                 </div>
+              </div>
+              <div className="sm:col-span-2">
+                <span className={labelCls}>{L("Trip type", "Type de trajet", "نوع الرحلة")}</span>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={L("Trip type", "Type de trajet", "نوع الرحلة")}>
+                  {[
+                    { value: false, label: L("One-way", "Aller simple", "ذهاب فقط"), hint: L("Origin → destination", "Départ → destination", "الانطلاق ← الوجهة") },
+                    { value: true, label: L("Round trip", "Aller-retour", "ذهاب وعودة"), hint: L("There and back, same timeline", "Aller puis retour, même planning", "ذهاب ثم عودة، في نفس الجدول") },
+                  ].map(opt => (
+                    <button key={String(opt.value)} type="button" aria-pressed={roundTrip === opt.value} onClick={() => setRoundTrip(opt.value)}
+                      className={`rounded-full px-5 py-3 text-left font-bold transition ${roundTrip === opt.value ? "bg-[#1e3a8a] text-white" : "bg-[#e6f0ff] text-[#0f172a] ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f8fafc] dark:ring-[#334155]"}`}>
+                      {opt.label}
+                      <span className={`block text-xs font-medium ${roundTrip === opt.value ? "text-[#e6f0ff]" : "text-[#64748b] dark:text-[#cbd5e1]"}`}>{opt.hint}</span>
+                    </button>
+                  ))}
+                </div>
+                {roundTrip && (
+                  <p className="mt-2 text-xs text-[#64748b] dark:text-[#cbd5e1]">
+                    {L("Return leg: same distance, speed, loading and unloading times as outbound. The timeline shows outbound driving, break/rest at destination if EU rules require it, return loading, then driving back. Distance, price and CO₂ cover both legs (same load assumed on the return).",
+                       "Retour : même distance, vitesse, temps de chargement et de déchargement qu'à l'aller. Le planning montre la conduite aller, la pause/le repos à destination si les règles UE l'exigent, le chargement retour, puis la conduite retour. Distance, prix et CO₂ couvrent les deux trajets (même chargement supposé au retour).",
+                       "العودة: نفس المسافة والسرعة وأوقات التحميل والتفريغ كما في الذهاب. يُظهر الجدول قيادة الذهاب، الاستراحة/الراحة في الوجهة إذا فرضتها قواعد الاتحاد الأوروبي، تحميل العودة، ثم القيادة عودة. المسافة والسعر وCO₂ تشمل الرحلتين (نفس الحمولة مفترضة في العودة).")}
+                  </p>
+                )}
               </div>
               <div>
                 <label className={labelCls} htmlFor="pallets">{L("Pallets", "Palettes", "المنصات")}</label>
@@ -692,11 +594,12 @@ export default function Transport() {
                 <MapPin className="h-4 w-4 text-[#1e3a8a]" />{route.from.label}
                 <ArrowRight className="h-4 w-4 text-[#64748b]" />
                 <MapPin className="h-4 w-4 text-[#162c66]" />{route.to.label}
+                {roundTrip && <span className="rounded-full bg-[#1e3a8a] px-3 py-1 text-xs font-bold text-white">{L("Round trip", "Aller-retour", "ذهاب وعودة")} · {route.to.label} → {route.from.label}</span>}
               </p>
               <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {[
-                  { label: L("Road distance", "Distance routière", "المسافة البرية"), value: `${route.distanceKm} km`, sub: L("OSRM route", "Itinéraire OSRM", "مسار OSRM") },
-                  { label: L("Pure driving time", "Temps de conduite pur", "وقت القيادة الصافي"), value: fmtDur(Math.round((route.distanceKm / (num(avgSpeed) || 70)) * 60)), sub: `${L("at", "à", "بسرعة")} ${num(avgSpeed)} km/h · OSRM ≈ ${fmtDur(route.osrmDurationMin)}` },
+                  { label: roundTrip ? L("Total distance (both legs)", "Distance totale (aller + retour)", "المسافة الكلية (ذهاب + عودة)") : L("Road distance", "Distance routière", "المسافة البرية"), value: `${totalDistanceKm} km`, sub: roundTrip ? `${route.distanceKm} km × 2 · ${L("OSRM route", "Itinéraire OSRM", "مسار OSRM")}` : L("OSRM route", "Itinéraire OSRM", "مسار OSRM") },
+                  { label: L("Pure driving time", "Temps de conduite pur", "وقت القيادة الصافي"), value: fmtDur(Math.round((totalDistanceKm / (num(avgSpeed) || 70)) * 60)), sub: `${L("at", "à", "بسرعة")} ${num(avgSpeed)} km/h · OSRM ≈ ${fmtDur(route.osrmDurationMin)}${roundTrip ? ` × 2` : ""}` },
                   { label: L("Load", "Chargement", "الحمولة"), value: `${palletCount} ${L("pallets", "palettes", "منصة")}`, sub: cartons ? `${palletCount * cartons} ${L("cartons in total", "cartons au total", "كرتون إجمالًا")}` : "EUR" },
                   { label: L("Estimated total", "Total estimé", "المجموع التقديري"), value: money(totalCost), sub: L("Pedagogical estimate", "Estimation pédagogique", "تقدير تعليمي") },
                 ].map(c => (
@@ -708,16 +611,16 @@ export default function Transport() {
                 ))}
               </div>
               <div className="mt-5 space-y-2 border-t border-[#e2e8f0] pt-4 text-sm dark:border-[#334155]">
-                <p className="flex justify-between"><span>{L("Distance", "Distance", "المسافة")} ({route.distanceKm} km × {RATE_PER_KM.toFixed(2)} €/km)</span><strong>{money(distanceCost)}</strong></p>
-                <p className="flex justify-between"><span>{L("Pallets", "Palettes", "المنصات")} ({palletCount} × {RATE_PER_PALLET.toFixed(2)} €)</span><strong>{money(palletCost)}</strong></p>
+                <p className="flex justify-between"><span>{L("Distance", "Distance", "المسافة")} ({totalDistanceKm} km{roundTrip ? ` = ${route.distanceKm} km × 2` : ""} × {RATE_PER_KM.toFixed(2)} €/km)</span><strong>{money(distanceCost)}</strong></p>
+                <p className="flex justify-between"><span>{L("Pallets", "Palettes", "المنصات")} ({palletCount} × {RATE_PER_PALLET.toFixed(2)} €{roundTrip ? ` × 2 ${L("legs", "trajets", "رحلتين")}` : ""})</span><strong>{money(palletCost)}</strong></p>
                 <p className="flex justify-between border-t border-[#e2e8f0] pt-2 text-base font-bold dark:border-[#334155]">
                   <span className="text-[#1e3a8a] dark:text-[#e6f0ff]">{L("Estimated total (excl. tax)", "Total estimé (HT)", "المجموع التقديري (دون ضريبة)")}</span>
                   <span>{money(totalCost)}</span>
                 </p>
                 <p className="pt-1 text-xs text-[#64748b] dark:text-[#cbd5e1]">
-                  {L("Simple school tariff (1.20 €/km + 5 €/pallet). A real price also depends on weight, volume/LDM, tolls, fuel, urgency and the market.",
-                     "Tarif scolaire simple (1,20 €/km + 5 €/palette). Un prix réel dépend aussi du poids, du volume/ML, des péages, du carburant, de l'urgence et du marché.",
-                     "تعرفة مدرسية بسيطة (1.20 €/كم + 5 €/منصة). السعر الحقيقي يعتمد أيضًا على الوزن والحجم ورسوم الطرق والوقود والاستعجال والسوق.")}
+                  {L("Simple school tariff (1.20 €/km + 5 €/pallet). On a round trip, distance and pallets are charged for both legs (same load assumed on the return). A real price also depends on weight, volume/LDM, tolls, fuel, urgency and the market.",
+                     "Tarif scolaire simple (1,20 €/km + 5 €/palette). En aller-retour, distance et palettes sont comptées pour les deux trajets (même chargement supposé au retour). Un prix réel dépend aussi du poids, du volume/ML, des péages, du carburant, de l'urgence et du marché.",
+                     "تعرفة مدرسية بسيطة (1.20 €/كم + 5 €/منصة). في الذهاب والعودة تُحسب المسافة والمنصات للرحلتين (نفس الحمولة مفترضة في العودة). السعر الحقيقي يعتمد أيضًا على الوزن والحجم ورسوم الطرق والوقود والاستعجال والسوق.")}
                 </p>
                 <div className="flex flex-wrap gap-3 pt-3">
                   <button onClick={() => window.print()} disabled={!schedule} className="inline-flex items-center gap-2 rounded-full bg-[#162c66] px-5 py-3 font-bold text-white disabled:opacity-50">
@@ -787,8 +690,8 @@ export default function Transport() {
           <div className="mt-6">
             <TripSimulation
               polyline={route?.polyline ?? null}
-              blocks={schedule?.blocks.map(b => ({ type: b.type, minutes: b.minutes, km: b.km })) ?? null}
-              totalKm={route?.distanceKm ?? null}
+              blocks={schedule?.blocks.map(b => ({ type: b.type, minutes: b.minutes, km: b.km, leg: b.leg })) ?? null}
+              totalKm={route ? totalDistanceKm : null}
               startDate={schedule ? new Date(departure) : null}
               fromLabel={route?.from.label}
               toLabel={route?.to.label}
@@ -828,7 +731,7 @@ export default function Transport() {
               <ul className="mt-6 grid gap-3 md:grid-cols-2">
                 {savedTrips.map(t=>(
                   <li key={t.id} className="rounded-2xl bg-[#ffffff] p-4 ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:ring-[#334155]">
-                    <strong className="block">{t.name}</strong>
+                    <strong className="block">{t.name}{t.summary.roundTrip || t.inputs.roundTrip ? <span className="ml-2 rounded-full bg-[#1e3a8a] px-2.5 py-0.5 align-middle text-xs font-bold text-white">{L("Round trip", "Aller-retour", "ذهاب وعودة")}</span> : null}</strong>
                     <span className="mt-1 block text-sm text-[#4b5563] dark:text-[#cbd5e1]">{t.summary.distanceKm} km · {money(t.summary.costEur)} · {fmtDur(t.summary.durationMin)} · {t.summary.pallets} {L("pallets","palettes","منصة")}</span>
                     <span className="block text-xs text-[#64748b] dark:text-[#cbd5e1]">{L("Arrival","Arrivée","الوصول")} {fmtDateTime(new Date(t.summary.arrivalIso),lang)} · CO₂ ≈ {t.summary.co2Kg.toFixed(1)} kg</span>
                     <span className="mt-3 flex flex-wrap gap-2">
@@ -916,8 +819,13 @@ export default function Transport() {
               <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-5">
                 {[
                   { label: L("Departure", "Départ", "الانطلاق"), value: fmtDateTime(new Date(departure), lang) },
-                  { label: L("Arrival (delivered)", "Arrivée (livré)", "الوصول (تم التسليم)"), value: fmtDateTime(schedule.arrival, lang) },
-                  { label: L("Total driving", "Conduite totale", "القيادة الإجمالية"), value: fmtDur(Math.round((route.distanceKm / (num(avgSpeed) || 70)) * 60)) },
+                  ...(roundTrip
+                    ? [
+                        { label: L("Arrival at destination", "Arrivée à destination", "الوصول إلى الوجهة"), value: fmtDateTime(schedule.destinationArrival, lang) },
+                        { label: L("Back at origin (delivered)", "Retour au départ (livré)", "العودة إلى الانطلاق (تم التسليم)"), value: fmtDateTime(schedule.arrival, lang) },
+                      ]
+                    : [{ label: L("Arrival (delivered)", "Arrivée (livré)", "الوصول (تم التسليم)"), value: fmtDateTime(schedule.arrival, lang) }]),
+                  { label: L("Total driving", "Conduite totale", "القيادة الإجمالية"), value: fmtDur(schedule.drivingMin) },
                   { label: L("Breaks + rests", "Pauses + repos", "الاستراحات + الراحة"), value: `${fmtDur(schedule.breakMin)} + ${fmtDur(schedule.restMin)}` },
                   { label: L("Other work", "Autre tâche", "عمل آخر"), value: fmtDur(schedule.otherWorkMin) },
                 ].map(c => (
@@ -928,11 +836,34 @@ export default function Transport() {
                 ))}
               </div>
               <p className="mt-3 text-sm text-[#4b5563] dark:text-[#cbd5e1]">
-                {route.from.label} → {route.to.label} · {route.distanceKm} km · {num(avgSpeed)} km/h ·{" "}
+                {route.from.label} → {route.to.label}{roundTrip ? ` → ${route.from.label} (${L("round trip", "aller-retour", "ذهاب وعودة")})` : ""} · {totalDistanceKm} km{roundTrip ? ` (${route.distanceKm} km × 2)` : ""} · {num(avgSpeed)} km/h ·{" "}
                 {L("loading", "chargement", "تحميل")} {fmtDur(num(loadingMin))} · {L("unloading", "déchargement", "تفريغ")} {fmtDur(num(unloadingMin))}
                 {schedule.extensionsUsed > 0 && <> · {schedule.extensionsUsed} × {L("10h extension used", "extension 10 h utilisée", "تمديد 10 ساعات مستخدم")}</>}
                 {schedule.reducedRestsUsed > 0 && <> · {schedule.reducedRestsUsed} × {L("reduced rest used", "repos réduit utilisé", "راحة مخفّضة مستخدمة")}</>}
               </p>
+
+              {/* Horizontal timeline of the whole plan (outbound + turnaround + return) */}
+              <div className={`${cardCls} mt-6`}>
+                <h3 className="flex items-center gap-2 font-bold"><Clock3 className="h-5 w-5 text-[#162c66] dark:text-[#f4c06a]" />{roundTrip ? L("Full timeline — outbound, turnaround, return", "Planning complet — aller, pause à destination, retour", "الجدول الكامل — ذهاب، استراحة في الوجهة، عودة") : L("Full timeline", "Planning complet", "الجدول الكامل")}</h3>
+                <div className="mt-4 flex h-9 w-full overflow-hidden rounded-full ring-1 ring-[#e2e8f0] dark:ring-[#334155]" role="img" aria-label={L("Timeline segments proportional to duration", "Segments du planning proportionnels à la durée", "أجزاء الجدول متناسبة مع المدة")}>
+                  {schedule.blocks.map((b, i) => {
+                    const total = schedule.blocks.reduce((sum, x) => sum + x.minutes, 0);
+                    const color = { loading: "#f4c06a", drive: b.leg === 2 ? "#2f54b8" : "#1e3a8a", break: "#f39c12", rest: "#64748b", unloading: "#f4c06a" }[b.type];
+                    return <div key={i} title={`${blockLabel(b).title} · ${fmtTime(b.start, lang)} → ${fmtTime(b.end, lang)} · ${fmtDur(b.minutes)}${b.km ? ` · ≈ ${b.km} km` : ""}`}
+                      style={{ width: `${Math.max(0.6, (b.minutes / total) * 100)}%`, background: color }} />;
+                  })}
+                </div>
+                <ol className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-semibold">
+                  {schedule.blocks.map((b, i) => (
+                    <li key={i} className="flex items-center gap-2">
+                      <span className={`rounded-full px-3 py-1.5 ring-1 ${b.type === "drive" ? "bg-[#1e3a8a] text-white ring-[#1e3a8a]" : b.type === "break" ? "bg-[#f39c12]/15 text-[#9a6206] ring-[#f39c12]/50 dark:text-[#f9d9a0]" : b.type === "rest" ? "bg-[#64748b]/15 ring-[#64748b]/40" : "bg-[#f4c06a]/20 ring-[#f4c06a]/60"}`}>
+                        {blockLabel(b).title} · {fmtTime(b.start, lang)}–{fmtTime(b.end, lang)}{b.km ? ` · ≈${b.km} km` : ""}
+                      </span>
+                      {i < schedule.blocks.length - 1 && <ArrowRight className="h-3.5 w-3.5 text-[#64748b]" aria-hidden />}
+                    </li>
+                  ))}
+                </ol>
+              </div>
 
               <div className="mt-6 space-y-6">
                 {schedule.days.map(d => (
@@ -1019,17 +950,17 @@ export default function Transport() {
           <header>
             <p className="trip-print-kicker">Lazard Transport · Lycée Simon Lazard</p>
             <h1>{L("Trip quote & driver plan", "Devis de trajet et planning chauffeur", "عرض الرحلة وجدول السائق")}</h1>
-            <p>{route.from.label} → {route.to.label}</p>
+            <p>{route.from.label} → {route.to.label}{roundTrip ? ` → ${route.from.label} (${L("round trip", "aller-retour", "ذهاب وعودة")})` : ""}</p>
           </header>
           <section>
             <h2>{L("Summary", "Résumé", "الملخص")}</h2>
             <table><tbody>
-              <tr><th>{L("Distance", "Distance", "المسافة")}</th><td>{route.distanceKm} km</td><th>{L("Estimated total excl. tax", "Total estimé HT", "المجموع التقديري دون ضريبة")}</th><td>{money(totalCost)}</td></tr>
-              <tr><th>{L("Departure (loading starts)", "Départ (début chargement)", "الانطلاق (بدء التحميل)")}</th><td>{fmtDateTime(new Date(departure), lang)}</td><th>{L("Arrival delivered", "Arrivée livré", "الوصول والتسليم")}</th><td>{fmtDateTime(schedule.arrival, lang)}</td></tr>
+              <tr><th>{roundTrip ? L("Total distance (both legs)", "Distance totale (aller + retour)", "المسافة الكلية (ذهاب + عودة)") : L("Distance", "Distance", "المسافة")}</th><td>{totalDistanceKm} km{roundTrip ? ` (${route.distanceKm} km × 2)` : ""}</td><th>{L("Estimated total excl. tax", "Total estimé HT", "المجموع التقديري دون ضريبة")}</th><td>{money(totalCost)}</td></tr>
+              <tr><th>{L("Departure (loading starts)", "Départ (début chargement)", "الانطلاق (بدء التحميل)")}</th><td>{fmtDateTime(new Date(departure), lang)}</td><th>{roundTrip ? L("Arrival at destination / back at origin", "Arrivée à destination / retour au départ", "الوصول إلى الوجهة / العودة إلى الانطلاق") : L("Arrival delivered", "Arrivée livré", "الوصول والتسليم")}</th><td>{roundTrip ? `${fmtDateTime(schedule.destinationArrival, lang)} / ${fmtDateTime(schedule.arrival, lang)}` : fmtDateTime(schedule.arrival, lang)}</td></tr>
               <tr><th>{L("Load", "Chargement", "الحمولة")}</th><td>{palletCount} {L("pallets", "palettes", "منصة")}{cartons ? ` · ${palletCount * cartons} ${L("cartons", "cartons", "كرتون")}` : ""}</td><th>CO₂ ≈</th><td>{co2Kg.toFixed(1)} kg</td></tr>
               <tr><th>{L("Driving / breaks / rests / other work", "Conduite / pauses / repos / autre tâche", "قيادة / استراحات / راحة / عمل آخر")}</th><td colSpan={3}>{fmtDur(schedule.drivingMin)} / {fmtDur(schedule.breakMin)} / {fmtDur(schedule.restMin)} / {fmtDur(schedule.otherWorkMin)}</td></tr>
             </tbody></table>
-            <p>{L("Cost assumptions", "Hypothèses de prix", "افتراضات السعر")} : {route.distanceKm} km × {RATE_PER_KM.toFixed(2)} €/km + {palletCount} × {RATE_PER_PALLET.toFixed(2)} € = {money(totalCost)}. {L("Average speed", "Vitesse moyenne", "السرعة المتوسطة")} {num(avgSpeed)} km/h · {L("loading", "chargement", "تحميل")} {fmtDur(num(loadingMin))} · {L("unloading", "déchargement", "تفريغ")} {fmtDur(num(unloadingMin))}.</p>
+            <p>{L("Cost assumptions", "Hypothèses de prix", "افتراضات السعر")} : {totalDistanceKm} km × {RATE_PER_KM.toFixed(2)} €/km + {palletCount} × {RATE_PER_PALLET.toFixed(2)} €{roundTrip ? ` × 2 ${L("legs (same load assumed on return)", "trajets (même chargement supposé au retour)", "رحلتين (نفس الحمولة مفترضة في العودة)")}` : ""} = {money(totalCost)}. {L("Average speed", "Vitesse moyenne", "السرعة المتوسطة")} {num(avgSpeed)} km/h · {L("loading", "chargement", "تحميل")} {fmtDur(num(loadingMin))} · {L("unloading", "déchargement", "تفريغ")} {fmtDur(num(unloadingMin))}.</p>
           </section>
           <section>
             <h2>{L("Driver timeline", "Planning chauffeur", "جدول السائق")}</h2>

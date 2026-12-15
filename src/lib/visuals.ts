@@ -3,7 +3,7 @@
  * import it directly. */
 
 export type SimBlockType = "loading" | "drive" | "break" | "rest" | "unloading";
-export interface SimBlock { type: SimBlockType; minutes: number; km?: number }
+export interface SimBlock { type: SimBlockType; minutes: number; km?: number; /** 1 outbound, 2 return (round trip) */ leg?: 1 | 2 }
 
 export interface SimState {
   elapsedMin: number;
@@ -14,8 +14,11 @@ export interface SimState {
   inBlockMin: number;
   drivenKm: number;
   totalKm: number;
-  /** 0..1 share of the route distance covered */
+  /** 0..1 position along the one-way route (0 origin, 1 destination);
+   *  on a round trip it goes 0→1 outbound then 1→0 on the return */
   fraction: number;
+  /** 0..1 share of the whole journey's km driven (both legs) */
+  progressFraction: number;
   finished: boolean;
 }
 
@@ -26,27 +29,43 @@ export function simulationAt(blocks: SimBlock[], elapsedMin: number, totalKm: nu
   const totalMin = blocks.reduce((s, b) => s + Math.max(0, b.minutes), 0);
   const totalDriveMin = blocks.filter(b => b.type === "drive").reduce((s, b) => s + b.minutes, 0);
   const elapsed = Math.min(Math.max(0, elapsedMin), totalMin);
+  const blockKmOf = (b: SimBlock) => b.type === "drive"
+    ? (b.km ?? (totalDriveMin > 0 ? (b.minutes / totalDriveMin) * totalKm : 0))
+    : 0;
+  // One-way route length: outbound leg km when a return leg exists.
+  const hasReturn = blocks.some(b => b.leg === 2);
+  const legKm = hasReturn
+    ? blocks.filter(b => b.leg !== 2).reduce((sum, b) => sum + blockKmOf(b), 0) || totalKm / 2
+    : totalKm;
   let cursor = 0;
   let drivenKm = 0;
+  let legDrivenKm = 0; // km driven within the current leg
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
-    const blockKm = b.type === "drive"
-      ? (b.km ?? (totalDriveMin > 0 ? (b.minutes / totalDriveMin) * totalKm : 0))
-      : 0;
+    const blockKm = blockKmOf(b);
     if (elapsed < cursor + b.minutes || i === blocks.length - 1) {
       const inBlock = Math.min(Math.max(0, elapsed - cursor), b.minutes);
-      if (b.type === "drive" && b.minutes > 0) drivenKm += blockKm * (inBlock / b.minutes);
+      if (b.type === "drive" && b.minutes > 0) {
+        drivenKm += blockKm * (inBlock / b.minutes);
+        legDrivenKm += blockKm * (inBlock / b.minutes);
+      }
       drivenKm = Math.min(drivenKm, totalKm);
+      const along = legKm > 0 ? Math.min(1, legDrivenKm / legKm) : 0;
       return {
         elapsedMin: elapsed, totalMin, blockIndex: i, block: b, inBlockMin: inBlock,
-        drivenKm, totalKm, fraction: totalKm > 0 ? drivenKm / totalKm : 0,
+        drivenKm, totalKm,
+        fraction: b.leg === 2 ? 1 - along : along,
+        progressFraction: totalKm > 0 ? drivenKm / totalKm : 0,
         finished: elapsed >= totalMin,
       };
     }
     drivenKm += blockKm;
+    // Crossing into the return leg restarts the along-route counter.
+    if (blocks[i + 1]?.leg === 2 && b.leg !== 2) legDrivenKm = 0;
+    else legDrivenKm += blockKm;
     cursor += b.minutes;
   }
-  return { elapsedMin: elapsed, totalMin, blockIndex: -1, block: null, inBlockMin: 0, drivenKm: 0, totalKm, fraction: 0, finished: true };
+  return { elapsedMin: elapsed, totalMin, blockIndex: -1, block: null, inBlockMin: 0, drivenKm: 0, totalKm, fraction: 0, progressFraction: 0, finished: true };
 }
 
 /** Point at `fraction` (0..1) of a polyline's length. Points are [lat, lon]. */

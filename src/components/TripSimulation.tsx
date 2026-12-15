@@ -108,10 +108,10 @@ export default function TripSimulation(props: TripSimulationProps) {
   }, [polyline, state.fraction]);
 
   const status = (() => {
-    if (state.finished) return { icon: <Package className="h-5 w-5" />, text: L("Delivered — trip finished.", "Livré — trajet terminé.", "تم التسليم — انتهت الرحلة.") };
+    if (state.finished) return { icon: <Package className="h-5 w-5" />, text: blocks.some(b => b.leg === 2) ? L("Back at origin — round trip finished.", "Retour au départ — aller-retour terminé.", "عاد إلى الانطلاق — انتهت رحلة الذهاب والعودة.") : L("Delivered — trip finished.", "Livré — trajet terminé.", "تم التسليم — انتهت الرحلة.") };
     switch (state.block?.type) {
-      case "loading": return { icon: <Forklift className="h-5 w-5" />, text: L("Loading at the warehouse…", "Chargement à l'entrepôt…", "جارٍ التحميل في المستودع…") };
-      case "drive": return { icon: <Truck className="h-5 w-5" />, text: L("Driving on the road.", "En route, le chauffeur conduit.", "على الطريق، السائق يقود.") };
+      case "loading": return { icon: <Forklift className="h-5 w-5" />, text: state.block.leg === 2 ? L("Return loading at destination…", "Chargement retour à destination…", "جارٍ تحميل العودة في الوجهة…") : L("Loading at the warehouse…", "Chargement à l'entrepôt…", "جارٍ التحميل في المستودع…") };
+      case "drive": return { icon: <Truck className="h-5 w-5" />, text: state.block.leg === 2 ? L("Driving back to origin.", "Conduite retour vers le départ.", "يقود عائدًا إلى الانطلاق.") : L("Driving on the road.", "En route, le chauffeur conduit.", "على الطريق، السائق يقود.") };
       case "break": return { icon: <Coffee className="h-5 w-5" />, text: L("Break — truck stopped (45 min rule).", "Pause — camion arrêté (règle des 45 min).", "استراحة — الشاحنة متوقفة (قاعدة 45 دقيقة).") };
       case "rest": return { icon: <BedDouble className="h-5 w-5" />, text: L("Daily rest — driver sleeping, truck parked.", "Repos journalier — le chauffeur dort, camion garé.", "راحة يومية — السائق نائم والشاحنة متوقفة.") };
       case "unloading": return { icon: <Package className="h-5 w-5" />, text: L("Unloading at destination…", "Déchargement à destination…", "جارٍ التفريغ في الوجهة…") };
@@ -180,7 +180,7 @@ export default function TripSimulation(props: TripSimulationProps) {
       <label className="mt-4 block text-sm font-bold">
         {L("Time", "Heure", "الوقت")} : <span className="capitalize">{fmtClock(now)}</span>
         {" · "}{Math.round(state.drivenKm)} / {totalKm} km
-        {" · "}{Math.round(state.fraction * 100)} %
+        {" · "}{Math.round(state.progressFraction * 100)} %
         <input type="range" min={0} max={totalMin} step={1} value={Math.round(elapsed)}
           onChange={e => { setPlaying(false); setElapsed(Number(e.target.value)); }}
           className="mt-2 w-full accent-[#1e3a8a]"
@@ -191,7 +191,7 @@ export default function TripSimulation(props: TripSimulationProps) {
       <div className="mt-2 flex h-7 w-full overflow-hidden rounded-full ring-1 ring-[#e2e8f0] dark:ring-[#334155]" aria-hidden>
         {blocks.map((b, i) => (
           <div key={i} title={`${blockName(b.type)} — ${b.minutes} min`}
-            style={{ width: `${(b.minutes / totalMin) * 100}%`, background: BLOCK_COLOR[b.type], opacity: i === state.blockIndex ? 1 : 0.45 }} />
+            style={{ width: `${(b.minutes / totalMin) * 100}%`, background: b.type === "drive" && b.leg === 2 ? "#2f54b8" : BLOCK_COLOR[b.type], opacity: i === state.blockIndex ? 1 : 0.45 }} />
         ))}
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#4b5563] dark:text-[#cbd5e1]">
