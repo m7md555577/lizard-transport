@@ -154,5 +154,7 @@ check("paris-lyon outbound break fraction",Math.abs(plStops[0].fraction-405/465)
 check("paris-lyon turnaround at destination",plStops[1].fraction===1);
 check("paris-lyon return rest mirrored",plStops[2].type==="rest"&&plStops[2].leg===2&&plStops[2].fraction>0&&plStops[2].fraction<0.3,`frac ${plStops[2].fraction}`);
 check("stop markers on leaflet map",transport.includes("routeStops")&&transport.includes("stopMarkers")&&transport.includes("Arrêt ici après"));
+check("vertical written timeline under map",transport.includes("Planning écrit complet")&&transport.includes("blockPlace")&&transport.includes("border-l-2"));
+check("print vertical timeline",transport.includes("trip-print-timeline")&&readFileSync(new URL("../src/index.css",import.meta.url),"utf8").includes(".trip-print-timeline"));
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);

@@ -316,6 +316,11 @@ h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.0
   .trip-print p,.trip-print footer{font:12px/1.5 Arial,sans-serif}
   .trip-print footer{border-top:2px solid #162c66;margin-top:20px;padding-top:10px}
   .trip-print section,.trip-print tr{break-inside:avoid}
+  .trip-print-timeline{list-style:none;margin:10px 0 0 8px;padding:0 0 0 22px;border-left:2.5px solid #1e3a8a;font:12px/1.5 Arial,sans-serif}
+  .trip-print-timeline li{position:relative;padding:0 0 12px;break-inside:avoid}
+  .trip-print-timeline li::before{content:"";position:absolute;left:-29px;top:3px;width:11px;height:11px;border-radius:9999px;background:#f39c12;border:2px solid #1e3a8a}
+  .trip-print-timeline p{margin:0}
+  .trip-print-day{font-weight:700;color:#162c66;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px!important}
 }
 
 /* World shipping map: dark mode darkens the free OSM tiles only

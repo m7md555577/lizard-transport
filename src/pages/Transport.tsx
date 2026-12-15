@@ -381,6 +381,21 @@ export default function Transport() {
     iconSize: [30, 30], iconAnchor: [15, 15],
   });
 
+  const blockPlace = (b: Block): string => {
+    if (!route) return "";
+    const stop = stopMarkers.find(x => schedule?.blocks[x.stop.blockIndex] === b);
+    switch (b.type) {
+      case "loading": return b.leg === 2 ? route.to.label : route.from.label;
+      case "unloading": return b.leg === 2 ? route.from.label : route.to.label;
+      case "drive": return b.leg === 2 ? `${route.to.label} → ${route.from.label}` : `${route.from.label} → ${route.to.label}`;
+      case "break":
+      case "rest":
+        return b.turnaround
+          ? route.to.label
+          : `${L("on the route after", "sur l'itinéraire après", "على المسار بعد")} ≈ ${stop?.stop.drivenKm ?? "?"} km`;
+    }
+  };
+
   const milestones = schedule ? [
     { label: L("Loading starts", "Début du chargement", "بدء التحميل"), at: schedule.blocks[0]?.start ?? new Date(departure), done: true },
     { label: L("Departure after loading", "Départ après chargement", "الانطلاق بعد التحميل"), at: schedule.blocks.find(b => b.type === "drive")?.start, done: true },
@@ -720,6 +735,40 @@ export default function Transport() {
               )}
             </div>
           </div>
+          {route && schedule && (
+            <div className={`${cardCls} mt-6`}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 text-xl font-bold"><Clock3 className="h-6 w-6 text-[#162c66] dark:text-[#f4c06a]" />{L("Written timeline of the whole plan", "Planning écrit complet", "الجدول المكتوب الكامل")}</h3>
+                <button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-[#162c66] px-5 py-3 font-bold text-white">
+                  <Printer className="h-4 w-4" />{L("Print / save as PDF", "Imprimer / enregistrer en PDF", "طباعة / حفظ PDF")}
+                </button>
+              </div>
+              <p className="mt-1 text-sm text-[#4b5563] dark:text-[#cbd5e1]">
+                {route.from.label} → {route.to.label}{roundTrip ? ` → ${route.from.label}` : ""} · {totalDistanceKm} km · {L("every step in order, with times and places", "chaque étape dans l'ordre, avec horaires et lieux", "كل خطوة بالترتيب، مع الأوقات والأماكن")}
+              </p>
+              <ol className="relative mt-6 space-y-0 border-l-2 border-[#1e3a8a]/30 pl-0 dark:border-[#f4c06a]/40">
+                {schedule.blocks.map((b, i) => {
+                  const { title, detail } = blockLabel(b);
+                  const newDay = i === 0 || schedule.blocks[i - 1].day !== b.day;
+                  return (
+                    <li key={i} className="relative pb-5 pl-10 last:pb-1">
+                      <span className={`absolute -left-[17px] top-0 flex h-8 w-8 items-center justify-center rounded-full ring-2 ring-white dark:ring-[#1e293b] ${b.type === "drive" ? "bg-[#1e3a8a] text-white" : b.type === "break" ? "bg-[#f39c12] text-white" : b.type === "rest" ? "bg-[#162c66] text-white" : "bg-[#f4c06a] text-[#0f172a]"}`}>
+                        {b.type === "drive" ? <Truck className="h-4 w-4" /> : b.type === "break" ? <Coffee className="h-4 w-4" /> : b.type === "rest" ? <BedDouble className="h-4 w-4" /> : b.type === "loading" ? <Forklift className="h-4 w-4" /> : <Package className="h-4 w-4" />}
+                      </span>
+                      {newDay && <p className="mb-1 text-xs font-bold uppercase tracking-wide text-[#64748b] dark:text-[#cbd5e1]">{L("Day", "Jour", "اليوم")} {b.day} · <span className="capitalize">{fmtDay(b.start, lang)}</span></p>}
+                      <p className="flex flex-wrap items-baseline gap-x-3">
+                        <strong>{title}</strong>
+                        <span className="font-mono text-sm font-bold text-[#1e3a8a] dark:text-[#e6f0ff]">{fmtTime(b.start, lang)} → {fmtTime(b.end, lang)}</span>
+                        <span className="text-sm text-[#4b5563] dark:text-[#cbd5e1]">{fmtDur(b.minutes)}{b.km ? ` · ≈ ${b.km} km` : ""}</span>
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium"><MapPin className="h-3.5 w-3.5 text-[#162c66] dark:text-[#f4c06a]" />{blockPlace(b)}</p>
+                      <p className="mt-0.5 text-xs text-[#64748b] dark:text-[#cbd5e1]">{detail}</p>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
           <div className="mt-6">
             <TripSimulation
               polyline={route?.polyline ?? null}
@@ -996,14 +1045,20 @@ export default function Transport() {
             <p>{L("Cost assumptions", "Hypothèses de prix", "افتراضات السعر")} : {totalDistanceKm} km × {RATE_PER_KM.toFixed(2)} €/km + {palletCount} × {RATE_PER_PALLET.toFixed(2)} €{roundTrip ? ` × 2 ${L("legs (same load assumed on return)", "trajets (même chargement supposé au retour)", "رحلتين (نفس الحمولة مفترضة في العودة)")}` : ""} = {money(totalCost)}. {L("Average speed", "Vitesse moyenne", "السرعة المتوسطة")} {num(avgSpeed)} km/h · {L("loading", "chargement", "تحميل")} {fmtDur(num(loadingMin))} · {L("unloading", "déchargement", "تفريغ")} {fmtDur(num(unloadingMin))}.</p>
           </section>
           <section>
-            <h2>{L("Driver timeline", "Planning chauffeur", "جدول السائق")}</h2>
-            {schedule.days.map(d => (
-              <div key={d.day}>
-                <h3>{L("Day", "Jour", "اليوم")} {d.day} — {fmtDay(d.blocks[0].start, lang)} · {L("driving", "conduite", "قيادة")} {fmtDur(d.drivingMin)} / {fmtDur(d.limitMin)}</h3>
-                <table><thead><tr><th>{L("Time", "Horaire", "الوقت")}</th><th>{L("Activity", "Activité", "النشاط")}</th><th>{L("Duration", "Durée", "المدة")}</th><th>{L("Notes", "Remarques", "ملاحظات")}</th></tr></thead>
-                <tbody>{d.blocks.map((b,i)=>{const x=blockLabel(b);return <tr key={i}><td>{fmtTime(b.start,lang)} → {fmtTime(b.end,lang)}</td><td>{x.title}</td><td>{fmtDur(b.minutes)}</td><td>{x.detail}</td></tr>})}</tbody></table>
-              </div>
-            ))}
+            <h2>{L("Written timeline of the whole plan", "Planning écrit complet", "الجدول المكتوب الكامل")}</h2>
+            <ol className="trip-print-timeline">
+              {schedule.blocks.map((b, i) => {
+                const x = blockLabel(b);
+                const newDay = i === 0 || schedule.blocks[i - 1].day !== b.day;
+                return (
+                  <li key={i}>
+                    {newDay && <p className="trip-print-day">{L("Day", "Jour", "اليوم")} {b.day} — {fmtDay(b.start, lang)}</p>}
+                    <p><strong>{fmtTime(b.start, lang)} → {fmtTime(b.end, lang)}</strong> · <strong>{x.title}</strong> · {fmtDur(b.minutes)}{b.km ? ` · ≈ ${b.km} km` : ""}</p>
+                    <p>{blockPlace(b)} — {x.detail}</p>
+                  </li>
+                );
+              })}
+            </ol>
           </section>
           <footer>{L("School project — pedagogical estimate only, not a carrier quote or legal advice. Check Regulation (EC) No 561/2006, the tachograph, tolls and real prices.", "Projet scolaire — estimation pédagogique uniquement, pas un devis transporteur ni un avis juridique. Vérifiez le règlement (CE) n° 561/2006, le tachygraphe, les péages et les prix réels.", "مشروع مدرسي — تقدير تعليمي فقط، ليس عرض ناقل ولا استشارة قانونية. تحقق من اللائحة 561/2006 والتاكوغراف والرسوم والأسعار الحقيقية.")}</footer>
         </article>
