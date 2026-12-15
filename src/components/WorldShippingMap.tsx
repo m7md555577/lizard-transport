@@ -7,21 +7,46 @@ import { useApp, type Lang } from "@/context/AppContext";
 import { SHIP_POINTS, SEA_ROUTES, smoothRoute, type ShipPoint, type Tri } from "@/lib/shipping";
 
 /*
- * World shipping map on a real basemap (Leaflet + OpenStreetMap data via
- * CARTO tiles): ports and passages at their true coordinates, sea routes
- * drawn through realistic maritime waypoints. Zoom/pan enabled; scroll
- * wheel zoom only after clicking the map so the page never gets trapped.
+ * World shipping map on a real basemap (Leaflet + free OpenStreetMap
+ * standard tiles, no API key; dark mode darkens the tiles with a CSS
+ * filter on the tile images only): ports and passages at their true
+ * coordinates, sea routes drawn through realistic maritime waypoints.
+ * Zoom/pan enabled; scroll wheel zoom only after clicking the map so
+ * the page never gets trapped.
  */
 
 const pick = (lang: Lang, t: Tri) => (lang === "ar" ? t.ar : lang === "en" ? t.en : t.fr);
 const byId = (id: string) => SHIP_POINTS.find(p => p.id === id)!;
 
-const TILES = {
-  light: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-  dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-};
+const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+/** Major points that get a permanent label once zoomed in enough. */
+const LABELED = new Set(["rotterdam", "suez", "singapore", "shanghai", "newyork", "panama", "losangeles", "santos"]);
+
+/** Fits the whole shipping world on first load, whatever the screen width. */
+function FitWorld() {
+  const map = useMap();
+  useEffect(() => {
+    map.fitBounds([[-42, -128], [64, 148]], { padding: [8, 8] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
+/** Reports zoom changes so labels can appear only when there is room. */
+function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    const report = () => onZoom(map.getZoom());
+    report();
+    map.on("zoomend", report);
+    return () => {
+      map.off("zoomend", report);
+    };
+  }, [map, onZoom]);
+  return null;
+}
 
 /** Enables wheel zoom only while the map is focused/hovered after a click. */
 function WheelZoomOnFocus() {
@@ -44,6 +69,7 @@ export default function WorldShippingMap() {
   const L = (en: string, fr: string, ar: string) => pick(lang, { en, fr, ar });
   const [selected, setSelected] = useState<ShipPoint>(byId("suez"));
   const [reduced, setReduced] = useState(false);
+  const [zoom, setZoom] = useState(2);
   const mapRef = useRef<LeafletMap | null>(null);
 
   useEffect(() => {
@@ -91,29 +117,49 @@ export default function WorldShippingMap() {
           <div className="relative z-0">
             <MapContainer
               ref={mapRef}
-              center={[24, 18]}
+              center={[22, 12]}
               zoom={2}
-              minZoom={2}
+              minZoom={1}
               maxZoom={8}
               maxBounds={[[-62, -185], [86, 185]]}
               maxBoundsViscosity={0.8}
               worldCopyJump
               scrollWheelZoom={false}
-              className="h-[420px] w-full lg:h-[520px]"
+              className="h-[70vh] min-h-[420px] w-full lg:h-[560px]"
               style={{ background: dark ? "#0f1117" : "#e6f0ff" }}
               aria-label={L("World map with sea routes", "Carte du monde avec routes maritimes", "خريطة عالم مع طرق بحرية")}
             >
-              <TileLayer key={theme} url={TILES[theme]} attribution={ATTRIBUTION} />
+              <TileLayer
+                key={theme}
+                url={TILES}
+                attribution={ATTRIBUTION}
+                className={dark ? "osm-tiles-dark" : undefined}
+              />
+              <FitWorld />
+              <ZoomWatcher onZoom={setZoom} />
               <WheelZoomOnFocus />
+              {routes.map(route => (
+                <Polyline
+                  key={`${route.id}-casing`}
+                  positions={route.positions}
+                  pathOptions={{
+                    color: dark ? "#0f1117" : "#ffffff",
+                    weight: route.accent ? 7 : 6,
+                    opacity: 0.55,
+                    lineCap: "round",
+                  }}
+                />
+              ))}
               {routes.map(route => (
                 <Polyline
                   key={route.id}
                   positions={route.positions}
                   pathOptions={{
                     color: route.accent ? accentColor : routeColor,
-                    weight: route.accent ? 3 : 2.5,
-                    opacity: 0.85,
-                    dashArray: "7 6",
+                    weight: route.accent ? 4 : 3.5,
+                    opacity: 0.95,
+                    dashArray: "8 6",
+                    lineCap: "round",
                     className: reduced ? undefined : "sea-route-dash",
                   }}
                 />
@@ -124,16 +170,22 @@ export default function WorldShippingMap() {
                   <CircleMarker
                     key={p.id}
                     center={[p.lat, p.lng]}
-                    radius={active ? 10 : 7}
+                    radius={active ? 12 : 9}
                     pathOptions={{
                       color: "#ffffff",
-                      weight: active ? 3 : 2,
+                      weight: active ? 3.5 : 2.5,
                       fillColor: p.kind === "port" ? portColor : passageColor,
                       fillOpacity: 1,
                     }}
                     eventHandlers={{ click: () => choose(p) }}
                   >
-                    <Tooltip direction="top" offset={[0, -8]} opacity={0.95}>
+                    <Tooltip
+                      direction="top"
+                      offset={[0, -10]}
+                      opacity={0.95}
+                      permanent={zoom >= 3 && LABELED.has(p.id)}
+                      className="ship-point-label"
+                    >
                       {pick(lang, p.name)}
                     </Tooltip>
                     <Popup>

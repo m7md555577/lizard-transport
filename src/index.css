@@ -318,6 +318,22 @@ h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.0
   .trip-print section,.trip-print tr{break-inside:avoid}
 }
 
+/* World shipping map: dark mode darkens the free OSM tiles only
+   (markers, routes and popups keep their own colours) */
+.osm-tiles-dark {
+  filter: invert(90%) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.65);
+}
+/* Small readable permanent labels for major ports at higher zoom */
+.ship-point-label {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border: none;
+  border-radius: 9999px;
+  box-shadow: 0 1px 4px rgb(15 17 23 / 0.35);
+}
+.ship-point-label::before { display: none; }
+
 /* World shipping map: gently flowing sea routes */
 @keyframes sea-route-flow {
   to { stroke-dashoffset: -130; }

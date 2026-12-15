@@ -36,7 +36,7 @@ check("saved trips localStorage present",transport.includes("loadSavedTrips")&&t
 check("world map section in transport",transport.includes("WorldShippingMap")&&transport.includes('id: "monde"'));
 check("world map lazy in transport",transport.includes('lazy(() => import("@/components/WorldShippingMap"))'));
 const shipMap=readFileSync(new URL("../src/components/WorldShippingMap.tsx",import.meta.url),"utf8");
-check("world map real leaflet basemap",shipMap.includes("MapContainer")&&shipMap.includes("basemaps.cartocdn.com/dark_all")&&shipMap.includes("basemaps.cartocdn.com/light_all")&&shipMap.includes("OpenStreetMap")&&shipMap.includes("CARTO"));
+check("world map real leaflet basemap",shipMap.includes("MapContainer")&&shipMap.includes("tile.openstreetmap.org/{z}/{x}/{y}.png")&&shipMap.includes("OpenStreetMap")&&!shipMap.includes("cartocdn")&&shipMap.includes("osm-tiles-dark"));
 check("world map no schematic svg",!shipMap.includes("LAND")&&!shipMap.includes("animateMotion"));
 check("ship points count",SHIP_POINTS.length===17,`got ${SHIP_POINTS.length}`);
 for(const p of SHIP_POINTS){
