@@ -31,10 +31,10 @@ export default function NotFound() {
         <div className="flex items-center justify-center w-16 h-16 bg-amber-50 dark:bg-amber-900/20 rounded-2xl mx-auto mb-6">
           <AlertCircle className="w-8 h-8 text-amber-500" />
         </div>
-        <h1 className="text-2xl font-bold text-[#2e6f6a] dark:text-teal-300 mb-3">{tx.title}</h1>
-        <p className="text-stone-500 dark:text-stone-400 mb-8">{tx.desc}</p>
+        <h1 className="text-2xl font-bold text-[#1e3a8a] dark:text-blue-300 mb-3">{tx.title}</h1>
+        <p className="text-slate-500 dark:text-slate-400 mb-8">{tx.desc}</p>
         <Link href="/"
-          className="inline-flex items-center gap-2 bg-[#2e6f6a] dark:bg-teal-700 text-white font-semibold px-6 py-3 rounded-xl hover:bg-[#243d5e] dark:hover:bg-teal-600 transition">
+          className="inline-flex items-center gap-2 bg-[#1e3a8a] dark:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl hover:bg-[#243d5e] dark:hover:bg-blue-600 transition">
           <Home className="w-4 h-4" /> {tx.btn}
         </Link>
       </div>

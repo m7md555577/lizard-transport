@@ -98,7 +98,7 @@ export default function LoadingGame() {
       aria-label={`${L("Pallet", "Palette", "منصة")} ${p.id}`}
       className={`flex touch-none select-none items-center justify-center rounded-lg text-[11px] font-black shadow-sm transition ${
         inGrid ? "absolute inset-0.5" : "h-12 w-14 shrink-0"
-      } ${selected === p.id ? "bg-[#c4744e] text-white ring-2 ring-[#a85a38]" : "bg-[#d9b98a] text-[#4a3820] ring-1 ring-[#b9a678]"} ${
+      } ${selected === p.id ? "bg-[#f39c12] text-[#0f172a] ring-2 ring-[#9a6206]" : "bg-[#f4c06a] text-[#334155] ring-1 ring-[#a7b3c6]"} ${
         drag?.id === p.id ? "opacity-40" : ""}`}
       style={inGrid ? undefined : { backgroundImage: "repeating-linear-gradient(0deg, transparent, transparent 7px, rgba(74,56,32,0.25) 8px)" }}>
       {p.id}
@@ -108,10 +108,10 @@ export default function LoadingGame() {
   return (
     <div>
       <h2 className="flex items-center gap-2 text-2xl font-bold">
-        <Forklift className="h-6 w-6 text-[#1f4d4a] dark:text-[#e0a37e]" />
+        <Forklift className="h-6 w-6 text-[#162c66] dark:text-[#f4c06a]" />
         {L("Truck loading game", "Jeu de chargement du camion", "لعبة تحميل الشاحنة")}
       </h2>
-      <p className="mt-2 max-w-3xl text-[#6b5f52] dark:text-[#d6c9b4]">
+      <p className="mt-2 max-w-3xl text-[#4b5563] dark:text-[#cbd5e1]">
         {L("Drag the EUR pallets (1.2 × 0.8 m) into the 13.6 m trailer — 3 across, 11 rows, 33 maximum. On touch screens, drag with your finger, or tap a pallet then tap a spot.",
            "Glissez les palettes EUR (1,2 × 0,8 m) dans la remorque de 13,6 m — 3 en largeur, 11 rangées, 33 maximum. Sur écran tactile, glissez au doigt, ou touchez une palette puis une place.",
            "اسحب منصات EUR (1.2 × 0.8 م) إلى المقطورة 13.6 م — 3 في العرض و11 صفًا و33 كحد أقصى. على الشاشة اللمسية اسحب بإصبعك أو اضغط منصة ثم مكانًا.")}
@@ -123,18 +123,18 @@ export default function LoadingGame() {
           { label: L("Trailer filled", "Remorque remplie", "امتلاء المقطورة"), value: `${score.fillPct} %` },
           { label: L("Loading metres (LDM)", "Mètres linéaires (ML)", "المتر الطولي (LDM)"), value: `${score.ldm} / ${score.maxLdm} m` },
         ].map(c => (
-          <div key={c.label} className="rounded-2xl bg-[#fffdf7] p-4 text-center ring-1 ring-[#ddd0b8] dark:bg-[#292420] dark:ring-[#4a4038]">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[#776a5c] dark:text-[#d6c9b4]">{c.label}</p>
-            <p className="mt-1 text-xl font-black text-[#1f4d4a] dark:text-[#f5efe3] sm:text-2xl">{c.value}</p>
+          <div key={c.label} className="rounded-2xl bg-[#ffffff] p-4 text-center ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[#64748b] dark:text-[#cbd5e1]">{c.label}</p>
+            <p className="mt-1 text-xl font-black text-[#162c66] dark:text-[#f8fafc] sm:text-2xl">{c.value}</p>
           </div>
         ))}
       </div>
-      <div className="mt-3 h-3 overflow-hidden rounded-full bg-[#e8dfca] dark:bg-[#4a4038]" aria-hidden>
-        <div className="h-full rounded-full bg-[#2e6f6a] transition-all" style={{ width: `${score.fillPct}%` }} />
+      <div className="mt-3 h-3 overflow-hidden rounded-full bg-[#e2e8f0] dark:bg-[#334155]" aria-hidden>
+        <div className="h-full rounded-full bg-[#1e3a8a] transition-all" style={{ width: `${score.fillPct}%` }} />
       </div>
 
       {won && (
-        <p className="mt-4 flex items-center gap-2 rounded-2xl bg-[#7a8450]/15 p-4 font-bold text-[#55603a] ring-1 ring-[#7a8450]/50 dark:text-[#cfd8a8]" role="status">
+        <p className="mt-4 flex items-center gap-2 rounded-2xl bg-[#64748b]/15 p-4 font-bold text-[#475569] ring-1 ring-[#64748b]/50 dark:text-[#bfdbfe]" role="status">
           <Trophy className="h-6 w-6" />
           {placed >= GAME_SLOTS
             ? L("Perfect load! The trailer is completely full: 33 pallets, 13.2 LDM.", "Chargement parfait ! La remorque est pleine : 33 palettes, 13,2 ML.", "تحميل مثالي! المقطورة ممتلئة تمامًا: 33 منصة و13.2 متر طولي.")
@@ -143,21 +143,21 @@ export default function LoadingGame() {
                 `تم تحميل المنصات الـ${placed} كلها — أحسنت أيها السائق! أضف منصات لملء المقطورة أكثر.`)}
         </p>
       )}
-      {message && <p className="mt-4 rounded-2xl bg-[#c4744e]/10 p-3 text-sm font-semibold text-[#a85a38] ring-1 ring-[#c4744e]/40" role="status">{message}</p>}
+      {message && <p className="mt-4 rounded-2xl bg-[#f39c12]/10 p-3 text-sm font-semibold text-[#9a6206] ring-1 ring-[#f39c12]/40" role="status">{message}</p>}
 
       {/* Trailer */}
-      <div className="mt-5 rounded-3xl bg-[#fffdf7] p-4 ring-1 ring-[#ddd0b8] dark:bg-[#292420] dark:ring-[#4a4038] sm:p-5">
-        <div className="flex items-center justify-between text-xs font-bold text-[#776a5c] dark:text-[#d6c9b4]">
+      <div className="mt-5 rounded-3xl bg-[#ffffff] p-4 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155] sm:p-5">
+        <div className="flex items-center justify-between text-xs font-bold text-[#64748b] dark:text-[#cbd5e1]">
           <span>{L("Cab →", "Cabine →", "الكابينة ←")}</span>
           <span>13,6 m × 2,45 m</span>
           <span>{L("← Rear doors", "← Portes arrière", "الأبواب الخلفية →")}</span>
         </div>
-        <div ref={gridRef} className="relative mt-2 grid gap-1 rounded-2xl bg-[#f4efe2] p-1.5 ring-2 ring-[#1f4d4a]/40 dark:bg-[#221e1a]"
+        <div ref={gridRef} className="relative mt-2 grid gap-1 rounded-2xl bg-[#f1f5f9] p-1.5 ring-2 ring-[#162c66]/40 dark:bg-[#0f1117]"
           style={{ gridTemplateColumns: `repeat(${GAME_COLS}, minmax(0,1fr))` }}>
           {Array.from({ length: GAME_SLOTS }, (_, slot) => {
             const pallet = pallets.find(p => p.slot === slot);
             return (
-              <div key={slot} className="relative aspect-[3/4] rounded-lg border border-dashed border-[#c9b98f] dark:border-[#4a4038]">
+              <div key={slot} className="relative aspect-[3/4] rounded-lg border border-dashed border-[#94a3b8] dark:border-[#334155]">
                 {pallet ? palletTile(pallet, true) : (
                   <button type="button" className="absolute inset-0 rounded-lg"
                     aria-label={`${L("Empty spot", "Place vide", "مكان فارغ")} ${slot + 1}`}
@@ -169,28 +169,28 @@ export default function LoadingGame() {
         </div>
 
         {/* Dock */}
-        <h3 className="mt-5 text-sm font-bold text-[#6b5f52] dark:text-[#d6c9b4]">
+        <h3 className="mt-5 text-sm font-bold text-[#4b5563] dark:text-[#cbd5e1]">
           {L("Dock — pallets waiting", "Quai — palettes en attente", "الرصيف — منصات تنتظر")} ({docked})
         </h3>
-        <div className="mt-2 flex min-h-14 flex-wrap gap-2 rounded-2xl bg-[#f4efe2] p-2 ring-1 ring-[#ddd0b8] dark:bg-[#221e1a] dark:ring-[#4a4038]">
+        <div className="mt-2 flex min-h-14 flex-wrap gap-2 rounded-2xl bg-[#f1f5f9] p-2 ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:ring-[#334155]">
           {pallets.filter(p => p.slot === null).map(p => palletTile(p, false))}
-          {docked === 0 && <p className="self-center px-2 text-sm text-[#776a5c]">{L("Dock empty.", "Quai vide.", "الرصيف فارغ.")}</p>}
+          {docked === 0 && <p className="self-center px-2 text-sm text-[#64748b]">{L("Dock empty.", "Quai vide.", "الرصيف فارغ.")}</p>}
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={addPallet} className="inline-flex items-center gap-1.5 rounded-full bg-[#2e6f6a] px-4 py-2.5 font-bold text-white">
+          <button type="button" onClick={addPallet} className="inline-flex items-center gap-1.5 rounded-full bg-[#1e3a8a] px-4 py-2.5 font-bold text-white">
             <Plus className="h-4 w-4" />{L("Add a pallet", "Ajouter une palette", "أضف منصة")}
           </button>
           <button type="button" onClick={removePallet} disabled={!pallets.length}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#f0e7d3] px-4 py-2.5 font-bold text-[#26211c] ring-1 ring-[#ddd0b8] disabled:opacity-50 dark:bg-[#221e1a] dark:text-[#f5efe3]">
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f0ff] px-4 py-2.5 font-bold text-[#0f172a] ring-1 ring-[#e2e8f0] disabled:opacity-50 dark:bg-[#0f1117] dark:text-[#f8fafc]">
             <Minus className="h-4 w-4" />{L("Remove a pallet", "Retirer une palette", "أزل منصة")}
           </button>
           <button type="button" onClick={reset}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#f0e7d3] px-4 py-2.5 font-bold text-[#26211c] ring-1 ring-[#ddd0b8] dark:bg-[#221e1a] dark:text-[#f5efe3]">
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f0ff] px-4 py-2.5 font-bold text-[#0f172a] ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:text-[#f8fafc]">
             <RotateCcw className="h-4 w-4" />{L("Reset", "Recommencer", "إعادة")}
           </button>
         </div>
-        <p className="mt-3 text-xs text-[#776a5c] dark:text-[#d6c9b4]">
+        <p className="mt-3 text-xs text-[#64748b] dark:text-[#cbd5e1]">
           {L("1 EUR pallet = 0.4 loading metres when loaded 3 across. A full 13.6 m trailer holds 33 EUR pallets = 13.2 LDM.",
              "1 palette EUR = 0,4 mètre linéaire chargée par 3 en largeur. Une remorque de 13,6 m pleine contient 33 palettes EUR = 13,2 ML.",
              "منصة EUR واحدة = 0.4 متر طولي عند تحميلها 3 في العرض. مقطورة 13.6 م ممتلئة تحمل 33 منصة EUR = 13.2 متر طولي.")}
@@ -199,7 +199,7 @@ export default function LoadingGame() {
 
       {/* Drag ghost */}
       {drag && (
-        <div className="pointer-events-none fixed z-50 flex h-12 w-14 -transtone-x-1/2 -transtone-y-1/2 items-center justify-center rounded-lg bg-[#c4744e] text-[11px] font-black text-white shadow-lg"
+        <div className="pointer-events-none fixed z-50 flex h-12 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg bg-[#f39c12] text-[11px] font-black text-[#0f172a] shadow-lg"
           style={{ left: drag.x, top: drag.y }} aria-hidden>
           {drag.id}
         </div>

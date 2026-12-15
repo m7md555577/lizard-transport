@@ -45,7 +45,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AppProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <div className="flex min-h-screen flex-col bg-[#faf6ec] text-[#26211c] transition-colors duration-200 dark:bg-[#221e1a] dark:text-[#f5efe3]">
+          <div className="flex min-h-screen flex-col bg-[#ffffff] text-[#0f172a] transition-colors duration-200 dark:bg-[#0f1117] dark:text-[#f8fafc]">
             <Navbar />
             <SchoolNotice />
             <main className="flex-1">

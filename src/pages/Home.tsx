@@ -124,19 +124,24 @@ export default function Home() {
 
   return (
     <div>
-      <section className="border-b border-[#ddd0b8] bg-[#f0e7d3] dark:border-[#4a4038] dark:bg-[#292420]">
+      <section className="border-b border-[#e2e8f0] bg-[#ffffff] dark:border-[#334155] dark:bg-[#0f1117]">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:grid-cols-[1.05fr_0.95fr] md:py-20">
           <div>
             <div className="mb-6 flex items-center gap-4">
               <img src="/logo.png" alt="Logo Lazard Transport" className="h-20 w-20 rounded-full object-contain md:h-24 md:w-24" />
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1f4d4a]">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
                 {pick(lang, "School project · Lycée Simon Lazard", "Projet scolaire · Lycée Simon Lazard", "مشروع مدرسي · ثانوية سيمون لازار")}
               </p>
             </div>
-            <h1 className="text-4xl font-bold leading-[1.05] text-[#26211c] dark:text-[#f5efe3] md:text-6xl">
-              {pick(lang, "Understand transport, then calculate it.", "Comprendre le transport, puis le calculer.", "افهم النقل، ثم احسبه.")}
+            <h1 className="text-4xl font-bold leading-[1.05] text-[#0f172a] dark:text-[#f8fafc] md:text-6xl">
+              {(() => {
+                const headline = pick(lang, "Understand transport, then calculate it.", "Comprendre le transport, puis le calculer.", "افهم النقل، ثم احسبه.");
+                const cut = headline.lastIndexOf(" ");
+                return (<>{headline.slice(0, cut + 1)}<span className="text-[#d97706] dark:text-[#f4c06a]">{headline.slice(cut + 1)}</span></>);
+              })()}
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-[#6b5f52] dark:text-[#d6c9b4]">
+            <div className="mt-5 h-1 w-16 rounded-full bg-[#f39c12] dark:bg-[#f4c06a]" aria-hidden />
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
               {pick(
                 lang,
                 "Practical tools for pallets, routes, documents and the choices behind a shipment — made for Bac Pro Transport students.",
@@ -146,20 +151,20 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/transport"
-                className="inline-flex items-center gap-2 rounded-full bg-[#2e6f6a] px-7 py-4 text-base font-bold text-white transition hover:bg-[#255954]">
+                className="inline-flex items-center gap-2 rounded-full bg-[#1e3a8a] px-7 py-4 text-base font-bold text-white transition hover:bg-[#24449e]">
                 {pick(lang, "Calculate a shipment", "Calculer un transport", "احسب شحنة")}
                 <ArrowRight className="h-5 w-5" />
               </Link>
               <Link href="/logistique"
-                className="inline-flex items-center gap-2 rounded-full bg-[#fffdf7] px-7 py-4 text-base font-bold text-[#26211c] ring-1 ring-[#26211c]/20 transition hover:ring-[#1f4d4a] dark:bg-[#221e1a] dark:text-[#f5efe3] dark:ring-[#f5efe3]/30">
+                className="inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-7 py-4 text-base font-bold text-[#0f172a] ring-1 ring-[#0f172a]/20 transition hover:ring-[#162c66] dark:bg-[#0f1117] dark:text-[#f8fafc] dark:ring-[#f8fafc]/30">
                 {pick(lang, "Explore logistics", "Découvrir la logistique", "اكتشف اللوجستيك")}
               </Link>
             </div>
           </div>
-          <figure className="overflow-hidden rounded-[2rem] ring-1 ring-[#26211c]/15">
+          <figure className="overflow-hidden rounded-[2rem] ring-1 ring-[#0f172a]/15">
             <img src="/photos/road.jpg" alt="Trucks crossing a European motorway bridge in the mountains"
               className="aspect-[4/3] w-full object-cover" />
-            <figcaption className="bg-[#fffdf7] px-5 py-3 text-sm text-[#6b5f52] dark:bg-[#221e1a] dark:text-[#d6c9b4]">
+            <figcaption className="bg-[#ffffff] px-5 py-3 text-sm text-[#4b5563] dark:bg-[#0f1117] dark:text-[#cbd5e1]">
               {pick(lang, "Real routes, real constraints: distance, time, documents and cost.",
                 "De vrais itinéraires, de vraies contraintes : distance, temps, documents et coût.",
                 "مسارات حقيقية وقيود حقيقية: المسافة والوقت والوثائق والتكلفة.")}
@@ -170,11 +175,11 @@ export default function Home() {
 
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 md:grid-cols-2">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#a85a38] dark:text-[#e0a37e]">Sarreguemines → {pick(lang, "the world", "le monde", "العالم")}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9a6206] dark:text-[#f4c06a]">Sarreguemines → {pick(lang, "the world", "le monde", "العالم")}</p>
           <h2 className="mt-2 text-3xl font-bold md:text-4xl">
             {pick(lang, "From our lycée to the world's routes", "De notre lycée aux routes du monde", "من ثانويتنا إلى طرق العالم")}
           </h2>
-          <p className="mt-3 text-lg leading-relaxed text-[#6b5f52] dark:text-[#d6c9b4]">
+          <p className="mt-3 text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
             {pick(lang,
               "Every shipment connects Sarreguemines to ports, canals and cities far away. Spin the globe, then explore the world shipping map: Suez, Panama, Malacca and the great ports.",
               "Chaque expédition relie Sarreguemines à des ports, des canaux et des villes lointaines. Faites tourner le globe, puis explorez la carte mondiale maritime : Suez, Panama, Malacca et les grands ports.",
@@ -182,17 +187,17 @@ export default function Home() {
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/transport?section=monde"
-              className="inline-flex items-center gap-2 rounded-full bg-[#1f4d4a] px-6 py-3.5 font-bold text-white transition hover:bg-[#173a37]">
+              className="inline-flex items-center gap-2 rounded-full bg-[#162c66] px-6 py-3.5 font-bold text-white transition hover:bg-[#101f4d]">
               {pick(lang, "World shipping map", "Carte mondiale maritime", "خريطة الشحن العالمية")}
               <ArrowRight className="h-5 w-5" />
             </Link>
             <Link href="/logistique?section=jeu"
-              className="inline-flex items-center gap-2 rounded-full bg-[#fffdf7] px-6 py-3.5 font-bold text-[#26211c] ring-1 ring-[#ddd0b8] transition hover:ring-[#2e6f6a] dark:bg-[#292420] dark:text-[#f5efe3]">
+              className="inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-6 py-3.5 font-bold text-[#0f172a] ring-1 ring-[#e2e8f0] transition hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc]">
               {pick(lang, "Truck loading game", "Jeu de chargement", "لعبة تحميل الشاحنة")}
             </Link>
           </div>
         </div>
-        <Suspense fallback={<div className="mx-auto aspect-square w-full max-w-[420px] rounded-full bg-[#e9e2cf] dark:bg-[#22302c]" aria-hidden />}>
+        <Suspense fallback={<div className="mx-auto aspect-square w-full max-w-[420px] rounded-full bg-[#e2e8f0] dark:bg-[#1e293b]" aria-hidden />}>
           <Globe />
         </Suspense>
       </section>
@@ -200,16 +205,16 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 py-14">
         <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1f4d4a]">Lazard Transport</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">Lazard Transport</p>
             <h2 className="mt-2 text-3xl font-bold md:text-4xl">
               {pick(lang, "What do you need to do?", "Que devez-vous faire ?", "ماذا تحتاج أن تفعل؟")}
             </h2>
           </div>
           <label className="relative block w-full md:w-80">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -transtone-y-1/2 text-[#776a5c]" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" />
             <input value={query} onChange={event => setQuery(event.target.value)}
               placeholder={pick(lang, "Search a tool…", "Rechercher un outil…", "ابحث عن أداة…")}
-              className="w-full rounded-full border border-[#ddd0b8] bg-[#fffdf7] py-3 pl-12 pr-4 text-[#26211c] outline-none placeholder:text-[#776a5c] focus:border-[#2e6f6a] dark:border-[#4a4038] dark:bg-[#292420] dark:text-[#f5efe3]" />
+              className="w-full rounded-full border border-[#e2e8f0] bg-[#ffffff] py-3 pl-12 pr-4 text-[#0f172a] outline-none placeholder:text-[#64748b] focus:border-[#1e3a8a] dark:border-[#334155] dark:bg-[#1e293b] dark:text-[#f8fafc]" />
           </label>
         </div>
 
@@ -219,34 +224,34 @@ export default function Home() {
               const Icon = tool.icon;
               return (
                 <Link key={tool.href} href={tool.href}
-                  className="group rounded-3xl bg-[#fffdf7] p-6 ring-1 ring-[#ddd0b8] transition hover:-transtone-y-0.5 hover:ring-[#2e6f6a] dark:bg-[#292420] dark:ring-[#4a4038]">
-                  <span className="mb-5 inline-flex rounded-2xl bg-[#f0e7d3] p-3 text-[#2e6f6a] dark:bg-[#221e1a] dark:text-[#e0a37e]">
+                  className="group rounded-3xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] transition hover:-translate-y-0.5 hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]">
+                  <span className="mb-5 inline-flex rounded-2xl bg-[#e6f0ff] p-3 text-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f4c06a]">
                     <Icon className="h-6 w-6" />
                   </span>
                   <h3 className="text-xl font-bold">{pick(lang, tool.title[0], tool.title[1], tool.title[2])}</h3>
-                  <p className="mt-2 leading-relaxed text-[#6b5f52] dark:text-[#d6c9b4]">
+                  <p className="mt-2 leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
                     {pick(lang, tool.text[0], tool.text[1], tool.text[2])}
                   </p>
-                  <span className="mt-5 inline-flex items-center gap-1 font-bold text-[#2e6f6a] dark:text-[#e0a37e]">
-                    {pick(lang, "Open", "Ouvrir", "افتح")} <ArrowRight className="h-4 w-4 transition group-hover:transtone-x-1" />
+                  <span className="mt-5 inline-flex items-center gap-1 font-bold text-[#1e3a8a] dark:text-[#f4c06a]">
+                    {pick(lang, "Open", "Ouvrir", "افتح")} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                   </span>
                 </Link>
               );
             })}
           </div>
         ) : (
-          <p className="rounded-3xl bg-[#fffdf7] p-6 ring-1 ring-[#ddd0b8] dark:bg-[#292420] dark:ring-[#4a4038]">
+          <p className="rounded-3xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
             {pick(lang, "No tool matches that search yet.", "Aucun outil ne correspond encore à cette recherche.", "لا توجد أداة تطابق هذا البحث بعد.")}
           </p>
         )}
       </section>
 
-      <section className="border-y border-[#ddd0b8] bg-[#fffdf7] dark:border-[#4a4038] dark:bg-[#292420]">
+      <section className="border-y border-[#e2e8f0] bg-[#ffffff] dark:border-[#334155] dark:bg-[#1e293b]">
         <div className="mx-auto max-w-6xl px-4 py-14">
           <h2 className="text-3xl font-bold md:text-4xl">
             {pick(lang, "Four modes, four different jobs", "Quatre modes, quatre usages différents", "أربع وسائل، أربعة استخدامات مختلفة")}
           </h2>
-          <p className="mt-3 max-w-2xl text-lg text-[#6b5f52] dark:text-[#d6c9b4]">
+          <p className="mt-3 max-w-2xl text-lg text-[#4b5563] dark:text-[#cbd5e1]">
             {pick(lang,
               "The right choice depends on distance, volume, urgency, value and the documents available.",
               "Le bon choix dépend de la distance, du volume, de l’urgence, de la valeur et des documents disponibles.",
@@ -256,14 +261,14 @@ export default function Home() {
             {MODES.map(mode => {
               const Icon = mode.icon;
               return (
-                <article key={mode.title[1]} className="overflow-hidden rounded-3xl bg-[#faf6ec] ring-1 ring-[#ddd0b8] dark:bg-[#221e1a] dark:ring-[#4a4038]">
+                <article key={mode.title[1]} className="overflow-hidden rounded-3xl bg-[#ffffff] ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:ring-[#334155]">
                   <img src={mode.image} alt={mode.alt} loading="lazy" className="aspect-[4/3] w-full object-cover" />
                   <div className="p-5">
                     <h3 className="flex items-center gap-2 text-xl font-bold">
-                      <Icon className="h-5 w-5 text-[#1f4d4a]" />
+                      <Icon className="h-5 w-5 text-[#162c66]" />
                       {pick(lang, mode.title[0], mode.title[1], mode.title[2])}
                     </h3>
-                    <p className="mt-2 leading-relaxed text-[#6b5f52] dark:text-[#d6c9b4]">
+                    <p className="mt-2 leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
                       {pick(lang, mode.text[0], mode.text[1], mode.text[2])}
                     </p>
                   </div>
@@ -276,9 +281,9 @@ export default function Home() {
 
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 md:grid-cols-2">
         <img src="/photos/warehouse.jpg" alt="Pallet racking inside a modern warehouse" loading="lazy"
-          className="aspect-[4/3] w-full rounded-[2rem] object-cover ring-1 ring-[#26211c]/15" />
+          className="aspect-[4/3] w-full rounded-[2rem] object-cover ring-1 ring-[#0f172a]/15" />
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#1f4d4a]">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
             <Warehouse className="h-4 w-4" />
             {pick(lang, "From the warehouse to the road", "De l’entrepôt à la route", "من المستودع إلى الطريق")}
           </p>
@@ -287,20 +292,20 @@ export default function Home() {
               "Une expédition, c’est une chaîne de petites décisions.",
               "الشحنة سلسلة من القرارات الصغيرة.")}
           </h2>
-          <p className="mt-4 text-lg leading-relaxed text-[#6b5f52] dark:text-[#d6c9b4]">
+          <p className="mt-4 text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
             {pick(lang,
               "How the pallets are built changes the space used. The route changes the time. The Incoterm changes who pays and who carries the risk. The tools here make those links visible.",
               "La façon de préparer les palettes change l’espace utilisé. L’itinéraire change le délai. L’Incoterm change qui paie et qui porte le risque. Les outils du site rendent ces liens visibles.",
               "طريقة تجهيز المنصات تغيّر المساحة المستخدمة. المسار يغيّر الوقت. الإنكوترم يغيّر من يدفع ومن يتحمل المخاطرة. أدوات الموقع توضح هذه الروابط.")}
           </p>
           <Link href="/transport"
-            className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#1f4d4a] px-6 py-3.5 font-bold text-white transition hover:bg-[#173a37]">
+            className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#162c66] px-6 py-3.5 font-bold text-white transition hover:bg-[#101f4d]">
             {pick(lang, "Plan a trip", "Planifier un trajet", "خطّط لرحلة")}
             <ArrowRight className="h-5 w-5" />
           </Link>
           <div className="mt-9">
-            <p className="flex items-center gap-2 text-sm font-bold text-[#2e6f6a] dark:text-[#f0e7d3]">
-              <MessageCircle className="h-5 w-5 text-[#1f4d4a]" />
+            <p className="flex items-center gap-2 text-sm font-bold text-[#1e3a8a] dark:text-[#e6f0ff]">
+              <MessageCircle className="h-5 w-5 text-[#162c66]" />
               {pick(lang, "A word you don't know? Tap it and ask the assistant.",
                     "Un mot que vous ne connaissez pas ? Touchez-le et demandez à l'assistant.",
                     "كلمة لا تعرفها؟ اضغطها واسأل المساعد.")}
@@ -310,9 +315,9 @@ export default function Home() {
                 <button key={chip.term}
                   onClick={() => askChatbot(pick(lang, chip.question[0], chip.question[1], chip.question[2]))}
                   title={pick(lang, chip.question[0], chip.question[1], chip.question[2])}
-                  className="rounded-full bg-[#fffdf7] px-4 py-2 text-left text-sm ring-1 ring-[#ddd0b8] transition hover:-transtone-y-0.5 hover:ring-[#1f4d4a] dark:bg-[#292420] dark:ring-[#4a4038]">
-                  <strong className="text-[#2e6f6a] dark:text-[#e0a37e]">{chip.term}</strong>
-                  <span className="text-[#6b5f52] dark:text-[#d6c9b4]"> — {pick(lang, chip.gloss[0], chip.gloss[1], chip.gloss[2])}</span>
+                  className="rounded-full bg-[#ffffff] px-4 py-2 text-left text-sm ring-1 ring-[#e2e8f0] transition hover:-translate-y-0.5 hover:ring-[#162c66] dark:bg-[#1e293b] dark:ring-[#334155]">
+                  <strong className="text-[#1e3a8a] dark:text-[#f4c06a]">{chip.term}</strong>
+                  <span className="text-[#4b5563] dark:text-[#cbd5e1]"> — {pick(lang, chip.gloss[0], chip.gloss[1], chip.gloss[2])}</span>
                 </button>
               ))}
             </div>

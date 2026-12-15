@@ -54,30 +54,30 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
     <div className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Truck type", "Type de camion")}</label>
+          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Truck type", "Type de camion")}</label>
           <select value={truckKey} onChange={e => setTruckKey(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40 transition">
+            className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40 transition">
             {TRUCK_TYPES.map(t => <option key={t.key} value={t.key}>{L(t.label_en, t.label_fr)}</option>)}
           </select>
-          <p className="text-xs text-stone-400 dark:text-stone-500 mt-1">{L("Bed", "Plateau")} : {truck.lengthM}m × {truck.widthM}m · max {truck.maxWeightKg.toLocaleString()} kg</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{L("Bed", "Plateau")} : {truck.lengthM}m × {truck.widthM}m · max {truck.maxWeightKg.toLocaleString()} kg</p>
         </div>
         <div>
-          <label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Pallet type", "Type de palette")}</label>
+          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Pallet type", "Type de palette")}</label>
           <select value={palletKey} onChange={e => setPalletKey(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40 transition">
+            className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40 transition">
             {PALLET_TYPES.map(p => <option key={p.key} value={p.key}>{p.label || L((p as any).label_en, (p as any).label_fr)}</option>)}
           </select>
-          <p className="text-xs text-stone-400 dark:text-stone-500 mt-1">{pallet.lM * 100}×{pallet.wM * 100} cm</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{pallet.lM * 100}×{pallet.wM * 100} cm</p>
         </div>
         <div>
-          <label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Number of pallets", "Nombre de palettes")}</label>
+          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Number of pallets", "Nombre de palettes")}</label>
           <input type="number" min={1} max={100} value={palletCount} onChange={e => setPalletCount(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40 transition" />
+            className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40 transition" />
         </div>
         <div>
-          <label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Weight per pallet (kg)", "Poids par palette (kg)")}</label>
+          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Weight per pallet (kg)", "Poids par palette (kg)")}</label>
           <input type="number" min={1} value={weightPerPallet} onChange={e => setWeightPerPallet(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40 transition" />
+            className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40 transition" />
         </div>
       </div>
 
@@ -96,58 +96,58 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
           </p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-          <div className="text-center"><p className="text-2xl font-black text-[#2e6f6a] dark:text-teal-300">{result.maxBySpace}</p><p className="text-xs text-stone-500 dark:text-stone-400">{L("Max pallets (space)", "Max palettes (espace)")}</p></div>
-          <div className="text-center"><p className="text-2xl font-black text-[#2e6f6a] dark:text-teal-300">{result.reqCount}</p><p className="text-xs text-stone-500 dark:text-stone-400">{L("Pallets requested", "Palettes demandées")}</p></div>
-          <div className="text-center"><p className="text-2xl font-black text-[#2e6f6a] dark:text-teal-300">{result.spaceUsedPct}%</p><p className="text-xs text-stone-500 dark:text-stone-400">{L("Space used", "Espace utilisé")}</p></div>
-          <div className="text-center"><p className="text-2xl font-black text-[#2e6f6a] dark:text-teal-300">{result.totalWeight.toLocaleString()}</p><p className="text-xs text-stone-500 dark:text-stone-400">kg {L("total", "total")}</p></div>
+          <div className="text-center"><p className="text-2xl font-black text-[#1e3a8a] dark:text-blue-300">{result.maxBySpace}</p><p className="text-xs text-slate-500 dark:text-slate-400">{L("Max pallets (space)", "Max palettes (espace)")}</p></div>
+          <div className="text-center"><p className="text-2xl font-black text-[#1e3a8a] dark:text-blue-300">{result.reqCount}</p><p className="text-xs text-slate-500 dark:text-slate-400">{L("Pallets requested", "Palettes demandées")}</p></div>
+          <div className="text-center"><p className="text-2xl font-black text-[#1e3a8a] dark:text-blue-300">{result.spaceUsedPct}%</p><p className="text-xs text-slate-500 dark:text-slate-400">{L("Space used", "Espace utilisé")}</p></div>
+          <div className="text-center"><p className="text-2xl font-black text-[#1e3a8a] dark:text-blue-300">{result.totalWeight.toLocaleString()}</p><p className="text-xs text-slate-500 dark:text-slate-400">kg {L("total", "total")}</p></div>
         </div>
         {/* Space bar */}
         <div className="mb-2">
-          <div className="flex justify-between text-xs text-stone-500 dark:text-stone-400 mb-1"><span>{L("Space", "Espace")}</span><span>{result.spaceUsedPct}% / 100%</span></div>
-          <div className="w-full h-3 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+          <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1"><span>{L("Space", "Espace")}</span><span>{result.spaceUsedPct}% / 100%</span></div>
+          <div className="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
             <div className={`h-3 rounded-full transition-all ${result.spaceUsedPct > 100 ? "bg-amber-500" : result.spaceUsedPct > 85 ? "bg-amber-500" : "bg-green-500"}`} style={{ width: `${Math.min(result.spaceUsedPct, 100)}%` }} />
           </div>
         </div>
         {/* Weight bar */}
         <div>
-          <div className="flex justify-between text-xs text-stone-500 dark:text-stone-400 mb-1"><span>{L("Weight", "Poids")}</span><span>{result.weightPct}% / 100%</span></div>
-          <div className="w-full h-3 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
-            <div className={`h-3 rounded-full transition-all ${result.weightPct > 100 ? "bg-amber-500" : result.weightPct > 85 ? "bg-amber-500" : "bg-teal-500"}`} style={{ width: `${Math.min(result.weightPct, 100)}%` }} />
+          <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1"><span>{L("Weight", "Poids")}</span><span>{result.weightPct}% / 100%</span></div>
+          <div className="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div className={`h-3 rounded-full transition-all ${result.weightPct > 100 ? "bg-amber-500" : result.weightPct > 85 ? "bg-amber-500" : "bg-blue-500"}`} style={{ width: `${Math.min(result.weightPct, 100)}%` }} />
           </div>
         </div>
       </div>
 
       {/* Visual pallet map — proportional top view, fills the card width */}
-      <div className="overflow-hidden rounded-3xl border border-[#ddd0b8] bg-[#fffdf7] shadow-sm dark:border-[#4a4038] dark:bg-[#292420]">
+      <div className="overflow-hidden rounded-3xl border border-[#e2e8f0] bg-[#ffffff] shadow-sm dark:border-[#334155] dark:bg-[#1e293b]">
         <div className="flex flex-wrap items-end justify-between gap-3 px-5 pb-4 pt-5">
           <div>
-            <h4 className="flex items-center gap-2 text-base font-black text-[#1f4d4a] dark:text-[#f0e7d3]">
+            <h4 className="flex items-center gap-2 text-base font-black text-[#162c66] dark:text-[#e6f0ff]">
               <Truck className="h-5 w-5" />
               {L("Truck bed — top view", "Plateau camion — vue de dessus", "صندوق الشاحنة — من الأعلى")}
             </h4>
-            <p className="mt-1 text-xs font-medium text-stone-500 dark:text-[#d6c9b4]">
+            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-[#cbd5e1]">
               {truck.lengthM.toLocaleString(undefined,{minimumFractionDigits:1})} m × {truck.widthM.toLocaleString(undefined,{minimumFractionDigits:2})} m
               {" · "}{result.perRow} {L("pallets across", "palettes en largeur", "منصات في العرض")}
               {" · "}{result.rows} {L("rows", "rangées", "صفوف")}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-2xl font-black leading-none text-[#1f4d4a] dark:text-[#e0a37e]">{occupancyPct}%</p>
-            <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#d6c9b4]">{L("Occupancy", "Occupation", "نسبة الامتلاء")}</p>
+            <p className="text-2xl font-black leading-none text-[#162c66] dark:text-[#f4c06a]">{occupancyPct}%</p>
+            <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#cbd5e1]">{L("Occupancy", "Occupation", "نسبة الامتلاء")}</p>
           </div>
         </div>
 
         <div className="px-4 pb-5 sm:px-6">
           <div className="mx-auto w-full max-w-[560px]">
             {/* Cab / front direction */}
-            <div className="mx-auto flex w-[62%] items-center justify-center gap-2 rounded-t-[2rem] border-2 border-b-0 border-[#1f4d4a] bg-[#1f4d4a] px-4 py-2.5 text-white dark:border-[#3a857c] dark:bg-[#1f4d4a]" aria-hidden="true">
-              <span className="h-2 w-10 rounded-full bg-[#c4744e]" />
+            <div className="mx-auto flex w-[62%] items-center justify-center gap-2 rounded-t-[2rem] border-2 border-b-0 border-[#162c66] bg-[#162c66] px-4 py-2.5 text-white dark:border-[#2f54b8] dark:bg-[#162c66]" aria-hidden="true">
+              <span className="h-2 w-10 rounded-full bg-[#f39c12]" />
               <span className="text-[11px] font-black uppercase tracking-[0.18em]">{L("Cab · front", "Cabine · avant", "المقصورة · الأمام")}</span>
-              <span className="h-2 w-10 rounded-full bg-[#c4744e]" />
+              <span className="h-2 w-10 rounded-full bg-[#f39c12]" />
             </div>
 
-            <div className="relative rounded-b-[1.4rem] rounded-t-md border-[3px] border-[#1f4d4a] bg-[#e6ede4] p-2.5 shadow-inner dark:border-[#3a857c] dark:bg-[#17263d] sm:p-3">
-              <span className="pointer-events-none absolute -left-1 top-1/2 z-10 hidden -transtone-x-full -transtone-y-1/2 -rotate-90 whitespace-nowrap text-[11px] font-black tracking-widest text-[#1f4d4a] dark:text-[#e0a37e] md:block">
+            <div className="relative rounded-b-[1.4rem] rounded-t-md border-[3px] border-[#162c66] bg-[#e6f0ff] p-2.5 shadow-inner dark:border-[#2f54b8] dark:bg-[#17263d] sm:p-3">
+              <span className="pointer-events-none absolute -left-1 top-1/2 z-10 hidden -translate-x-full -translate-y-1/2 -rotate-90 whitespace-nowrap text-[11px] font-black tracking-widest text-[#162c66] dark:text-[#f4c06a] md:block">
                 {truck.lengthM.toLocaleString(undefined,{minimumFractionDigits:1})} m
               </span>
               <div
@@ -162,29 +162,29 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
                     <div key={i} title={`${L("Pallet", "Palette", "منصة")} ${i + 1}`}
                       className={`relative flex min-h-9 items-center justify-center overflow-hidden rounded-lg border-2 transition-colors sm:min-h-11 ${
                         loaded
-                          ? "border-[#173a37] bg-[#2e6f6a] text-white shadow-sm dark:border-[#8fb3a8] dark:bg-[#2e6f6a]"
-                          : "border-dashed border-[#a8c4b8] bg-white/75 text-[#8fb3a8] dark:border-[#476b96] dark:bg-[#221e1a]/70 dark:text-[#8fb3a8]"
+                          ? "border-[#101f4d] bg-[#1e3a8a] text-white shadow-sm dark:border-[#93b4e8] dark:bg-[#1e3a8a]"
+                          : "border-dashed border-[#bfdbfe] bg-white/75 text-[#93b4e8] dark:border-[#476b96] dark:bg-[#0f1117]/70 dark:text-[#93b4e8]"
                       }`}
                       style={{ aspectRatio: `${pallet.wM} / ${pallet.lM}` }}>
-                      {loaded && <span className="absolute inset-x-1.5 top-1.5 h-1 rounded-full bg-[#c4744e]/90" aria-hidden="true" />}
-                      <Package className={`${loaded ? "text-[#f0e7d3]" : "opacity-45"} h-4 w-4 sm:h-5 sm:w-5`} aria-hidden="true" />
-                      <span className={`absolute bottom-0.5 right-1 text-[9px] font-black leading-none ${loaded ? "text-white/85" : "text-[#8fb3a8]"}`}>{i + 1}</span>
+                      {loaded && <span className="absolute inset-x-1.5 top-1.5 h-1 rounded-full bg-[#f39c12]/90" aria-hidden="true" />}
+                      <Package className={`${loaded ? "text-[#e6f0ff]" : "opacity-45"} h-4 w-4 sm:h-5 sm:w-5`} aria-hidden="true" />
+                      <span className={`absolute bottom-0.5 right-1 text-[9px] font-black leading-none ${loaded ? "text-white/85" : "text-[#93b4e8]"}`}>{i + 1}</span>
                     </div>
                   );
                 })}
               </div>
-              <p className="mt-2.5 text-center text-[11px] font-black uppercase tracking-[0.18em] text-[#1f4d4a] dark:text-[#e0a37e]">
+              <p className="mt-2.5 text-center text-[11px] font-black uppercase tracking-[0.18em] text-[#162c66] dark:text-[#f4c06a]">
                 {L("Rear doors", "Portes arrière", "الأبواب الخلفية")} · {truck.widthM.toLocaleString(undefined,{minimumFractionDigits:2})} m
               </p>
             </div>
 
-            <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#ddd0b8] dark:bg-[#4a4038]" aria-hidden="true">
-              <div className="h-full rounded-full bg-[#1f4d4a] transition-all dark:bg-[#c4744e]" style={{ width: `${occupancyPct}%` }} />
+            <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#e2e8f0] dark:bg-[#334155]" aria-hidden="true">
+              <div className="h-full rounded-full bg-[#162c66] transition-all dark:bg-[#f39c12]" style={{ width: `${occupancyPct}%` }} />
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-stone-600 dark:text-[#d6c9b4]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-slate-600 dark:text-[#cbd5e1]">
               <span className="flex items-center gap-4">
-                <span className="flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded bg-[#2e6f6a] ring-1 ring-[#173a37]" />{L("Loaded", "Chargé", "محمّلة")} ({filled})</span>
-                <span className="flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded border border-dashed border-[#a8c4b8] bg-white dark:bg-[#221e1a]" />{L("Empty", "Vide", "فارغة")} ({Math.max(0, cellCount - filled)})</span>
+                <span className="flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded bg-[#1e3a8a] ring-1 ring-[#101f4d]" />{L("Loaded", "Chargé", "محمّلة")} ({filled})</span>
+                <span className="flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded border border-dashed border-[#bfdbfe] bg-white dark:bg-[#0f1117]" />{L("Empty", "Vide", "فارغة")} ({Math.max(0, cellCount - filled)})</span>
               </span>
               <span>{filled} / {cellCount} {L("places", "places", "أماكن")}</span>
             </div>
@@ -229,7 +229,7 @@ function VolumeTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
     }
   }, [length, width, height, pallets, unit, mode]);
 
-  const inputCls = "w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40 transition";
+  const inputCls = "w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40 transition";
 
   return (
     <div className="space-y-5">
@@ -237,7 +237,7 @@ function VolumeTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
         <div className="flex gap-2">
           {(["single", "pallet"] as const).map(m => (
             <button key={m} onClick={() => setMode(m)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${mode === m ? "bg-[#2e6f6a] dark:bg-teal-700 text-white" : "bg-white dark:bg-stone-700 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-600"}`}>
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${mode === m ? "bg-[#1e3a8a] dark:bg-blue-700 text-white" : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600"}`}>
               <span className="inline-flex items-center gap-1.5">
                 <Package className="w-4 h-4" />
                 {m === "single" ? L("Single item", "Article unique") : L("By pallets", "Par palettes")}
@@ -248,7 +248,7 @@ function VolumeTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
         <div className="flex gap-2 ml-auto">
           {(["cm", "m"] as const).map(u => (
             <button key={u} onClick={() => setUnit(u)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${unit === u ? "bg-stone-700 dark:bg-stone-500 text-white" : "bg-white dark:bg-stone-700 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-600"}`}>
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${unit === u ? "bg-slate-700 dark:bg-slate-500 text-white" : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600"}`}>
               {u}
             </button>
           ))}
@@ -257,34 +257,34 @@ function VolumeTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
 
       {mode === "single" ? (
         <div className="grid grid-cols-3 gap-3">
-          <div><label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Length", "Longueur")} ({unit})</label><input type="number" value={length} onChange={e => setLength(e.target.value)} placeholder="120" className={inputCls} /></div>
-          <div><label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Width", "Largeur")} ({unit})</label><input type="number" value={width} onChange={e => setWidth(e.target.value)} placeholder="80" className={inputCls} /></div>
-          <div><label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Height", "Hauteur")} ({unit})</label><input type="number" value={height} onChange={e => setHeight(e.target.value)} placeholder="150" className={inputCls} /></div>
+          <div><label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Length", "Longueur")} ({unit})</label><input type="number" value={length} onChange={e => setLength(e.target.value)} placeholder="120" className={inputCls} /></div>
+          <div><label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Width", "Largeur")} ({unit})</label><input type="number" value={width} onChange={e => setWidth(e.target.value)} placeholder="80" className={inputCls} /></div>
+          <div><label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Height", "Hauteur")} ({unit})</label><input type="number" value={height} onChange={e => setHeight(e.target.value)} placeholder="150" className={inputCls} /></div>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <div><label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Height per pallet", "Hauteur par palette")} ({unit})</label><input type="number" value={height} onChange={e => setHeight(e.target.value)} placeholder={unit === "cm" ? "150" : "1.5"} className={inputCls} /></div>
-          <div><label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Number of pallets", "Nombre de palettes")}</label><input type="number" value={pallets} onChange={e => setPallets(e.target.value)} placeholder="6" className={inputCls} /></div>
+          <div><label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Height per pallet", "Hauteur par palette")} ({unit})</label><input type="number" value={height} onChange={e => setHeight(e.target.value)} placeholder={unit === "cm" ? "150" : "1.5"} className={inputCls} /></div>
+          <div><label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Number of pallets", "Nombre de palettes")}</label><input type="number" value={pallets} onChange={e => setPallets(e.target.value)} placeholder="6" className={inputCls} /></div>
         </div>
       )}
 
       {result.vol > 0 && (
-        <div className="bg-white dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 p-5">
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
             <div className="text-center">
-              <p className="text-3xl font-black text-[#2e6f6a] dark:text-teal-300">{result.vol.toFixed(3)}</p>
-              <p className="text-sm text-stone-500 dark:text-stone-400">m³</p>
+              <p className="text-3xl font-black text-[#1e3a8a] dark:text-blue-300">{result.vol.toFixed(3)}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">m³</p>
             </div>
             <div className="text-center">
-              <p className="text-3xl font-black text-[#2e6f6a] dark:text-teal-300">{result.ldm.toFixed(2)}</p>
-              <p className="text-sm text-stone-500 dark:text-stone-400">ldm ({L("loading metres", "mètres linéaires")})</p>
+              <p className="text-3xl font-black text-[#1e3a8a] dark:text-blue-300">{result.ldm.toFixed(2)}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">ldm ({L("loading metres", "mètres linéaires")})</p>
             </div>
             <div className="text-center">
-              <p className="text-3xl font-black text-[#2e6f6a] dark:text-teal-300">{Math.round(result.vol * 1000)}</p>
-              <p className="text-sm text-stone-500 dark:text-stone-400">litres</p>
+              <p className="text-3xl font-black text-[#1e3a8a] dark:text-blue-300">{Math.round(result.vol * 1000)}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">litres</p>
             </div>
           </div>
-          <p className="text-xs text-stone-400 dark:text-stone-500 mt-4 text-center">
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-4 text-center">
             {L("Loading metres = floor area / 2.4m (standard trailer width)", "Mètres linéaires = surface au sol / 2,4m (largeur remorque standard)")}
           </p>
         </div>
@@ -319,28 +319,28 @@ function CostSimTool({ L }: { L: (en: string, fr: string, ar?: string) => string
     return { km, fuelCost, tollCost, palletSurcharge, driverCost, baseCost, total };
   }, [distKm, pallets, fuelPrice, vehicleKey]);
 
-  const inputCls = "w-full px-3 py-2 text-sm border border-stone-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2e6f6a]/40 transition";
+  const inputCls = "w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40 transition";
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Vehicle type", "Type de véhicule")}</label>
+          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Vehicle type", "Type de véhicule")}</label>
           <select value={vehicleKey} onChange={e => setVehicleKey(e.target.value)} className={inputCls}>
             {TRUCK_TYPES.map(t => <option key={t.key} value={t.key}>{L(t.label_en, t.label_fr)}</option>)}
           </select>
-          <p className="text-xs text-stone-400 dark:text-stone-500 mt-1">
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
             {L("Fuel consumption", "Consommation")} : ~{FUEL_CONSUMPTION[vehicleKey]}L/100km
           </p>
         </div>
-        <div><label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Distance (km)", "Distance (km)")}</label><input type="number" value={distKm} onChange={e => setDistKm(e.target.value)} placeholder="500" className={inputCls} /></div>
-        <div><label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("EUR pallets", "Palettes EUR")}</label><input type="number" value={pallets} onChange={e => setPallets(e.target.value)} placeholder="12" className={inputCls} /></div>
-        <div><label className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">{L("Diesel price (€/L)", "Prix diesel (€/L)")}</label><input type="number" step="0.01" value={fuelPrice} onChange={e => setFuelPrice(e.target.value)} placeholder="1.65" className={inputCls} /></div>
+        <div><label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Distance (km)", "Distance (km)")}</label><input type="number" value={distKm} onChange={e => setDistKm(e.target.value)} placeholder="500" className={inputCls} /></div>
+        <div><label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("EUR pallets", "Palettes EUR")}</label><input type="number" value={pallets} onChange={e => setPallets(e.target.value)} placeholder="12" className={inputCls} /></div>
+        <div><label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Diesel price (€/L)", "Prix diesel (€/L)")}</label><input type="number" step="0.01" value={fuelPrice} onChange={e => setFuelPrice(e.target.value)} placeholder="1.65" className={inputCls} /></div>
       </div>
 
       {result.km > 0 && (
-        <div className="bg-white dark:bg-stone-800 rounded-xl border border-[#2e6f6a] dark:border-teal-700 p-5">
-          <h4 className="font-bold text-[#2e6f6a] dark:text-teal-300 mb-4">{L("Detailed cost breakdown", "Détail du coût")}</h4>
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-[#1e3a8a] dark:border-blue-700 p-5">
+          <h4 className="font-bold text-[#1e3a8a] dark:text-blue-300 mb-4">{L("Detailed cost breakdown", "Détail du coût")}</h4>
           <div className="space-y-2.5 text-sm">
             {[
               { label: L("Fuel cost", "Carburant"), val: result.fuelCost, sub: `${FUEL_CONSUMPTION[vehicleKey]}L/100km × ${result.km}km` },
@@ -350,18 +350,18 @@ function CostSimTool({ L }: { L: (en: string, fr: string, ar?: string) => string
             ].map(row => (
               <div key={row.label} className="flex justify-between items-start">
                 <div>
-                  <span className="text-stone-700 dark:text-stone-300">{row.label}</span>
-                  <span className="text-xs text-stone-400 dark:text-stone-500 ml-2">({row.sub})</span>
+                  <span className="text-slate-700 dark:text-slate-300">{row.label}</span>
+                  <span className="text-xs text-slate-400 dark:text-slate-500 ml-2">({row.sub})</span>
                 </div>
-                <span className="font-semibold text-stone-800 dark:text-stone-200 ml-4">{row.val.toFixed(2)} €</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200 ml-4">{row.val.toFixed(2)} €</span>
               </div>
             ))}
-            <div className="border-t border-stone-200 dark:border-stone-600 pt-2 flex justify-between font-black text-lg">
-              <span className="text-[#2e6f6a] dark:text-teal-300">{L("Total estimate", "Total estimé")}</span>
-              <span className="text-[#2e6f6a] dark:text-teal-300">{result.total.toFixed(2)} €</span>
+            <div className="border-t border-slate-200 dark:border-slate-600 pt-2 flex justify-between font-black text-lg">
+              <span className="text-[#1e3a8a] dark:text-blue-300">{L("Total estimate", "Total estimé")}</span>
+              <span className="text-[#1e3a8a] dark:text-blue-300">{result.total.toFixed(2)} €</span>
             </div>
           </div>
-          <p className="text-xs text-stone-400 dark:text-stone-500 mt-4">
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-4">
             * {L("Indicative estimates only. Standard rate: 1.20€/km + 5€/pallet. Actual costs vary by route and conditions.", "Estimations indicatives uniquement. Tarif standard : 1,20€/km + 5€/palette. Les coûts réels varient selon l'itinéraire et les conditions.")}
           </p>
         </div>
@@ -389,14 +389,14 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
     <div className="max-w-5xl mx-auto px-4 py-10">
       {/* Header */}
       {!tool && <div className="mb-8 flex items-start gap-4">
-        <div className="w-12 h-12 bg-[#2e6f6a] dark:bg-teal-700 rounded-xl flex items-center justify-center flex-shrink-0">
+        <div className="w-12 h-12 bg-[#1e3a8a] dark:bg-blue-700 rounded-xl flex items-center justify-center flex-shrink-0">
           <Calculator className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-[#2e6f6a] dark:text-teal-300">
+          <h1 className="text-2xl font-bold text-[#1e3a8a] dark:text-blue-300">
             {L("Logistics Tools", "Outils logistiques")}
           </h1>
-          <p className="text-stone-500 dark:text-stone-400 text-sm mt-0.5">
+          <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
             {L("Professional logistics calculators: pallet loading, volume, and transport cost simulation.", "Calculateurs logistiques professionnels : chargement palette, volume et simulation de coût de transport.")}
           </p>
         </div>
@@ -408,8 +408,8 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
               activeTab === tab.id
-                ? "bg-[#2e6f6a] dark:bg-teal-700 text-white shadow-sm"
-                : "bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:border-stone-300"
+                ? "bg-[#1e3a8a] dark:bg-blue-700 text-white shadow-sm"
+                : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-slate-300"
             }`}>
              {tab.icon}
             {L(tab.label_en, tab.label_fr)}
@@ -418,14 +418,14 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
       </div>}
 
       {/* Content card */}
-      <div className={`bg-white dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-6 transition-colors${activeTab === "geography" || activeTab === "dispatch" ? " hidden" : ""}`}>
+      <div className={`bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 transition-colors${activeTab === "geography" || activeTab === "dispatch" ? " hidden" : ""}`}>
         {activeTab === "ldm" && (
           <>
             <div className="mb-5">
-              <h2 className="font-bold text-[#2e6f6a] dark:text-teal-300 mb-1">
-                <span className="inline-flex items-center gap-2"><Ruler className="w-5 h-5 text-[#1f4d4a]" />{L("Loadmetre (LDM) Calculator", "Calculateur de Mètres Linéaires (ML)")}</span>
+              <h2 className="font-bold text-[#1e3a8a] dark:text-blue-300 mb-1">
+                <span className="inline-flex items-center gap-2"><Ruler className="w-5 h-5 text-[#162c66]" />{L("Loadmetre (LDM) Calculator", "Calculateur de Mètres Linéaires (ML)")}</span>
               </h2>
-              <p className="text-stone-500 dark:text-stone-400 text-sm">
+              <p className="text-slate-500 dark:text-slate-400 text-sm">
                 {L("Calculate linear deck metres for groupage and partial loads. Standard European 13.6m trailer.", "Calculez les mètres linéaires pour les envois groupage et charges partielles. Semi-remorque européen standard 13,6m.")}
               </p>
             </div>
@@ -435,10 +435,10 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
         {activeTab === "co2" && (
           <>
             <div className="mb-5">
-              <h2 className="font-bold text-[#2e6f6a] dark:text-teal-300 mb-1">
-                <span className="inline-flex items-center gap-2"><Leaf className="w-5 h-5 text-[#2A8A62]" />{L("Carbon Footprint Calculator", "Calculateur d'empreinte carbone")}</span>
+              <h2 className="font-bold text-[#1e3a8a] dark:text-blue-300 mb-1">
+                <span className="inline-flex items-center gap-2"><Leaf className="w-5 h-5 text-[#1d4ed8]" />{L("Carbon Footprint Calculator", "Calculateur d'empreinte carbone")}</span>
               </h2>
-              <p className="text-stone-500 dark:text-stone-400 text-sm">
+              <p className="text-slate-500 dark:text-slate-400 text-sm">
                 {L("Compare CO₂ emissions across transport modes: road, rail, sea, and air.", "Comparez les émissions CO₂ selon les modes de transport : route, fer, mer et air.")}
               </p>
             </div>
@@ -448,10 +448,10 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
         {activeTab === "adr" && (
           <>
             <div className="mb-5">
-              <h2 className="font-bold text-[#2e6f6a] dark:text-teal-300 mb-1">
-                <span className="inline-flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-[#1f4d4a]" />{L("ADR Dangerous Goods Reference", "Référence marchandises dangereuses ADR")}</span>
+              <h2 className="font-bold text-[#1e3a8a] dark:text-blue-300 mb-1">
+                <span className="inline-flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-[#162c66]" />{L("ADR Dangerous Goods Reference", "Référence marchandises dangereuses ADR")}</span>
               </h2>
-              <p className="text-stone-500 dark:text-stone-400 text-sm">
+              <p className="text-slate-500 dark:text-slate-400 text-sm">
                 {L("European ADR 2023 regulations: 9 classes, UN numbers, required documents, limited quantities.", "Réglementation européenne ADR 2023 : 9 classes, numéros ONU, documents requis, quantités limitées.")}
               </p>
             </div>
@@ -461,10 +461,10 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
         {activeTab === "pallet" && (
           <>
             <div className="mb-5">
-              <h2 className="font-bold text-[#2e6f6a] dark:text-teal-300 mb-1">
-                <span className="inline-flex items-center gap-2"><Package className="w-5 h-5 text-[#c4744e]" />{L("Pallet Loading Calculator", "Calculateur de chargement palettes")}</span>
+              <h2 className="font-bold text-[#1e3a8a] dark:text-blue-300 mb-1">
+                <span className="inline-flex items-center gap-2"><Package className="w-5 h-5 text-[#f39c12]" />{L("Pallet Loading Calculator", "Calculateur de chargement palettes")}</span>
               </h2>
-              <p className="text-stone-500 dark:text-stone-400 text-sm">
+              <p className="text-slate-500 dark:text-slate-400 text-sm">
                 {L("Check how many pallets fit in your chosen vehicle and verify weight limits.", "Vérifiez combien de palettes rentrent dans le véhicule choisi et contrôlez les limites de poids.")}
               </p>
             </div>
@@ -474,10 +474,10 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
         {activeTab === "volume" && (
           <>
             <div className="mb-5">
-              <h2 className="font-bold text-[#2e6f6a] dark:text-teal-300 mb-1">
-                <span className="inline-flex items-center gap-2"><Box className="w-5 h-5 text-[#2e6f6a]" />{L("Volume & Loading Metres Calculator", "Calculateur de volume et mètres linéaires")}</span>
+              <h2 className="font-bold text-[#1e3a8a] dark:text-blue-300 mb-1">
+                <span className="inline-flex items-center gap-2"><Box className="w-5 h-5 text-[#1e3a8a]" />{L("Volume & Loading Metres Calculator", "Calculateur de volume et mètres linéaires")}</span>
               </h2>
-              <p className="text-stone-500 dark:text-stone-400 text-sm">
+              <p className="text-slate-500 dark:text-slate-400 text-sm">
                 {L("Calculate the volume in m³ and loading metres (ldm) for single items or full pallet sets.", "Calculez le volume en m³ et les mètres linéaires pour un article unique ou un ensemble de palettes.")}
               </p>
             </div>
@@ -487,10 +487,10 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
         {activeTab === "costsim" && (
           <>
             <div className="mb-5">
-              <h2 className="font-bold text-[#2e6f6a] dark:text-teal-300 mb-1">
-                <span className="inline-flex items-center gap-2"><Calculator className="w-5 h-5 text-[#1f4d4a]" />{L("Transport Cost Simulator", "Simulateur de coût de transport")}</span>
+              <h2 className="font-bold text-[#1e3a8a] dark:text-blue-300 mb-1">
+                <span className="inline-flex items-center gap-2"><Calculator className="w-5 h-5 text-[#162c66]" />{L("Transport Cost Simulator", "Simulateur de coût de transport")}</span>
               </h2>
-              <p className="text-stone-500 dark:text-stone-400 text-sm">
+              <p className="text-slate-500 dark:text-slate-400 text-sm">
                 {L("Detailed cost breakdown: fuel, tolls, driver costs and pallet surcharge.", "Détail du coût : carburant, péages, coûts chauffeur et supplément palette.")}
               </p>
             </div>
@@ -514,17 +514,17 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
       )}
 
       {/* Standards reference */}
-      {(!tool || tool === "pallet" || tool === "volume") && <div className="mt-6 bg-white dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700 p-5 transition-colors">
-        <h3 className="font-bold text-stone-700 dark:text-stone-300 mb-4">
-          <span className="inline-flex items-center gap-2"><Package className="w-5 h-5 text-[#c4744e]" />{L("European Pallet Standards Reference", "Référence standards palettes européennes")}</span>
+      {(!tool || tool === "pallet" || tool === "volume") && <div className="mt-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 transition-colors">
+        <h3 className="font-bold text-slate-700 dark:text-slate-300 mb-4">
+          <span className="inline-flex items-center gap-2"><Package className="w-5 h-5 text-[#f39c12]" />{L("European Pallet Standards Reference", "Référence standards palettes européennes")}</span>
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="bg-stone-50 dark:bg-stone-700/50 text-left">
-              <th className="px-4 py-2.5 text-xs font-semibold text-stone-600 dark:text-stone-300">{L("Type", "Type")}</th>
-              <th className="px-4 py-2.5 text-xs font-semibold text-stone-600 dark:text-stone-300">{L("Dimensions (L×W cm)", "Dimensions (L×l cm)")}</th>
-              <th className="px-4 py-2.5 text-xs font-semibold text-stone-600 dark:text-stone-300">{L("Max load (kg)", "Charge max (kg)")}</th>
-              <th className="px-4 py-2.5 text-xs font-semibold text-stone-600 dark:text-stone-300">{L("Use", "Usage")}</th>
+            <thead><tr className="bg-slate-50 dark:bg-slate-700/50 text-left">
+              <th className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">{L("Type", "Type")}</th>
+              <th className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">{L("Dimensions (L×W cm)", "Dimensions (L×l cm)")}</th>
+              <th className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">{L("Max load (kg)", "Charge max (kg)")}</th>
+              <th className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">{L("Use", "Usage")}</th>
             </tr></thead>
             <tbody>
               {[
@@ -533,11 +533,11 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
                 { type: "EUR 6 (Half pallet)", dim: "80 × 60", max: "500", use: L("Retail / small loads", "Grande distribution / petits volumes") },
                 { type: "ISO (UK pallet)", dim: "120 × 100", max: "1 000", use: L("United Kingdom transport", "Transport Royaume-Uni") },
               ].map(row => (
-                <tr key={row.type} className="border-t border-stone-100 dark:border-stone-700">
-                  <td className="px-4 py-2.5 font-semibold text-[#2e6f6a] dark:text-teal-300">{row.type}</td>
-                  <td className="px-4 py-2.5 font-mono text-stone-700 dark:text-stone-300">{row.dim}</td>
-                  <td className="px-4 py-2.5 text-stone-700 dark:text-stone-300">{row.max} kg</td>
-                  <td className="px-4 py-2.5 text-stone-500 dark:text-stone-400">{row.use}</td>
+                <tr key={row.type} className="border-t border-slate-100 dark:border-slate-700">
+                  <td className="px-4 py-2.5 font-semibold text-[#1e3a8a] dark:text-blue-300">{row.type}</td>
+                  <td className="px-4 py-2.5 font-mono text-slate-700 dark:text-slate-300">{row.dim}</td>
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300">{row.max} kg</td>
+                  <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">{row.use}</td>
                 </tr>
               ))}
             </tbody>

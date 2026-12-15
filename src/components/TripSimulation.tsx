@@ -40,7 +40,7 @@ const DEMO_BLOCKS: SimBlock[] = [
 const DEMO_KM = 595;
 
 const BLOCK_COLOR: Record<SimBlock["type"], string> = {
-  loading: "#c9a86a", drive: "#2e6f6a", break: "#c4744e", rest: "#7a8450", unloading: "#c9a86a",
+  loading: "#f4c06a", drive: "#1e3a8a", break: "#f39c12", rest: "#64748b", unloading: "#f4c06a",
 };
 
 export default function TripSimulation(props: TripSimulationProps) {
@@ -128,26 +128,26 @@ export default function TripSimulation(props: TripSimulationProps) {
   }[t]);
 
   return (
-    <div className="rounded-3xl bg-[#fffdf7] p-5 ring-1 ring-[#ddd0b8] dark:bg-[#292420] dark:ring-[#4a4038] sm:p-6">
+    <div className="rounded-3xl bg-[#ffffff] p-5 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155] sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="flex items-center gap-2 text-xl font-bold">
-          <Truck className="h-6 w-6 text-[#1f4d4a] dark:text-[#e0a37e]" />
+          <Truck className="h-6 w-6 text-[#162c66] dark:text-[#f4c06a]" />
           {L("Animated trip simulation", "Simulation animée du trajet", "محاكاة متحركة للرحلة")}
         </h3>
         {isDemo && (
-          <span className="rounded-full bg-[#f0e7d3] px-3 py-1 text-xs font-bold text-[#6b5f52] dark:bg-[#221e1a] dark:text-[#d6c9b4]">
+          <span className="rounded-full bg-[#e6f0ff] px-3 py-1 text-xs font-bold text-[#4b5563] dark:bg-[#0f1117] dark:text-[#cbd5e1]">
             {L("Demo route Sarreguemines → Lyon — calculate a trip to simulate yours", "Trajet de démo Sarreguemines → Lyon — calculez un trajet pour simuler le vôtre", "مسار تجريبي سارغومين ← ليون — احسب رحلة لمحاكاة رحلتك")}
           </span>
         )}
       </div>
 
-      <svg viewBox="0 0 800 360" className="mt-4 w-full rounded-2xl bg-[#f4efe2] dark:bg-[#221e1a]" role="img"
+      <svg viewBox="0 0 800 360" className="mt-4 w-full rounded-2xl bg-[#f1f5f9] dark:bg-[#0f1117]" role="img"
         aria-label={L("Schematic route with the truck position", "Itinéraire schématique avec la position du camion", "مسار تخطيطي مع موقع الشاحنة")}>
-        <path d={path} fill="none" stroke="#ddd0b8" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-        <path d={path} fill="none" stroke="#2e6f6a" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
+        <path d={path} fill="none" stroke="#e2e8f0" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={path} fill="none" stroke="#1e3a8a" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
           strokeDasharray="1 0" opacity="0.85" />
-        <circle cx={fromXY[0]} cy={fromXY[1]} r="9" fill="#fffdf7" stroke="#1f4d4a" strokeWidth="4" />
-        <circle cx={toXY[0]} cy={toXY[1]} r="9" fill="#c4744e" stroke="#fffdf7" strokeWidth="3" />
+        <circle cx={fromXY[0]} cy={fromXY[1]} r="9" fill="#ffffff" stroke="#162c66" strokeWidth="4" />
+        <circle cx={toXY[0]} cy={toXY[1]} r="9" fill="#f39c12" stroke="#ffffff" strokeWidth="3" />
         <text x={fromXY[0]} y={fromXY[1] - 18} textAnchor="middle" fontSize="17" fontWeight="700" fill="currentColor">
           {isDemo ? "Sarreguemines" : (props.fromLabel ?? "")}
         </text>
@@ -155,24 +155,24 @@ export default function TripSimulation(props: TripSimulationProps) {
           {isDemo ? "Lyon" : (props.toLabel ?? "")}
         </text>
         <g transform={`translate(${truckXY[0]},${truckXY[1]})`}>
-          <circle r="21" fill="#1f4d4a" stroke="#fffdf7" strokeWidth="3" />
-          <g fill="#fffdf7"><rect x="-13" y="-8" width="16" height="11" rx="1.5"/><path d="M3,-4 h6 l4,4 v3 h-10 z"/><circle cx="-8" cy="5" r="3" fill="#26211c"/><circle cx="8" cy="5" r="3" fill="#26211c"/></g>
+          <circle r="21" fill="#162c66" stroke="#ffffff" strokeWidth="3" />
+          <g fill="#ffffff"><rect x="-13" y="-8" width="16" height="11" rx="1.5"/><path d="M3,-4 h6 l4,4 v3 h-10 z"/><circle cx="-8" cy="5" r="3" fill="#0f172a"/><circle cx="8" cy="5" r="3" fill="#0f172a"/></g>
         </g>
       </svg>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button"
           onClick={() => { if (state.finished) setElapsed(0); setPlaying(p => !p); }}
-          className="inline-flex items-center gap-2 rounded-full bg-[#1f4d4a] px-5 py-3 font-bold text-white transition hover:bg-[#173a37]"
+          className="inline-flex items-center gap-2 rounded-full bg-[#162c66] px-5 py-3 font-bold text-white transition hover:bg-[#101f4d]"
           aria-label={playing ? L("Pause", "Pause", "إيقاف مؤقت") : L("Play", "Lecture", "تشغيل")}>
           {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
           {playing ? L("Pause", "Pause", "إيقاف") : L("Play", "Lecture", "تشغيل")}
         </button>
         <button type="button" onClick={() => { setElapsed(0); setPlaying(false); }}
-          className="inline-flex items-center gap-2 rounded-full bg-[#f0e7d3] px-4 py-3 font-bold text-[#26211c] ring-1 ring-[#ddd0b8] dark:bg-[#221e1a] dark:text-[#f5efe3]">
+          className="inline-flex items-center gap-2 rounded-full bg-[#e6f0ff] px-4 py-3 font-bold text-[#0f172a] ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:text-[#f8fafc]">
           <RotateCcw className="h-4 w-4" />{L("Restart", "Recommencer", "من البداية")}
         </button>
-        <p className="flex items-center gap-2 font-semibold text-[#1f4d4a] dark:text-[#e0a37e]" role="status">
+        <p className="flex items-center gap-2 font-semibold text-[#162c66] dark:text-[#f4c06a]" role="status">
           {status.icon}{status.text}
         </p>
       </div>
@@ -183,25 +183,25 @@ export default function TripSimulation(props: TripSimulationProps) {
         {" · "}{Math.round(state.fraction * 100)} %
         <input type="range" min={0} max={totalMin} step={1} value={Math.round(elapsed)}
           onChange={e => { setPlaying(false); setElapsed(Number(e.target.value)); }}
-          className="mt-2 w-full accent-[#2e6f6a]"
+          className="mt-2 w-full accent-[#1e3a8a]"
           aria-label={L("Trip time slider", "Curseur de temps du trajet", "منزلق وقت الرحلة")} />
       </label>
 
       {/* Timeline segments */}
-      <div className="mt-2 flex h-7 w-full overflow-hidden rounded-full ring-1 ring-[#ddd0b8] dark:ring-[#4a4038]" aria-hidden>
+      <div className="mt-2 flex h-7 w-full overflow-hidden rounded-full ring-1 ring-[#e2e8f0] dark:ring-[#334155]" aria-hidden>
         {blocks.map((b, i) => (
           <div key={i} title={`${blockName(b.type)} — ${b.minutes} min`}
             style={{ width: `${(b.minutes / totalMin) * 100}%`, background: BLOCK_COLOR[b.type], opacity: i === state.blockIndex ? 1 : 0.45 }} />
         ))}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#6b5f52] dark:text-[#d6c9b4]">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#4b5563] dark:text-[#cbd5e1]">
         {(Object.keys(BLOCK_COLOR) as SimBlock["type"][]).map(t => (
           <li key={t} className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded" style={{ background: BLOCK_COLOR[t] }} />{blockName(t)}
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-[#776a5c] dark:text-[#d6c9b4]">
+      <p className="mt-3 text-xs text-[#64748b] dark:text-[#cbd5e1]">
         {L("Move the slider to see where the driver is at a given time. The truck stops during breaks and daily rest.",
            "Déplacez le curseur pour voir où est le chauffeur à une heure donnée. Le camion s'arrête pendant les pauses et le repos journalier.",
            "حرّك المنزلق لترى أين السائق في وقت معيّن. تتوقف الشاحنة أثناء الاستراحات والراحة اليومية.")}

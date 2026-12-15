@@ -291,7 +291,7 @@ function Stars({ n, max = 5 }: { n: number; max?: number }) {
   return (
     <span className="flex gap-0.5">
       {Array.from({ length: max }, (_, i) => (
-        <Star key={i} size={14} className={i < n ? "text-yellow-400 fill-yellow-400" : "text-stone-600"} />
+        <Star key={i} size={14} className={i < n ? "text-yellow-400 fill-yellow-400" : "text-slate-600"} />
       ))}
     </span>
   );
@@ -301,7 +301,7 @@ function Stars({ n, max = 5 }: { n: number; max?: number }) {
 function PriBadge({ p }: { p: Priority }) {
   const cls = p === "Express" ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
     : p === "Urgent" ? "bg-orange-500/20 text-orange-400 border-orange-500/30"
-    : "bg-stone-500/20 text-stone-400 border-stone-500/30";
+    : "bg-slate-500/20 text-slate-400 border-slate-500/30";
   return <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${cls}`}>{p}</span>;
 }
 
@@ -432,20 +432,20 @@ export default function DispatchSim() {
   // ── No game yet: start screen ───────────────────────────────────────────────
   if (!gameState) {
     return (
-      <div className="min-h-[600px] bg-stone-900 rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-6">
+      <div className="min-h-[600px] bg-slate-900 rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-6">
         <div className="text-6xl">🚛</div>
         <div>
           <h2 className="text-2xl font-bold text-white mb-2">{L("Dispatch Manager", "Dispatch Manager")}</h2>
-          <p className="text-stone-400 max-w-lg">{L("You are the Transport Operations Manager. Assign trucks, respect EU regulations, manage costs and deliver on time.", "Vous êtes le Responsable des Opérations de Transport. Assignez les camions, respectez la réglementation UE, gérez les coûts et livrez à temps.")}</p>
+          <p className="text-slate-400 max-w-lg">{L("You are the Transport Operations Manager. Assign trucks, respect EU regulations, manage costs and deliver on time.", "Vous êtes le Responsable des Opérations de Transport. Assignez les camions, respectez la réglementation UE, gérez les coûts et livrez à temps.")}</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-2xl">
           {(["easy", "normal", "hard", "expert"] as Difficulty[]).map(d => {
             const labels = { easy: ["🟢 Easy", "🟢 Facile"], normal: ["🟡 Normal", "🟡 Normal"], hard: ["🔴 Hard", "🔴 Difficile"], expert: ["💀 Expert", "💀 Expert"] };
             const descs = { easy: ["More time, less events", "Plus de temps, moins d'aléas"], normal: ["Balanced challenge", "Défi équilibré"], hard: ["Tight deadlines, events", "Délais serrés, aléas fréquents"], expert: ["Extreme pressure", "Pression extrême"] };
             return (
-              <button key={d} onClick={() => startGame(d)} className="bg-stone-800 hover:bg-teal-600 border border-stone-700 hover:border-teal-500 rounded-xl p-4 text-left transition-all group">
+              <button key={d} onClick={() => startGame(d)} className="bg-slate-800 hover:bg-blue-600 border border-slate-700 hover:border-blue-500 rounded-xl p-4 text-left transition-all group">
                 <div className="font-bold text-white text-sm mb-1">{lang === "fr" ? labels[d][1] : labels[d][0]}</div>
-                <div className="text-stone-400 group-hover:text-teal-200 text-xs">{lang === "fr" ? descs[d][1] : descs[d][0]}</div>
+                <div className="text-slate-400 group-hover:text-blue-200 text-xs">{lang === "fr" ? descs[d][1] : descs[d][0]}</div>
               </button>
             );
           })}
@@ -464,15 +464,15 @@ export default function DispatchSim() {
   // ── Event modal ─────────────────────────────────────────────────────────────
   if (activeEvent) {
     return (
-      <div className="min-h-[600px] bg-stone-900 rounded-2xl p-8 flex items-center justify-center">
-        <div className="bg-stone-800 border border-orange-500/40 rounded-2xl p-8 max-w-lg w-full text-center">
+      <div className="min-h-[600px] bg-slate-900 rounded-2xl p-8 flex items-center justify-center">
+        <div className="bg-slate-800 border border-orange-500/40 rounded-2xl p-8 max-w-lg w-full text-center">
           <div className="text-5xl mb-4">{activeEvent.icon}</div>
           <h3 className="text-xl font-bold text-orange-400 mb-2">{L(activeEvent.title, activeEvent.titleFr)}</h3>
-          <p className="text-stone-300 mb-6">{L(activeEvent.desc, activeEvent.descFr)}</p>
+          <p className="text-slate-300 mb-6">{L(activeEvent.desc, activeEvent.descFr)}</p>
           <div className="flex flex-col gap-3">
             {activeEvent.options.map(opt => (
               <button key={opt.resolve} onClick={() => resolveEvent(opt.resolve)}
-                className="bg-stone-700 hover:bg-teal-600 border border-stone-600 hover:border-teal-500 rounded-xl px-5 py-3 text-white text-sm font-medium transition-all">
+                className="bg-slate-700 hover:bg-blue-600 border border-slate-600 hover:border-blue-500 rounded-xl px-5 py-3 text-white text-sm font-medium transition-all">
                 {L(opt.label, opt.labelFr)}
               </button>
             ))}
@@ -485,38 +485,38 @@ export default function DispatchSim() {
   // ── Result modal ─────────────────────────────────────────────────────────────
   if (resultMission) {
     return (
-      <div className="min-h-[600px] bg-stone-900 rounded-2xl p-8 flex items-center justify-center">
-        <div className="bg-stone-800 border border-stone-700 rounded-2xl p-8 max-w-xl w-full">
+      <div className="min-h-[600px] bg-slate-900 rounded-2xl p-8 flex items-center justify-center">
+        <div className="bg-slate-800 border border-slate-700 rounded-2xl p-8 max-w-xl w-full">
           <div className="flex items-center gap-3 mb-5">
             <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center">
               <CheckCircle className="text-green-400" size={24} />
             </div>
             <div>
               <h3 className="text-lg font-bold text-white">{L("Mission Complete!", "Mission accomplie !")}</h3>
-              <p className="text-stone-400 text-sm">{resultMission.mission.customer} — {resultMission.mission.delivery}</p>
+              <p className="text-slate-400 text-sm">{resultMission.mission.customer} — {resultMission.mission.delivery}</p>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4 mb-5">
-            <div className="bg-stone-700/50 rounded-xl p-3 text-center">
-              <div className="text-xs text-stone-400 mb-1">{L("Rating", "Note")}</div>
+            <div className="bg-slate-700/50 rounded-xl p-3 text-center">
+              <div className="text-xs text-slate-400 mb-1">{L("Rating", "Note")}</div>
               <Stars n={resultMission.rating} />
             </div>
-            <div className="bg-stone-700/50 rounded-xl p-3 text-center">
-              <div className="text-xs text-stone-400 mb-1">{L("Earnings", "Bénéfice")}</div>
+            <div className="bg-slate-700/50 rounded-xl p-3 text-center">
+              <div className="text-xs text-slate-400 mb-1">{L("Earnings", "Bénéfice")}</div>
               <div className={`font-bold text-sm ${resultMission.earnedEur >= 0 ? "text-green-400" : "text-amber-400"}`}>
                 {resultMission.earnedEur >= 0 ? "+" : ""}€{resultMission.earnedEur}
               </div>
             </div>
-            <div className="bg-stone-700/50 rounded-xl p-3 text-center">
-              <div className="text-xs text-stone-400 mb-1">{L("Score", "Score")}</div>
-              <div className="font-bold text-teal-400 text-sm">+{resultMission.rating * 100}</div>
+            <div className="bg-slate-700/50 rounded-xl p-3 text-center">
+              <div className="text-xs text-slate-400 mb-1">{L("Score", "Score")}</div>
+              <div className="font-bold text-blue-400 text-sm">+{resultMission.rating * 100}</div>
             </div>
           </div>
           <div className="mb-5">
-            <div className="text-xs font-semibold text-stone-400 uppercase mb-2">📚 {L("Learning", "Apprentissage")}</div>
+            <div className="text-xs font-semibold text-slate-400 uppercase mb-2">📚 {L("Learning", "Apprentissage")}</div>
             <div className="space-y-1.5">
               {resultMission.feedback.map((f, i) => (
-                <div key={i} className="text-xs text-stone-300 bg-stone-700/30 rounded-lg px-3 py-2">{f}</div>
+                <div key={i} className="text-xs text-slate-300 bg-slate-700/30 rounded-lg px-3 py-2">{f}</div>
               ))}
             </div>
           </div>
@@ -528,7 +528,7 @@ export default function DispatchSim() {
               ))}
             </div>
           )}
-          <button onClick={() => { setResultMission(null); setNewAchievements([]); }} className="w-full bg-teal-600 hover:bg-teal-500 text-white rounded-xl py-3 font-semibold transition-all">
+          <button onClick={() => { setResultMission(null); setNewAchievements([]); }} className="w-full bg-blue-600 hover:bg-blue-500 text-white rounded-xl py-3 font-semibold transition-all">
             {L("Continue", "Continuer")} →
           </button>
         </div>
@@ -544,13 +544,13 @@ export default function DispatchSim() {
     const reg = selTruck ? checkEURegulations(selTruck, assigningMission) : null;
 
     return (
-      <div className="bg-stone-900 rounded-2xl p-6 space-y-5">
+      <div className="bg-slate-900 rounded-2xl p-6 space-y-5">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-white font-bold text-lg">🎯 {L("Assign Truck", "Assigner un camion")}</h3>
-            <p className="text-stone-400 text-sm">{assigningMission.customer} → {assigningMission.delivery}</p>
+            <p className="text-slate-400 text-sm">{assigningMission.customer} → {assigningMission.delivery}</p>
           </div>
-          <button onClick={() => { setAssigningMissionId(null); setSelectedTruckId(null); }} className="text-stone-400 hover:text-white text-sm border border-stone-700 rounded-lg px-3 py-1.5 transition-colors">✕ {L("Cancel", "Annuler")}</button>
+          <button onClick={() => { setAssigningMissionId(null); setSelectedTruckId(null); }} className="text-slate-400 hover:text-white text-sm border border-slate-700 rounded-lg px-3 py-1.5 transition-colors">✕ {L("Cancel", "Annuler")}</button>
         </div>
 
         {/* Mission summary */}
@@ -561,17 +561,17 @@ export default function DispatchSim() {
             { label: L("Distance", "Distance"), value: `${assigningMission.distanceKm} km`, icon: "🛣️" },
             { label: L("Deadline", "Délai"), value: `${assigningMission.deadlineH}h`, icon: "⏰" },
           ].map(({ label, value, icon }) => (
-            <div key={label} className="bg-stone-800 rounded-xl p-3 text-center">
+            <div key={label} className="bg-slate-800 rounded-xl p-3 text-center">
               <div className="text-lg mb-1">{icon}</div>
               <div className="text-white font-bold text-sm">{value}</div>
-              <div className="text-stone-400 text-xs">{label}</div>
+              <div className="text-slate-400 text-xs">{label}</div>
             </div>
           ))}
         </div>
 
         {/* Truck list */}
         <div>
-          <div className="text-xs font-semibold text-stone-400 uppercase mb-3">{L("Available Trucks", "Camions disponibles")}</div>
+          <div className="text-xs font-semibold text-slate-400 uppercase mb-3">{L("Available Trucks", "Camions disponibles")}</div>
           <div className="space-y-2">
             {gs.fleet.map(t => {
               const sc = scoreTruckAssignment(assigningMission, t);
@@ -581,15 +581,15 @@ export default function DispatchSim() {
                 <button key={t.id} disabled={!t.available || !canFit}
                   onClick={() => setSelectedTruckId(isSelected ? null : t.id)}
                   className={`w-full text-left rounded-xl border p-4 transition-all ${
-                    !t.available || !canFit ? "opacity-40 cursor-not-allowed border-stone-700 bg-stone-800/50"
-                    : isSelected ? "border-teal-500 bg-teal-500/10"
-                    : "border-stone-700 bg-stone-800 hover:border-stone-500"}`}>
+                    !t.available || !canFit ? "opacity-40 cursor-not-allowed border-slate-700 bg-slate-800/50"
+                    : isSelected ? "border-blue-500 bg-blue-500/10"
+                    : "border-slate-700 bg-slate-800 hover:border-slate-500"}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="text-2xl">🚛</div>
                       <div>
                         <div className="text-white font-semibold text-sm">{t.plate} — {t.driver}</div>
-                        <div className="text-stone-400 text-xs flex items-center gap-1.5 mt-0.5">
+                        <div className="text-slate-400 text-xs flex items-center gap-1.5 mt-0.5">
                           <MapPin size={11} /> {t.location}
                           <span className="mx-1">·</span>
                           <Fuel size={11} /> {t.fuelPct}%
@@ -600,12 +600,12 @@ export default function DispatchSim() {
                     </div>
                     <div className="text-right">
                       <div className={`text-lg font-bold ${sc >= 80 ? "text-green-400" : sc >= 50 ? "text-yellow-400" : "text-amber-400"}`}>{sc}%</div>
-                      <div className="text-xs text-stone-400">{L("score", "score")}</div>
+                      <div className="text-xs text-slate-400">{L("score", "score")}</div>
                     </div>
                   </div>
                   <div className="mt-2 flex gap-2 text-[10px]">
-                    <span className="bg-stone-700 rounded px-2 py-0.5 text-stone-300">{(t.maxWeightKg/1000).toFixed(0)}t max</span>
-                    <span className="bg-stone-700 rounded px-2 py-0.5 text-stone-300">{t.maxPallets} {L("pal", "pal")}</span>
+                    <span className="bg-slate-700 rounded px-2 py-0.5 text-slate-300">{(t.maxWeightKg/1000).toFixed(0)}t max</span>
+                    <span className="bg-slate-700 rounded px-2 py-0.5 text-slate-300">{t.maxPallets} {L("pal", "pal")}</span>
                     {!canFit && <span className="bg-amber-500/20 text-amber-400 rounded px-2 py-0.5">{L("Over capacity", "Capacité dépassée")}</span>}
                     {!t.available && <span className="bg-orange-500/20 text-orange-400 rounded px-2 py-0.5">{L("Unavailable", "Indisponible")}</span>}
                   </div>
@@ -618,8 +618,8 @@ export default function DispatchSim() {
         {/* Cost & regulation panel */}
         {selTruck && cost && reg && (
           <div className="grid md:grid-cols-2 gap-4">
-            <div className="bg-stone-800 rounded-xl p-4">
-              <div className="text-xs font-semibold text-stone-400 uppercase mb-3">💰 {L("Cost Breakdown", "Détail des coûts")}</div>
+            <div className="bg-slate-800 rounded-xl p-4">
+              <div className="text-xs font-semibold text-slate-400 uppercase mb-3">💰 {L("Cost Breakdown", "Détail des coûts")}</div>
               {[
                 { label: L("Fuel", "Carburant"), val: cost.fuel },
                 { label: L("Tolls", "Péages"), val: cost.tolls },
@@ -628,23 +628,23 @@ export default function DispatchSim() {
                 { label: L("Client pays", "Client paie"), val: assigningMission.rewardEur, bold: true, green: true },
                 { label: L("Estimated profit", "Bénéfice estimé"), val: assigningMission.rewardEur - cost.total, bold: true, green: assigningMission.rewardEur - cost.total > 0 },
               ].map(({ label, val, bold, green }) => (
-                <div key={label} className={`flex justify-between py-1 text-sm ${bold ? "border-t border-stone-700 mt-1 pt-2 font-semibold" : ""}`}>
-                  <span className="text-stone-400">{label}</span>
+                <div key={label} className={`flex justify-between py-1 text-sm ${bold ? "border-t border-slate-700 mt-1 pt-2 font-semibold" : ""}`}>
+                  <span className="text-slate-400">{label}</span>
                   <span className={green ? (val >= 0 ? "text-green-400" : "text-amber-400") : "text-white"}>
                     {val < 0 ? "-" : ""}€{Math.abs(val)}
                   </span>
                 </div>
               ))}
             </div>
-            <div className="bg-stone-800 rounded-xl p-4">
-              <div className="text-xs font-semibold text-stone-400 uppercase mb-3">📋 {L("EU Regulations", "Réglementations UE")}</div>
+            <div className="bg-slate-800 rounded-xl p-4">
+              <div className="text-xs font-semibold text-slate-400 uppercase mb-3">📋 {L("EU Regulations", "Réglementations UE")}</div>
               {reg.ok
                 ? <div className="flex items-center gap-2 text-green-400 text-sm"><CheckCircle size={14} /> {L("All regulations respected", "Toutes les réglementations respectées")}</div>
                 : (lang === "fr" ? reg.violationsFr : reg.violations).map((v, i) => (
                   <div key={i} className="flex items-start gap-2 text-orange-400 text-xs mb-2"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{v}</div>
                 ))
               }
-              <div className="mt-4 space-y-1 text-[11px] text-stone-500">
+              <div className="mt-4 space-y-1 text-[11px] text-slate-500">
                 <div>⏱ {L("4h30 max → 45min break", "4h30 max → 45min de pause")}</div>
                 <div>🌙 {L("9h max daily driving", "9h max de conduite journalière")}</div>
                 <div>📅 {L("56h max weekly", "56h max par semaine")}</div>
@@ -656,7 +656,7 @@ export default function DispatchSim() {
 
         {selTruck && (
           <button onClick={() => confirmAssignment(assigningMissionId, selectedTruckId!)}
-            className="w-full bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl py-3.5 transition-all flex items-center justify-center gap-2">
+            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl py-3.5 transition-all flex items-center justify-center gap-2">
             <Play size={16} />
             {L("Dispatch Mission", "Envoyer la mission")}
           </button>
@@ -667,53 +667,53 @@ export default function DispatchSim() {
 
   // ── Main game UI ─────────────────────────────────────────────────────────────
   return (
-    <div className="bg-stone-900 rounded-2xl overflow-hidden">
+    <div className="bg-slate-900 rounded-2xl overflow-hidden">
       {/* Header */}
-      <div className="bg-stone-800 border-b border-stone-700 px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-slate-800 border-b border-slate-700 px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-600 rounded-xl flex items-center justify-center">
+          <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
             <Truck size={20} className="text-white" />
           </div>
           <div>
             <h2 className="text-white font-bold">{L("Dispatch Manager", "Dispatch Manager")}</h2>
-            <p className="text-stone-400 text-xs">{L(`Day ${gs.day} — ${gs.difficulty.charAt(0).toUpperCase() + gs.difficulty.slice(1)}`, `Jour ${gs.day} — ${gs.difficulty === "easy" ? "Facile" : gs.difficulty === "normal" ? "Normal" : gs.difficulty === "hard" ? "Difficile" : "Expert"}`)}</p>
+            <p className="text-slate-400 text-xs">{L(`Day ${gs.day} — ${gs.difficulty.charAt(0).toUpperCase() + gs.difficulty.slice(1)}`, `Jour ${gs.day} — ${gs.difficulty === "easy" ? "Facile" : gs.difficulty === "normal" ? "Normal" : gs.difficulty === "hard" ? "Difficile" : "Expert"}`)}</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
           <div className="text-right">
             <div className="text-green-400 font-bold">€{gs.budget.toLocaleString()}</div>
-            <div className="text-stone-400 text-xs">{L("Budget", "Budget")}</div>
+            <div className="text-slate-400 text-xs">{L("Budget", "Budget")}</div>
           </div>
           <div className="text-right">
-            <div className="text-teal-400 font-bold">{gs.score.toLocaleString()}</div>
-            <div className="text-stone-400 text-xs">{L("Score", "Score")}</div>
+            <div className="text-blue-400 font-bold">{gs.score.toLocaleString()}</div>
+            <div className="text-slate-400 text-xs">{L("Score", "Score")}</div>
           </div>
-          <button onClick={resetGame} className="text-stone-400 hover:text-white border border-stone-700 rounded-lg px-3 py-1.5 text-xs transition-colors flex items-center gap-1.5">
+          <button onClick={resetGame} className="text-slate-400 hover:text-white border border-slate-700 rounded-lg px-3 py-1.5 text-xs transition-colors flex items-center gap-1.5">
             <RefreshCw size={12} /> {L("New Game", "Nouveau")}
           </button>
         </div>
       </div>
 
       {/* KPI bar */}
-      <div className="grid grid-cols-4 divide-x divide-stone-700 border-b border-stone-700">
+      <div className="grid grid-cols-4 divide-x divide-slate-700 border-b border-slate-700">
         {[
           { label: L("Pending", "En attente"), value: pendingMissions.length, icon: <Package size={14} />, color: "text-orange-400" },
           { label: L("Deliveries", "Livraisons"), value: gs.history.length, icon: <CheckCircle size={14} />, color: "text-green-400" },
-          { label: L("Today +€", "Aujourd'hui +€"), value: todayEarnings.toLocaleString(), icon: <DollarSign size={14} />, color: "text-teal-400" },
+          { label: L("Today +€", "Aujourd'hui +€"), value: todayEarnings.toLocaleString(), icon: <DollarSign size={14} />, color: "text-blue-400" },
           { label: L("Avg Rating", "Note moy."), value: avgRating > 0 ? avgRating.toFixed(1) : "—", icon: <Star size={14} />, color: "text-yellow-400" },
         ].map(({ label, value, icon, color }) => (
           <div key={label} className="px-4 py-3 flex items-center gap-2">
             <span className={color}>{icon}</span>
             <div>
               <div className={`font-bold text-sm ${color}`}>{value}</div>
-              <div className="text-stone-500 text-xs">{label}</div>
+              <div className="text-slate-500 text-xs">{label}</div>
             </div>
           </div>
         ))}
       </div>
 
       {/* Nav tabs */}
-      <div className="flex border-b border-stone-700">
+      <div className="flex border-b border-slate-700">
         {([
           { id: "dashboard", label: L("Dashboard", "Tableau de bord"), icon: <TrendingUp size={13} /> },
           { id: "missions", label: L("Missions", "Missions"), icon: <Package size={13} />, badge: pendingMissions.length },
@@ -721,7 +721,7 @@ export default function DispatchSim() {
           { id: "history", label: L("History", "Historique"), icon: <Trophy size={13} /> },
         ] as const).map(tab => (
           <button key={tab.id} onClick={() => setView(tab.id as View)}
-            className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium transition-colors border-b-2 relative ${view === tab.id ? "border-teal-500 text-teal-400" : "border-transparent text-stone-400 hover:text-white"}`}>
+            className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium transition-colors border-b-2 relative ${view === tab.id ? "border-blue-500 text-blue-400" : "border-transparent text-slate-400 hover:text-white"}`}>
             {tab.icon} {tab.label}
             {"badge" in tab && tab.badge > 0 && (
               <span className="ml-1 bg-orange-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">{tab.badge}</span>
@@ -736,18 +736,18 @@ export default function DispatchSim() {
           <div className="space-y-5">
             <div className="grid md:grid-cols-2 gap-4">
               {/* Pending missions preview */}
-              <div className="bg-stone-800 rounded-xl p-4">
+              <div className="bg-slate-800 rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-semibold text-white">📦 {L("Pending Orders", "Commandes en attente")}</span>
-                  <button onClick={() => setView("missions")} className="text-xs text-teal-400 hover:text-teal-300">{L("View all", "Voir tout")} →</button>
+                  <button onClick={() => setView("missions")} className="text-xs text-blue-400 hover:text-blue-300">{L("View all", "Voir tout")} →</button>
                 </div>
                 {pendingMissions.length === 0
-                  ? <div className="text-stone-400 text-sm text-center py-4">{L("All missions dispatched!", "Toutes les missions sont envoyées !")}</div>
+                  ? <div className="text-slate-400 text-sm text-center py-4">{L("All missions dispatched!", "Toutes les missions sont envoyées !")}</div>
                   : pendingMissions.slice(0, 3).map(m => (
-                    <div key={m.id} className="flex items-center justify-between py-2.5 border-b border-stone-700 last:border-0">
+                    <div key={m.id} className="flex items-center justify-between py-2.5 border-b border-slate-700 last:border-0">
                       <div>
                         <div className="text-white text-sm font-medium flex items-center gap-2">{m.customer} <PriBadge p={m.priority} /></div>
-                        <div className="text-stone-400 text-xs">{m.pickup} → {m.delivery}</div>
+                        <div className="text-slate-400 text-xs">{m.pickup} → {m.delivery}</div>
                       </div>
                       <div className="text-right">
                         <div className="text-green-400 text-sm font-bold">€{m.rewardEur}</div>
@@ -758,24 +758,24 @@ export default function DispatchSim() {
               </div>
 
               {/* Fleet status */}
-              <div className="bg-stone-800 rounded-xl p-4">
+              <div className="bg-slate-800 rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-semibold text-white">🚛 {L("Fleet Status", "État de la flotte")}</span>
-                  <button onClick={() => setView("fleet")} className="text-xs text-teal-400 hover:text-teal-300">{L("Manage", "Gérer")} →</button>
+                  <button onClick={() => setView("fleet")} className="text-xs text-blue-400 hover:text-blue-300">{L("Manage", "Gérer")} →</button>
                 </div>
                 {gs.fleet.map(t => (
-                  <div key={t.id} className="flex items-center justify-between py-2.5 border-b border-stone-700 last:border-0">
+                  <div key={t.id} className="flex items-center justify-between py-2.5 border-b border-slate-700 last:border-0">
                     <div className="flex items-center gap-2">
                       <div className={`w-2 h-2 rounded-full ${t.available ? "bg-green-400" : "bg-orange-400"}`} />
                       <div>
                         <div className="text-white text-xs font-medium">{t.plate}</div>
-                        <div className="text-stone-400 text-xs">{t.driver}</div>
+                        <div className="text-slate-400 text-xs">{t.driver}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-3 text-xs">
                       <div className="text-right">
-                        <div className="flex items-center gap-1 text-stone-400"><Fuel size={10} /> {t.fuelPct}%</div>
-                        <div className="flex items-center gap-1 text-stone-400"><Clock size={10} /> {t.drivingHoursToday.toFixed(1)}h</div>
+                        <div className="flex items-center gap-1 text-slate-400"><Fuel size={10} /> {t.fuelPct}%</div>
+                        <div className="flex items-center gap-1 text-slate-400"><Clock size={10} /> {t.drivingHoursToday.toFixed(1)}h</div>
                       </div>
                     </div>
                   </div>
@@ -784,16 +784,16 @@ export default function DispatchSim() {
             </div>
 
             {/* Achievements */}
-            <div className="bg-stone-800 rounded-xl p-4">
+            <div className="bg-slate-800 rounded-xl p-4">
               <div className="text-sm font-semibold text-white mb-3">🏆 {L("Achievements", "Succès")}</div>
               <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 {ACHIEVEMENTS.map(a => {
                   const unlocked = gs.unlockedAchievements.includes(a.id);
                   return (
-                    <div key={a.id} className={`rounded-xl p-3 text-center transition-all ${unlocked ? "bg-yellow-500/10 border border-yellow-500/30" : "bg-stone-700/30 border border-stone-700 opacity-60"}`}>
+                    <div key={a.id} className={`rounded-xl p-3 text-center transition-all ${unlocked ? "bg-yellow-500/10 border border-yellow-500/30" : "bg-slate-700/30 border border-slate-700 opacity-60"}`}>
                       <div className="text-2xl mb-1">{a.icon}</div>
-                      <div className={`text-xs font-bold ${unlocked ? "text-yellow-400" : "text-stone-400"}`}>{L(a.title, a.titleFr)}</div>
-                      <div className="text-[10px] text-stone-500 mt-0.5">{L(a.desc, a.descFr)}</div>
+                      <div className={`text-xs font-bold ${unlocked ? "text-yellow-400" : "text-slate-400"}`}>{L(a.title, a.titleFr)}</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5">{L(a.desc, a.descFr)}</div>
                     </div>
                   );
                 })}
@@ -805,9 +805,9 @@ export default function DispatchSim() {
         {/* Missions view */}
         {view === "missions" && (
           <div className="space-y-3">
-            <div className="text-sm text-stone-400 mb-2">{L("Click a pending mission to assign a truck.", "Cliquez sur une mission en attente pour assigner un camion.")}</div>
+            <div className="text-sm text-slate-400 mb-2">{L("Click a pending mission to assign a truck.", "Cliquez sur une mission en attente pour assigner un camion.")}</div>
             {gs.missions.filter(m => m.status === "pending" || m.status === "delivered" || m.status === "failed").map(m => (
-              <div key={m.id} className={`bg-stone-800 rounded-xl border transition-all ${m.status === "pending" ? "border-stone-700 hover:border-teal-500 cursor-pointer" : m.status === "delivered" ? "border-green-500/20" : "border-amber-500/20"}`}
+              <div key={m.id} className={`bg-slate-800 rounded-xl border transition-all ${m.status === "pending" ? "border-slate-700 hover:border-blue-500 cursor-pointer" : m.status === "delivered" ? "border-green-500/20" : "border-amber-500/20"}`}
                 onClick={() => m.status === "pending" && setAssigningMissionId(m.id)}>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -818,15 +818,15 @@ export default function DispatchSim() {
                         {m.status === "delivered" && <span className="text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 rounded px-2 py-0.5 font-bold">✅ {L("DELIVERED", "LIVRÉ")}</span>}
                         {m.status === "failed" && <span className="text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded px-2 py-0.5 font-bold">❌ {L("FAILED", "ÉCHOUÉ")}</span>}
                       </div>
-                      <div className="flex items-center gap-1.5 text-stone-400 text-xs mb-2">
+                      <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-2">
                         <MapPin size={11} /> {m.pickup}
                         <ChevronRight size={11} />
                         {m.delivery}
                       </div>
-                      <div className="flex flex-wrap gap-3 text-xs text-stone-400">
+                      <div className="flex flex-wrap gap-3 text-xs text-slate-400">
                         <span>📦 {m.pallets} {L("pal", "pal")} · ⚖️ {(m.weightKg/1000).toFixed(1)}t · 🛣️ {m.distanceKm}km · ⏰ {m.deadlineH}h</span>
                       </div>
-                      <div className="text-xs text-stone-400 mt-1">🏷️ {m.goods}</div>
+                      <div className="text-xs text-slate-400 mt-1">🏷️ {m.goods}</div>
                     </div>
                     <div className="text-right shrink-0">
                       <div className="text-green-400 font-bold">€{m.rewardEur}</div>
@@ -837,7 +837,7 @@ export default function DispatchSim() {
                         </div>
                       )}
                       {m.status === "pending" && (
-                        <div className="mt-2 bg-teal-600 text-white text-[10px] font-bold rounded-lg px-3 py-1.5 hover:bg-teal-500 transition-colors">
+                        <div className="mt-2 bg-blue-600 text-white text-[10px] font-bold rounded-lg px-3 py-1.5 hover:bg-blue-500 transition-colors">
                           {L("ASSIGN →", "ASSIGNER →")}
                         </div>
                       )}
@@ -852,19 +852,19 @@ export default function DispatchSim() {
         {/* Fleet view */}
         {view === "fleet" && (
           <div className="space-y-4">
-            <div className="text-sm text-stone-400">{L("Fleet overview — EU regulations per driver.", "Vue de la flotte — réglementations UE par chauffeur.")}</div>
+            <div className="text-sm text-slate-400">{L("Fleet overview — EU regulations per driver.", "Vue de la flotte — réglementations UE par chauffeur.")}</div>
             {gs.fleet.map(t => {
               const weeklyPct = (t.weeklyHours / 56) * 100;
               const dailyPct = (t.drivingHoursToday / 9) * 100;
               return (
-                <div key={t.id} className="bg-stone-800 rounded-xl border border-stone-700 p-5">
+                <div key={t.id} className="bg-slate-800 rounded-xl border border-slate-700 p-5">
                   <div className="flex items-start justify-between flex-wrap gap-3 mb-4">
                     <div className="flex items-center gap-3">
                       <div className="text-3xl">🚛</div>
                       <div>
                         <div className="text-white font-bold">{t.plate}</div>
-                        <div className="flex items-center gap-1.5 text-stone-400 text-sm"><Users size={12} />{t.driver}</div>
-                        <div className="flex items-center gap-1.5 text-stone-400 text-xs mt-0.5"><MapPin size={11} />{t.location}</div>
+                        <div className="flex items-center gap-1.5 text-slate-400 text-sm"><Users size={12} />{t.driver}</div>
+                        <div className="flex items-center gap-1.5 text-slate-400 text-xs mt-0.5"><MapPin size={11} />{t.location}</div>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -880,29 +880,29 @@ export default function DispatchSim() {
                       { label: L("Fuel", "Carburant"), value: `${t.fuelPct}%` },
                       { label: L("Rest available", "Repos dispo"), value: `${t.restHoursAvailable}h` },
                     ].map(({ label, value }) => (
-                      <div key={label} className="bg-stone-700/50 rounded-lg p-2.5 text-center">
+                      <div key={label} className="bg-slate-700/50 rounded-lg p-2.5 text-center">
                         <div className="text-white font-bold text-sm">{value}</div>
-                        <div className="text-stone-400 text-xs">{label}</div>
+                        <div className="text-slate-400 text-xs">{label}</div>
                       </div>
                     ))}
                   </div>
                   <div className="space-y-2">
                     <div>
-                      <div className="flex justify-between text-xs text-stone-400 mb-1">
+                      <div className="flex justify-between text-xs text-slate-400 mb-1">
                         <span>⏱ {L("Daily driving", "Conduite journalière")} ({t.drivingHoursToday.toFixed(1)}h / 9h)</span>
-                        <span className={dailyPct > 80 ? "text-amber-400" : "text-stone-400"}>{Math.round(dailyPct)}%</span>
+                        <span className={dailyPct > 80 ? "text-amber-400" : "text-slate-400"}>{Math.round(dailyPct)}%</span>
                       </div>
-                      <div className="h-1.5 bg-stone-700 rounded-full overflow-hidden">
+                      <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
                         <div className={`h-full rounded-full transition-all ${dailyPct > 80 ? "bg-amber-500" : dailyPct > 60 ? "bg-orange-500" : "bg-green-500"}`} style={{ width: `${Math.min(100, dailyPct)}%` }} />
                       </div>
                     </div>
                     <div>
-                      <div className="flex justify-between text-xs text-stone-400 mb-1">
+                      <div className="flex justify-between text-xs text-slate-400 mb-1">
                         <span>📅 {L("Weekly hours", "Heures hebdomadaires")} ({t.weeklyHours.toFixed(0)}h / 56h)</span>
-                        <span className={weeklyPct > 80 ? "text-amber-400" : "text-stone-400"}>{Math.round(weeklyPct)}%</span>
+                        <span className={weeklyPct > 80 ? "text-amber-400" : "text-slate-400"}>{Math.round(weeklyPct)}%</span>
                       </div>
-                      <div className="h-1.5 bg-stone-700 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full transition-all ${weeklyPct > 80 ? "bg-amber-500" : weeklyPct > 60 ? "bg-orange-500" : "bg-teal-500"}`} style={{ width: `${Math.min(100, weeklyPct)}%` }} />
+                      <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                        <div className={`h-full rounded-full transition-all ${weeklyPct > 80 ? "bg-amber-500" : weeklyPct > 60 ? "bg-orange-500" : "bg-blue-500"}`} style={{ width: `${Math.min(100, weeklyPct)}%` }} />
                       </div>
                     </div>
                   </div>
@@ -916,14 +916,14 @@ export default function DispatchSim() {
         {view === "history" && (
           <div className="space-y-3">
             {gs.history.length === 0
-              ? <div className="text-center py-12 text-stone-400">{L("No deliveries yet. Start dispatching missions!", "Aucune livraison. Commencez à envoyer des missions !")}</div>
+              ? <div className="text-center py-12 text-slate-400">{L("No deliveries yet. Start dispatching missions!", "Aucune livraison. Commencez à envoyer des missions !")}</div>
               : [...gs.history].reverse().map((h, i) => (
-                <div key={i} className="bg-stone-800 rounded-xl border border-stone-700 p-4">
+                <div key={i} className="bg-slate-800 rounded-xl border border-slate-700 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-white font-semibold text-sm mb-0.5">{h.mission.customer}</div>
-                      <div className="text-stone-400 text-xs">{h.mission.pickup} → {h.mission.delivery}</div>
-                      <div className="text-stone-500 text-xs mt-1">🚛 {h.truckPlate} — {h.driver} · {L(`Day ${h.day}`, `Jour ${h.day}`)}</div>
+                      <div className="text-slate-400 text-xs">{h.mission.pickup} → {h.mission.delivery}</div>
+                      <div className="text-slate-500 text-xs mt-1">🚛 {h.truckPlate} — {h.driver} · {L(`Day ${h.day}`, `Jour ${h.day}`)}</div>
                     </div>
                     <div className="text-right shrink-0">
                       <Stars n={h.rating} />
@@ -934,7 +934,7 @@ export default function DispatchSim() {
                   </div>
                   <div className="mt-3 space-y-1">
                     {h.feedback.slice(0, 2).map((f, j) => (
-                      <div key={j} className="text-xs text-stone-400 bg-stone-700/30 rounded px-2.5 py-1">{f}</div>
+                      <div key={j} className="text-xs text-slate-400 bg-slate-700/30 rounded px-2.5 py-1">{f}</div>
                     ))}
                   </div>
                 </div>

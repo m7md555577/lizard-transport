@@ -90,11 +90,11 @@ export default function Globe() {
 
       // Ocean disc
       const grad = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.35, R * 0.1, cx, cy, R);
-      grad.addColorStop(0, dark ? "#33524b" : "#cfe0d8");
-      grad.addColorStop(1, dark ? "#1d2f2b" : "#9dbdb0");
+      grad.addColorStop(0, dark ? "#1e293b" : "#dbeafe");
+      grad.addColorStop(1, dark ? "#1e293b" : "#a7b3c6");
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.fillStyle = grad; ctx.fill();
-      ctx.strokeStyle = dark ? "#4a4038" : "#b9a678"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = dark ? "#334155" : "#a7b3c6"; ctx.lineWidth = 1.5; ctx.stroke();
 
       const xy = (lat: number, lon: number) => {
         const [x, y, vis] = project(lat, lon, rot, tilt);
@@ -145,19 +145,19 @@ export default function Globe() {
         const p = xy(city.lat, city.lon);
         if (!p.vis) continue;
         ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
-        ctx.fillStyle = "#c4744e"; ctx.fill();
-        ctx.strokeStyle = "#fffdf7"; ctx.lineWidth = 1.2; ctx.stroke();
-        ctx.fillStyle = dark ? "#f5efe3" : "#26211c";
+        ctx.fillStyle = "#f39c12"; ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = dark ? "#f8fafc" : "#0f172a";
         ctx.fillText(city.name, p.x + 6, p.y - 5);
       }
       // Home marker
       const home = xy(HOME.lat, HOME.lon);
       if (home.vis) {
         ctx.beginPath(); ctx.arc(home.x, home.y, 5.5, 0, Math.PI * 2);
-        ctx.fillStyle = "#1f4d4a"; ctx.fill();
-        ctx.strokeStyle = "#fffdf7"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#162c66"; ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
         ctx.font = "800 12px system-ui, sans-serif";
-        ctx.fillStyle = dark ? "#f5efe3" : "#1f4d4a";
+        ctx.fillStyle = dark ? "#f8fafc" : "#162c66";
         ctx.fillText(HOME.name, home.x + 9, home.y + 4);
       }
     };

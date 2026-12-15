@@ -48,10 +48,10 @@ const logistique=readFileSync(new URL("../src/pages/Logistique.tsx",import.meta.
 check("logistique renders one subsection",logistique.includes('active === null')&&logistique.includes('active === "quiz"'));
 check("transport renders one subsection",transport.includes('activeSection === null')&&transport.includes('activeSection === "incoterms"'));
 const avatar=readFileSync(new URL("../public/billemax.svg",import.meta.url),"utf8");
-check("billemax avatar svg",avatar.includes("<svg")&&avatar.includes("billemax")&&avatar.includes("#1f4d4a")&&avatar.includes("#c4744e"));
+check("billemax avatar svg",avatar.includes("<svg")&&avatar.includes("billemax")&&avatar.includes("#162c66")&&avatar.includes("#f39c12"));
 check("billemax avatar no red/navy-gold",!/#(ff5964|e11d48|dc2626|ef4444)/i.test(avatar));
 const chatbot=readFileSync(new URL("../src/components/Chatbot.tsx",import.meta.url),"utf8");
-check("billemax avatar used",chatbot.includes('src="/billemax.svg"')&&chatbot.includes("BillemaxAvatar"));
+check("billemax avatar is site logo",chatbot.includes('src="/logo.png"')&&chatbot.includes("BillemaxAvatar")&&!chatbot.includes("/billemax.svg"));
 
 // Visual features logic
 const simBlocks=[{type:"loading",minutes:30},{type:"drive",minutes:270,km:300},{type:"break",minutes:45},{type:"drive",minutes:180,km:200},{type:"rest",minutes:660},{type:"unloading",minutes:30}];

@@ -141,30 +141,30 @@ export default function WorldShippingMap() {
   return (
     <div>
       <h2 className="flex items-center gap-2 text-2xl font-bold">
-        <Ship className="h-6 w-6 text-[#1f4d4a] dark:text-[#e0a37e]" />
+        <Ship className="h-6 w-6 text-[#162c66] dark:text-[#f4c06a]" />
         {L("World shipping map", "Carte mondiale du transport maritime", "خريطة الشحن العالمية")}
       </h2>
-      <p className="mt-2 max-w-3xl text-[#6b5f52] dark:text-[#d6c9b4]">
+      <p className="mt-2 max-w-3xl text-[#4b5563] dark:text-[#cbd5e1]">
         {L("The great sea routes, ports and passages. Tap a point to read why it matters. Simplified schematic map — positions are approximate.",
            "Les grandes routes maritimes, ports et passages. Touchez un point pour lire pourquoi il compte. Carte schématique simplifiée — positions approximatives.",
            "الطرق البحرية الكبرى والموانئ والممرات. اضغط نقطة لقراءة أهميتها. خريطة تخطيطية مبسطة — المواقع تقريبية.")}
       </p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
-        <div className="overflow-hidden rounded-3xl ring-1 ring-[#ddd0b8] dark:ring-[#4a4038] lg:col-span-2">
-          <svg viewBox={`0 0 ${W} ${H}`} className="block w-full bg-[#e9e2cf] dark:bg-[#22302c]" role="img"
+        <div className="overflow-hidden rounded-3xl ring-1 ring-[#e2e8f0] dark:ring-[#334155] lg:col-span-2">
+          <svg viewBox={`0 0 ${W} ${H}`} className="block w-full bg-[#e2e8f0] dark:bg-[#1e293b]" role="img"
             aria-label={L("Schematic world map with sea routes", "Carte du monde schématique avec routes maritimes", "خريطة عالم تخطيطية مع طرق بحرية")}>
             {LAND.map((d, i) => (
-              <path key={i} d={d} fill="#d8c9a3" stroke="#b9a678" strokeWidth="2" className="dark:fill-[#3d4a3a]" />
+              <path key={i} d={d} fill="#d8c9a3" stroke="#a7b3c6" strokeWidth="2" className="dark:fill-[#334155]" />
             ))}
             {ROUTES.map((route, i) => (
               <g key={i}>
                 <path id={`sea-route-${i}`} d={arcPath(route)} fill="none"
-                  stroke={i === 1 ? "#c4744e" : "#2e6f6a"} strokeWidth="2.5"
+                  stroke={i === 1 ? "#f39c12" : "#1e3a8a"} strokeWidth="2.5"
                   strokeDasharray="7 6" opacity="0.75" className="sea-route-dash" />
                 {!reduced && (
                   <g>
-                    <circle r="6" fill="#fffdf7" stroke="#1f4d4a" strokeWidth="2.5" />
+                    <circle r="6" fill="#ffffff" stroke="#162c66" strokeWidth="2.5" />
                     <animateMotion dur={`${26 + i * 7}s`} repeatCount="indefinite" begin={`${-i * 5}s`}>
                       <mpath href={`#sea-route-${i}`} />
                     </animateMotion>
@@ -180,8 +180,8 @@ export default function WorldShippingMap() {
                   role="button" tabIndex={0} aria-label={pick(lang, p.name)}
                   onClick={() => setSelected(p)}
                   onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(p); } }}>
-                  <circle r={active ? 13 : 9} fill={p.kind === "port" ? "#2e6f6a" : "#c4744e"}
-                    stroke="#fffdf7" strokeWidth={active ? 4 : 2.5} />
+                  <circle r={active ? 13 : 9} fill={p.kind === "port" ? "#1e3a8a" : "#f39c12"}
+                    stroke="#ffffff" strokeWidth={active ? 4 : 2.5} />
                   <text y="-16" textAnchor="middle" fontSize="15" fontWeight={active ? 800 : 600}
                     fill="currentColor" className="pointer-events-none">
                     {pick(lang, p.name)}
@@ -190,27 +190,27 @@ export default function WorldShippingMap() {
               );
             })}
           </svg>
-          <ul className="flex flex-wrap gap-x-5 gap-y-1 bg-[#fffdf7] px-4 py-3 text-xs font-semibold text-[#6b5f52] dark:bg-[#292420] dark:text-[#d6c9b4]">
-            <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#2e6f6a]" />{L("Major port", "Grand port", "ميناء كبير")}</li>
-            <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#c4744e]" />{L("Canal / strait / cape", "Canal / détroit / cap", "قناة / مضيق / رأس")}</li>
-            <li className="flex items-center gap-1.5"><span className="h-0.5 w-6 bg-[#2e6f6a]" />{L("Sea route", "Route maritime", "طريق بحري")}</li>
-            <li className="flex items-center gap-1.5"><span className="h-0.5 w-6 bg-[#c4744e]" />{L("Detour via the Cape", "Détour par le Cap", "الالتفاف عبر الرأس")}</li>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 bg-[#ffffff] px-4 py-3 text-xs font-semibold text-[#4b5563] dark:bg-[#1e293b] dark:text-[#cbd5e1]">
+            <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#1e3a8a]" />{L("Major port", "Grand port", "ميناء كبير")}</li>
+            <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#f39c12]" />{L("Canal / strait / cape", "Canal / détroit / cap", "قناة / مضيق / رأس")}</li>
+            <li className="flex items-center gap-1.5"><span className="h-0.5 w-6 bg-[#1e3a8a]" />{L("Sea route", "Route maritime", "طريق بحري")}</li>
+            <li className="flex items-center gap-1.5"><span className="h-0.5 w-6 bg-[#f39c12]" />{L("Detour via the Cape", "Détour par le Cap", "الالتفاف عبر الرأس")}</li>
           </ul>
         </div>
 
-        <article className="rounded-3xl bg-[#fffdf7] p-6 ring-1 ring-[#ddd0b8] dark:bg-[#292420] dark:ring-[#4a4038]" aria-live="polite">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#a85a38] dark:text-[#e0a37e]">
+        <article className="rounded-3xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]" aria-live="polite">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#9a6206] dark:text-[#f4c06a]">
             <Anchor className="h-4 w-4" />
             {selected.kind === "port" ? L("Major port", "Grand port", "ميناء كبير") : L("Passage", "Passage", "ممر")}
           </p>
           <h3 className="mt-2 text-2xl font-bold">{pick(lang, selected.name)}</h3>
-          <p className="mt-3 leading-relaxed text-[#6b5f52] dark:text-[#d6c9b4]">{pick(lang, selected.text)}</p>
+          <p className="mt-3 leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">{pick(lang, selected.text)}</p>
           <div className="mt-5 flex flex-wrap gap-1.5">
             {POINTS.map(p => (
               <button key={p.id} onClick={() => setSelected(p)} aria-pressed={selected.id === p.id}
                 className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${selected.id === p.id
-                  ? "bg-[#1f4d4a] text-white"
-                  : "bg-[#f0e7d3] text-[#26211c] hover:ring-1 hover:ring-[#2e6f6a] dark:bg-[#221e1a] dark:text-[#f5efe3]"}`}>
+                  ? "bg-[#162c66] text-white"
+                  : "bg-[#e6f0ff] text-[#0f172a] hover:ring-1 hover:ring-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f8fafc]"}`}>
                 {pick(lang, p.name)}
               </button>
             ))}

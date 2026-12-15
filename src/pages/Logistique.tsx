@@ -99,13 +99,13 @@ export default function Logistique() {
 
   return (
     <div>
-      <div className="border-b border-[#ddd0b8] bg-[#f0e7d3] dark:border-[#4a4038] dark:bg-[#292420]">
+      <div className="border-b border-[#e2e8f0] bg-[#e6f0ff] dark:border-[#334155] dark:bg-[#1e293b]">
         <div className="mx-auto max-w-6xl px-4 pb-8 pt-10">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#1f4d4a]">Lazard Transport</p>
-          <h1 className="text-4xl font-bold text-[#26211c] dark:text-[#f5efe3] md:text-5xl">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">Lazard Transport</p>
+          <h1 className="text-4xl font-bold text-[#0f172a] dark:text-[#f8fafc] md:text-5xl">
             {L("Logistics", "Logistique", "اللوجستيك")}
           </h1>
-          <p className="mt-3 max-w-3xl text-lg text-[#6b5f52] dark:text-[#d6c9b4]">
+          <p className="mt-3 max-w-3xl text-lg text-[#4b5563] dark:text-[#cbd5e1]">
             {L("Choose a subsection below. Only the part you open is displayed — no giant page to scroll through. The Incoterms table lives in Transport.",
                "Choisissez une sous-section ci-dessous. Seule la partie ouverte s'affiche — pas de page géante à faire défiler. La table des Incoterms est dans Transport.",
                "اختر قسمًا فرعيًا أدناه. يظهر فقط الجزء الذي تفتحه — دون صفحة ضخمة للتمرير. جدول الإنكوترمز موجود في النقل.")}
