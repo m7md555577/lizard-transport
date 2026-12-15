@@ -3,6 +3,7 @@ import { compareTrips, downsamplePolyline, estimateCo2Kg, parseSavedTrips } from
 import { QUIZ_CATEGORIES, QUIZ_QUESTIONS, shuffleQuestions } from "../src/lib/quiz.ts";
 import { resolveLogistiqueSection, resolveTransportSection } from "../src/lib/sections.ts";
 import { simulationAt, pointAlongPolyline, INCO_CHAIN, INCO_ORDER, gameScore, canPlace, GAME_SLOTS } from "../src/lib/visuals.ts";
+import { SHIP_POINTS, SEA_ROUTES, smoothRoute } from "../src/lib/shipping.ts";
 let passed=0;const failures=[];
 const check=(name,ok,detail="")=>ok?passed++:failures.push(`${name} ${detail}`);
 check("corrupted storage -> []",parseSavedTrips("{nope").length===0);
@@ -33,6 +34,30 @@ const transport=readFileSync(new URL("../src/pages/Transport.tsx",import.meta.ur
 check("print export present",transport.includes("window.print()")&&transport.includes("trip-print"));
 check("saved trips localStorage present",transport.includes("loadSavedTrips")&&transport.includes("persistSavedTrips"));
 check("world map section in transport",transport.includes("WorldShippingMap")&&transport.includes('id: "monde"'));
+check("world map lazy in transport",transport.includes('lazy(() => import("@/components/WorldShippingMap"))'));
+const shipMap=readFileSync(new URL("../src/components/WorldShippingMap.tsx",import.meta.url),"utf8");
+check("world map real leaflet basemap",shipMap.includes("MapContainer")&&shipMap.includes("basemaps.cartocdn.com/dark_all")&&shipMap.includes("basemaps.cartocdn.com/light_all")&&shipMap.includes("OpenStreetMap")&&shipMap.includes("CARTO"));
+check("world map no schematic svg",!shipMap.includes("LAND")&&!shipMap.includes("animateMotion"));
+check("ship points count",SHIP_POINTS.length===17,`got ${SHIP_POINTS.length}`);
+for(const p of SHIP_POINTS){
+ check(`ship point ${p.id} coords`,p.lat>=-90&&p.lat<=90&&p.lng>=-180&&p.lng<=180);
+ for(const lang of ["fr","en","ar"])check(`ship point ${p.id} ${lang}`,Boolean(p.name[lang])&&Boolean(p.text[lang]));
+}
+const pt=id=>SHIP_POINTS.find(p=>p.id===id);
+check("rotterdam real coords",Math.abs(pt("rotterdam").lat-51.95)<0.2&&Math.abs(pt("rotterdam").lng-4.14)<0.2);
+check("suez real coords",Math.abs(pt("suez").lat-31.15)<0.5&&Math.abs(pt("suez").lng-32.35)<0.5);
+check("singapore real coords",Math.abs(pt("singapore").lat-1.26)<0.3&&Math.abs(pt("singapore").lng-103.82)<0.3);
+check("panama real coords",Math.abs(pt("panama").lat-9.12)<0.5&&Math.abs(pt("panama").lng+79.75)<0.5);
+check("sea routes count",SEA_ROUTES.length>=8,`got ${SEA_ROUTES.length}`);
+check("cape detour accent",SEA_ROUTES.some(r=>r.id==="cape-detour"&&r.accent));
+for(const r of SEA_ROUTES){
+ check(`route ${r.id} waypoints`,r.waypoints.length>=5);
+ for(let i=1;i<r.waypoints.length;i++){
+  check(`route ${r.id} no antimeridian streak ${i}`,Math.abs(r.waypoints[i][1]-r.waypoints[i-1][1])<60);
+ }
+ const sm=smoothRoute(r.waypoints);
+ check(`route ${r.id} smoothed`,sm.length>r.waypoints.length&&JSON.stringify(sm[0])===JSON.stringify(r.waypoints[0])&&JSON.stringify(sm[sm.length-1])===JSON.stringify(r.waypoints[r.waypoints.length-1]));
+}
 
 check("transport hub default",resolveTransportSection(null)===null&&resolveTransportSection("unknown")===null);
 check("transport incoterms direct",resolveTransportSection("incoterms")==="incoterms");

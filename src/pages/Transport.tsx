@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -11,7 +11,7 @@ import Incoterms from "@/pages/Incoterms";
 import { SectionBar, SectionHub, triText, type HubSection } from "@/components/SectionHub";
 import { resolveTransportSection, type TransportSection } from "@/lib/sections";
 import TripSimulation from "@/components/TripSimulation";
-import WorldShippingMap from "@/components/WorldShippingMap";
+const WorldShippingMap = lazy(() => import("@/components/WorldShippingMap"));
 import { compareTrips, downsamplePolyline, estimateCo2Kg, loadSavedTrips, persistSavedTrips, type SavedTrip } from "@/lib/trips";
 
 /*
@@ -800,7 +800,9 @@ export default function Transport() {
         {/* ── World shipping map ───────────────────────────────────── */}
         {activeSection === "monde" && (
         <section id="transport-monde" className="scroll-mt-28">
-          <WorldShippingMap />
+          <Suspense fallback={<div className="h-[420px] rounded-3xl bg-[#e6f0ff] dark:bg-[#1e293b] lg:h-[520px]" aria-hidden />}>
+            <WorldShippingMap />
+          </Suspense>
         </section>
         )}
 
