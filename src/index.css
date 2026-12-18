@@ -351,85 +351,147 @@ h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.0
 }
 
 /* ================================================================
-   Motion — kept quiet and school-like: a slow road strip with two
-   trucks, gentle entrances and small hover lifts. Everything stops
-   under prefers-reduced-motion (bottom of block).
+   Motion — lively effects Che asked to keep: animated colour on the
+   slogan word, entrance fade-up, floating logo with pulsing ring,
+   drifting colour blobs, button shine and card sheen. No moving
+   trucks. Everything stops under prefers-reduced-motion.
    ================================================================ */
 
 /* entrance */
 @keyframes alive-fade-up {
-  from { opacity: 0.35; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(22px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.alive-enter { animation: alive-fade-up 0.45s ease-out both; }
+.alive-enter { animation: alive-fade-up 0.65s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
 
 /* scroll reveal: content is readable even before it triggers */
 .alive-reveal {
   opacity: 0.45;
-  transform: translateY(10px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
+  transform: translateY(14px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
   transition-delay: var(--reveal-delay, 0ms);
 }
 .alive-reveal.is-visible { opacity: 1; transform: translateY(0); }
 
-/* hero accent word: plain colour, no animated gradient */
-.alive-gradient-text { color: #b45309; }
-.dark .alive-gradient-text { color: #f4c06a; }
+/* slogan accent word: colours keep shifting across the letters */
+@keyframes alive-gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.alive-gradient-text {
+  background: linear-gradient(90deg, #1e3a8a, #f39c12, #f4c06a, #b45309, #1e3a8a);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: alive-gradient-shift 5s ease-in-out infinite;
+}
+.dark .alive-gradient-text {
+  background: linear-gradient(90deg, #f4c06a, #f39c12, #93c5fd, #f4c06a);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
 
-/* buttons and cards: small lift only */
-.alive-btn { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-.alive-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -10px rgb(30 58 138 / 0.5); }
+/* floating logo with pulsing ring */
+@keyframes alive-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes alive-ring-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(243 156 18 / 0.45); }
+  70% { box-shadow: 0 0 0 14px rgb(243 156 18 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(243 156 18 / 0); }
+}
+.alive-logo-float {
+  animation: alive-float 3.6s ease-in-out infinite, alive-ring-pulse 2.6s ease-out infinite;
+}
+
+/* drifting colour blobs behind the hero */
+@keyframes alive-blob-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(36px, 22px) scale(1.12); }
+}
+.alive-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(56px);
+  pointer-events: none;
+  animation: alive-blob-drift 11s ease-in-out infinite;
+}
+.alive-blob-navy {
+  width: 340px; height: 340px; top: -130px; left: -90px;
+  background: rgb(30 58 138 / 0.20);
+}
+.alive-blob-orange {
+  width: 300px; height: 300px; bottom: -140px; right: -70px;
+  background: rgb(243 156 18 / 0.22);
+  animation-delay: -5s;
+}
+.dark .alive-blob-navy { background: rgb(59 100 200 / 0.26); }
+.dark .alive-blob-orange { background: rgb(244 192 106 / 0.18); }
+
+/* slow zoom on the hero truck photo */
+@keyframes alive-kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.045); }
+}
+.alive-hero-img { animation: alive-kenburns 14s ease-in-out infinite alternate; }
+
+/* buttons: lift + shine sweep */
+.alive-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.alive-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.55s ease;
+  pointer-events: none;
+}
+.alive-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 22px -12px rgb(30 58 138 / 0.55); }
+.alive-btn:hover::after { transform: translateX(120%); }
 .alive-btn:active { transform: translateY(0); }
-.alive-card { transition: transform 0.25s ease, box-shadow 0.25s ease; }
-.alive-card:hover { transform: translateY(-3px); box-shadow: 0 14px 26px -18px rgb(22 44 102 / 0.45); }
+
+/* cards: lift + gold sheen sweep */
+.alive-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.alive-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 40%, rgb(244 192 106 / 0.20) 50%, transparent 60%);
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+.alive-card:hover { transform: translateY(-4px); box-shadow: 0 18px 30px -18px rgb(22 44 102 / 0.5); }
+.alive-card:hover::before { transform: translateX(120%); }
 .alive-card .alive-icon { transition: transform 0.25s ease; }
-.alive-card:hover .alive-icon { transform: scale(1.06); }
+.alive-card:hover .alive-icon { transform: scale(1.1) rotate(-4deg); }
 .alive-card .alive-zoom { transition: transform 0.45s ease; }
-.alive-card:hover .alive-zoom { transform: scale(1.03); }
+.alive-card:hover .alive-zoom { transform: scale(1.05); }
 .alive-chip { transition: transform 0.2s ease, box-shadow 0.2s ease; }
 .alive-chip:hover { transform: translateY(-2px); box-shadow: 0 8px 16px -10px rgb(22 44 102 / 0.5); }
 
-/* ---- road strip ---- */
-.alive-scene { line-height: 0; }
-.alive-sky-top { stop-color: #eef4fc; }
-.alive-sky-bottom { stop-color: #ffffff; }
-.dark .alive-sky-top { stop-color: #141b2e; }
-.dark .alive-sky-bottom { stop-color: #0f1117; }
-
-@keyframes alive-drive {
-  from { transform: translateX(-300px); }
-  to { transform: translateX(1260px); }
-}
-.alive-drive { animation: alive-drive linear infinite; will-change: transform; }
-.alive-drive-near { animation-duration: 34s; animation-delay: -12s; }
-.alive-drive-far { animation-duration: 46s; animation-delay: -30s; }
-
-@keyframes alive-wheel-spin { to { transform: rotate(360deg); } }
-.alive-wheel {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: alive-wheel-spin 1.6s linear infinite;
-}
-.alive-drive-far .alive-wheel { animation-duration: 2.2s; }
-
-@keyframes alive-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1.2px); }
-}
-.alive-bob { animation: alive-bob 0.9s ease-in-out infinite; }
-
-@keyframes alive-dashes { to { stroke-dashoffset: -68; } }
-.alive-road-dashes { animation: alive-dashes 1.6s linear infinite; }
-
 /* reduced motion: everything still, content fully visible */
 @media (prefers-reduced-motion: reduce) {
-  .alive-enter, .alive-drive, .alive-wheel, .alive-bob, .alive-road-dashes {
+  .alive-enter, .alive-gradient-text, .alive-logo-float, .alive-blob, .alive-hero-img {
     animation: none !important;
   }
+  .alive-gradient-text { color: #b45309; background: none; }
+  .dark .alive-gradient-text { color: #f4c06a; }
   .alive-reveal { opacity: 1; transform: none; transition: none; }
   .alive-card, .alive-chip, .alive-btn { transition: none; }
   .alive-card:hover, .alive-chip:hover, .alive-btn:hover { transform: none; }
-  /* park both trucks on the road so the strip still reads */
-  .alive-drive-near { transform: translateX(620px); }
-  .alive-drive-far { transform: translateX(180px); }
+  .alive-btn::after, .alive-card::before { display: none; }
 }

@@ -5,7 +5,7 @@ import {
   MessageCircle, Search, Ship, Plane, TrainFront, Truck, Warehouse,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { Counter, HeroScene, Reveal } from "@/components/Alive";
+import { Counter, HeroTruck, Reveal } from "@/components/Alive";
 
 const Globe = lazy(() => import("@/components/Globe"));
 
@@ -126,10 +126,12 @@ export default function Home() {
   return (
     <div>
       <section className="relative overflow-hidden border-b border-[#e2e8f0] bg-[#ffffff] dark:border-[#334155] dark:bg-[#0f1117]">
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-8 pt-10 md:grid-cols-[1.05fr_0.95fr] md:pt-14">
+        <div className="alive-blob alive-blob-navy" aria-hidden />
+        <div className="alive-blob alive-blob-orange" aria-hidden />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-10 md:grid-cols-[1.05fr_0.95fr] md:pt-14">
           <div>
             <div className="alive-enter mb-6 flex items-center gap-4">
-              <img src="/logo.png" alt="Logo Lazard Transport" className="h-16 w-16 rounded-full object-contain ring-1 ring-[#e2e8f0] md:h-20 md:w-20" />
+              <img src="/logo.png" alt="Logo Lazard Transport" className="alive-logo-float h-16 w-16 rounded-full object-contain md:h-20 md:w-20" />
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
                 {pick(lang, "Lycée Simon Lazard, Sarreguemines · Bac Pro Transport", "Lycée Simon Lazard, Sarreguemines · Bac Pro Transport", "ثانوية سيمون لازار، سارغومين · بكالوريا مهنية في النقل")}
               </p>
@@ -163,16 +165,9 @@ export default function Home() {
             </div>
           </div>
           <figure className="alive-enter relative overflow-hidden rounded-2xl shadow-md ring-1 ring-[#0f172a]/15" style={{ animationDelay: "250ms" }}>
-            <img src="/photos/road.jpg" alt="Trucks crossing a European motorway bridge in the mountains"
-              className="aspect-[4/3] w-full object-cover" />
-            <figcaption className="bg-[#ffffff] px-5 py-3 text-sm text-[#4b5563] dark:bg-[#0f1117] dark:text-[#cbd5e1]">
-              {pick(lang, "A semi-trailer takes 33 EUR pallets. After 4 h 30 of driving, the driver stops for 45 minutes.",
-                "Une semi-remorque reçoit 33 palettes EUR. Après 4 h 30 de conduite, le chauffeur s’arrête 45 minutes.",
-                "تستقبل نصف المقطورة 33 منصة EUR. وبعد 4 ساعات و30 دقيقة من القيادة، يتوقف السائق 45 دقيقة.")}
-            </figcaption>
+            <HeroTruck />
           </figure>
         </div>
-        <HeroScene />
       </section>
 
       <section className="border-b border-[#e2e8f0] bg-[#f1f5f9] dark:border-[#334155] dark:bg-[#1e293b]">
