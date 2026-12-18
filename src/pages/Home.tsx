@@ -285,9 +285,9 @@ export default function Home() {
               const Icon = mode.icon;
               return (
                 <Reveal key={mode.title[1]} delay={i * 110} className="h-full">
-                <article className="alive-card h-full overflow-hidden rounded-2xl bg-[#ffffff] ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:ring-[#334155]">
+                <article className="alive-card h-full overflow-hidden rounded-[1.4rem] bg-[#ffffff] shadow-sm ring-1 ring-[#e2e8f0] transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-[#0f1117] dark:ring-[#334155]">
                   <div className="overflow-hidden">
-                    <img src={mode.image} alt={mode.alt} loading="lazy" className="alive-zoom aspect-[4/3] w-full object-cover" />
+                    <img src={mode.image} alt={mode.alt} loading="lazy" className="alive-zoom aspect-[16/10] w-full object-cover object-center" />
                   </div>
                   <div className="p-5">
                     <h3 className="flex items-center gap-2 text-xl font-bold">
@@ -308,9 +308,9 @@ export default function Home() {
 
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 md:grid-cols-2">
         <Reveal>
-          <div className="alive-card overflow-hidden rounded-2xl ring-1 ring-[#0f172a]/15">
+          <div className="alive-card overflow-hidden rounded-[1.4rem] shadow-md ring-1 ring-[#0f172a]/15">
             <img src="/photos/warehouse.jpg" alt="Pallet racking inside a modern warehouse" loading="lazy"
-              className="alive-zoom aspect-[4/3] w-full object-cover" />
+              className="alive-zoom aspect-[16/10] w-full object-cover object-center" />
           </div>
         </Reveal>
         <Reveal delay={140}>

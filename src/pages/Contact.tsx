@@ -1,16 +1,48 @@
 import { useState } from "react";
-import { GraduationCap, Info, MapPin, Send, CheckCircle } from "lucide-react";
+import { GraduationCap, Info, MapPin, Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { t } from "@/lib/translations";
+
+// Free form-delivery endpoint (FormSubmit). Messages land in the project
+// inbox below; the first submission triggers an activation email that the
+// inbox owner must confirm once before delivery starts.
+const FORM_ENDPOINT = "https://formsubmit.co/ajax/m7mdlord39@gmail.com";
 
 export default function Contact() {
   const { lang } = useApp();
   const tx = t[lang].contact;
 
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
-  const [sent, setSent] = useState(false);
+  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "", honey: "" });
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
-  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); setSent(true); };
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (form.honey) { setStatus("sent"); return; } // honeypot: silently drop bots
+    setStatus("sending");
+    try {
+      const res = await fetch(FORM_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          subject: form.subject,
+          message: form.message,
+          _subject: `[Lazard Transport] ${form.subject}`,
+          _template: "table",
+          _captcha: "false",
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && String(data.success) === "true") {
+        setStatus("sent");
+      } else {
+        setStatus("error");
+      }
+    } catch {
+      setStatus("error");
+    }
+  };
   const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm(prev => ({ ...prev, [field]: e.target.value }));
 
@@ -38,7 +70,7 @@ export default function Contact() {
               { icon: <GraduationCap className="w-4 h-4 text-[#1e3a8a] dark:text-blue-400" />, label: lang === "ar" ? "المشروع" : lang === "en" ? "Project" : "Projet",
                 val: lang === "ar" ? "مشروع مدرسي — بكالوريا مهنية في النقل، 2025-2026" : lang === "en" ? "School project — Bac Pro Transport, 2025-2026" : "Projet scolaire — Bac Pro Transport, 2025-2026" },
               { icon: <Info className="w-4 h-4 text-[#1e3a8a] dark:text-blue-400" />, label: lang === "ar" ? "ملاحظة" : lang === "en" ? "Please note" : "À noter",
-                val: lang === "ar" ? "ليست شركة نقل: لا بريد تجاري ولا رقم هاتف تجاري، ولا تُرسل أي بيانات." : lang === "en" ? "Not a transport company: no business email or phone number, and no data is sent." : "Ce n'est pas une entreprise de transport : aucun email ni numéro commercial, et aucune donnée n'est transmise." },
+                val: lang === "ar" ? "ليست شركة نقل: لا رقم هاتف تجاري. رسائل النموذج تصل إلى بريد المشروع المدرسي فقط." : lang === "en" ? "Not a transport company: no business phone number. Form messages go to the school project inbox only." : "Ce n'est pas une entreprise de transport : aucun numéro commercial. Les messages du formulaire arrivent uniquement dans la boîte du projet scolaire." },
             ].map(({ icon, label, val }) => (
               <div key={label} className="flex items-start gap-3">
                 <div className="w-9 h-9 bg-blue-50 dark:bg-slate-700 rounded-lg flex items-center justify-center flex-shrink-0">{icon}</div>
@@ -53,12 +85,12 @@ export default function Contact() {
 
         {/* Form */}
         <div className="md:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 md:p-8 transition-colors">
-          {sent ? (
+          {status === "sent" ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-12 gap-4">
               <CheckCircle className="w-14 h-14 text-green-500" />
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">{tx.sentTitle}</h3>
               <p className="text-slate-500 dark:text-slate-400 max-w-sm">{tx.sentDesc}</p>
-              <button onClick={() => { setSent(false); setForm({ name: "", email: "", subject: "", message: "" }); }}
+              <button onClick={() => { setStatus("idle"); setForm({ name: "", email: "", subject: "", message: "", honey: "" }); }}
                 className="mt-2 px-5 py-2.5 bg-[#1e3a8a] dark:bg-blue-700 text-white text-sm font-semibold rounded-xl hover:bg-[#24449e] dark:hover:bg-blue-600 transition">
                 {tx.sentAgain}
               </button>
@@ -88,9 +120,19 @@ export default function Contact() {
                 <textarea value={form.message} onChange={set("message")} required rows={5}
                   placeholder={tx.messagePh} className={`${inputClass} resize-none`} />
               </div>
-              <button type="submit"
-                className="w-full bg-[#1e3a8a] hover:bg-[#24449e] dark:bg-blue-700 dark:hover:bg-blue-600 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm">
-                <Send className="w-4 h-4" /> {tx.sendBtn}
+              {/* Honeypot anti-spam field, hidden from real visitors */}
+              <input type="text" name="_honey" value={form.honey} onChange={set("honey")}
+                tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+              {status === "error" && (
+                <p role="alert" className="flex items-start gap-2 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+                  <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> {tx.errorDesc}
+                </p>
+              )}
+              <button type="submit" disabled={status === "sending"}
+                className="w-full bg-[#1e3a8a] hover:bg-[#24449e] dark:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm">
+                {status === "sending"
+                  ? <><Loader2 className="w-4 h-4 animate-spin" /> {tx.sendingBtn}</>
+                  : <><Send className="w-4 h-4" /> {tx.sendBtn}</>}
               </button>
               <p className="text-xs text-center text-slate-400 dark:text-slate-500">{tx.disclaimer}</p>
             </form>

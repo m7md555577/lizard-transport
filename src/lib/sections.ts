@@ -13,10 +13,10 @@ export type LogistiqueSection =
   | "adr"
   | "definitions"
   | "quiz"
+  | "entrainement"
+  // Legacy deep links: CO2 and dispatch now live as tabs inside "outils".
   | "co2"
-  | "dispatch"
-  | "geography"
-  | "jeu";
+  | "dispatch";
 
 const TRANSPORT_ALIASES: Record<string, TransportSection> = {
   incoterms: "incoterms",
@@ -59,13 +59,15 @@ const LOGISTIQUE_ALIASES: Record<string, LogistiqueSection> = {
   quiz: "quiz",
   co2: "co2",
   dispatch: "dispatch",
-  geography: "geography",
-  geographie: "geography",
-  geo: "geography",
-  jeu: "jeu",
-  game: "jeu",
-  chargement: "jeu",
-  loading: "jeu",
+  entrainement: "entrainement",
+  training: "entrainement",
+  geography: "entrainement",
+  geographie: "entrainement",
+  geo: "entrainement",
+  jeu: "entrainement",
+  game: "entrainement",
+  chargement: "entrainement",
+  loading: "entrainement",
 };
 
 /** Returns null for the section hub (no subsection selected). */

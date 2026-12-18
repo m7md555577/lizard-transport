@@ -104,7 +104,7 @@ export const t = {
       mapCredit: "Animated route simulation",
     },
     contact: {
-      title: "Contact Us", subtitle: "A school project from Lycée Simon Lazard — not a transport company. This form is a demo: nothing is sent.",
+      title: "Contact Us", subtitle: "A school project from Lycée Simon Lazard — not a transport company. Messages from this form reach the project inbox.",
       schoolLabel: "School", emailLabel: "Email", phoneLabel: "Phone",
       formTitle: "Send a Message",
       nameLabel: "Full Name", namePh: "Your name",
@@ -113,8 +113,8 @@ export const t = {
       subjects: ["School Project Question", "Correction / Error Report", "Other"],
       messageLabel: "Message", messagePh: "Write your message here…",
       sendBtn: "Send Message",
-      disclaimer: "This is a school project demo. No real data is transmitted.",
-      sentTitle: "Demo only — nothing was sent", sentDesc: "Thank you for your message. This is a school project demo — no real email was sent.",
+      disclaimer: "School project: your message is emailed to the project inbox so it can be read and answered.",
+      sentTitle: "Message sent!", sentDesc: "Thank you — your message has been emailed to the project inbox.", sendingBtn: "Sending…", errorDesc: "The message could not be sent. Check your connection and try again.",
       sentAgain: "Send Another",
     },
     footer: {
@@ -228,7 +228,7 @@ export const t = {
       mapCredit: "Simulation d'itinéraire animée",
     },
     contact: {
-      title: "Contactez-nous", subtitle: "Un projet scolaire du Lycée Simon Lazard — pas une entreprise de transport. Ce formulaire est une démo : rien n'est envoyé.",
+      title: "Contactez-nous", subtitle: "Un projet scolaire du Lycée Simon Lazard — pas une entreprise de transport. Les messages de ce formulaire arrivent dans la boîte du projet.",
       schoolLabel: "École", emailLabel: "Email", phoneLabel: "Téléphone",
       formTitle: "Envoyer un message",
       nameLabel: "Nom complet", namePh: "Votre nom",
@@ -237,8 +237,8 @@ export const t = {
       subjects: ["Question sur le projet scolaire", "Correction / signaler une erreur", "Autre"],
       messageLabel: "Message", messagePh: "Écrivez votre message ici…",
       sendBtn: "Envoyer le message",
-      disclaimer: "Projet scolaire — aucune donnée n'est transmise.",
-      sentTitle: "Démo uniquement — rien n'a été envoyé", sentDesc: "Merci pour votre message. Ceci est une démo scolaire — aucun email n'a été envoyé.",
+      disclaimer: "Projet scolaire : votre message est envoyé par email dans la boîte du projet pour être lu et recevoir une réponse.",
+      sentTitle: "Message envoyé !", sentDesc: "Merci — votre message a été envoyé par email dans la boîte du projet.", sendingBtn: "Envoi en cours…", errorDesc: "Le message n'a pas pu être envoyé. Vérifiez votre connexion puis réessayez.",
       sentAgain: "Envoyer un autre",
     },
     footer: {
@@ -352,7 +352,7 @@ export const t = {
       mapCredit: "محاكاة مسار متحركة",
     },
     contact: {
-      title: "اتصل بنا", subtitle: "مشروع مدرسي من ثانوية سيمون لازار — ليست شركة نقل. هذا النموذج تجريبي: لا يُرسل شيء.",
+      title: "اتصل بنا", subtitle: "مشروع مدرسي من ثانوية سيمون لازار — ليست شركة نقل. رسائل هذا النموذج تصل إلى بريد المشروع.",
       schoolLabel: "المدرسة", emailLabel: "البريد الإلكتروني", phoneLabel: "الهاتف",
       formTitle: "إرسال رسالة",
       nameLabel: "الاسم الكامل", namePh: "محمد أحمد",
@@ -361,8 +361,8 @@ export const t = {
       subjects: ["سؤال عن المشروع المدرسي", "تصحيح / الإبلاغ عن خطأ", "أخرى"],
       messageLabel: "الرسالة", messagePh: "اكتب رسالتك هنا…",
       sendBtn: "إرسال الرسالة",
-      disclaimer: "هذا مشروع مدرسي تجريبي. لا تُرسل بيانات حقيقية.",
-      sentTitle: "تم إرسال الرسالة!", sentDesc: "شكراً لرسالتك. هذا عرض تجريبي مدرسي — لم يُرسل أي بريد إلكتروني حقيقي.",
+      disclaimer: "مشروع مدرسي: تُرسل رسالتك بالبريد إلى صندوق المشروع حتى تُقرأ ويُرد عليها.",
+      sentTitle: "تم إرسال الرسالة!", sentDesc: "شكراً — أُرسلت رسالتك بالبريد إلى صندوق المشروع.", sendingBtn: "جارٍ الإرسال…", errorDesc: "تعذّر إرسال الرسالة. تحقق من الاتصال ثم حاول مرة أخرى.",
       sentAgain: "إرسال رسالة أخرى",
     },
     footer: {

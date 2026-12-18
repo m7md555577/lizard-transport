@@ -98,7 +98,7 @@ check("game empty score",gameScore(0).fillPct===0&&gameScore(0).ldm===0);
 check("game slots 33",GAME_SLOTS===33);
 check("game collision",!canPlace(new Set([5]),5)&&canPlace(new Set([5]),6)&&!canPlace(new Set(),33)&&!canPlace(new Set(),-1));
 check("transport monde alias",resolveTransportSection("monde")==="monde"&&resolveTransportSection("world")==="monde");
-check("logistique jeu alias",resolveLogistiqueSection("jeu")==="jeu"&&resolveLogistiqueSection("game")==="jeu");
+check("logistique jeu alias",resolveLogistiqueSection("jeu")==="entrainement"&&resolveLogistiqueSection("game")==="entrainement");
 const cookie=readFileSync(new URL("../src/components/CookieNotice.tsx",import.meta.url),"utf8");
 check("cookie notice honest",cookie.includes("no tracking")&&cookie.includes("local storage")&&cookie.includes("tous droits réservés"));
 const home=readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8");

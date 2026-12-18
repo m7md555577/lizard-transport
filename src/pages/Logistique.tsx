@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  AlertTriangle, BookOpen, Calculator, FileText, Forklift, Globe, GraduationCap, Leaf, Truck,
+  AlertTriangle, BookOpen, Calculator, FileText, Forklift, Globe, GraduationCap,
 } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
 import LogisticsTools from "@/pages/LogisticsTools";
@@ -8,6 +8,7 @@ import Documents from "@/pages/Documents";
 import Glossary from "@/components/Glossary";
 import BacProQuiz from "@/components/BacProQuiz";
 import LoadingGame from "@/components/LoadingGame";
+import GeoChallenge from "@/components/GeoChallenge";
 import { SectionBar, SectionHub, pickTri, triText, type HubSection } from "@/components/SectionHub";
 import { resolveLogistiqueSection, type LogistiqueSection } from "@/lib/sections";
 
@@ -20,7 +21,7 @@ const SECTIONS: HubSection<LogistiqueSection>[] = [
   {
     id: "outils", icon: Calculator,
     label: triText("Logistics tools", "Outils logistiques", "أدوات اللوجستيك"),
-    description: triText("Truck bed, pallets, volume, LDM and cost simulation.", "Plateau camion, palettes, volume, mètres linéaires et simulation de coût.", "صندوق الشاحنة والمنصات والحجم والمتر الطولي ومحاكاة الكلفة."),
+    description: triText("Pallets, volume, LDM, cost, CO₂ and dispatch — all the calculators in one place.", "Palettes, volume, mètres linéaires, coût, CO₂ et dispatch — tous les calculateurs au même endroit.", "المنصات والحجم والمتر الطولي والكلفة وCO₂ وتنظيم النقل — كل الحاسبات في مكان واحد."),
   },
   {
     id: "documents", icon: FileText,
@@ -43,24 +44,9 @@ const SECTIONS: HubSection<LogistiqueSection>[] = [
     description: triText("Train on Incoterms, CMR, ADR, driving time and calculations.", "S'entraîner aux Incoterms, à la CMR, à l'ADR, aux temps de conduite et aux calculs.", "تدرّب على الإنكوترمز وCMR وADR وأوقات القيادة والحسابات."),
   },
   {
-    id: "co2", icon: Leaf,
-    label: triText("CO₂", "CO₂", "CO₂"),
-    description: triText("Compare emissions by transport mode.", "Comparer les émissions selon le mode de transport.", "مقارنة الانبعاثات حسب وسيلة النقل."),
-  },
-  {
-    id: "dispatch", icon: Truck,
-    label: triText("Dispatch simulation", "Simulation dispatch", "محاكاة التنظيم"),
-    description: triText("Organise drivers, vehicles and deliveries.", "Organiser chauffeurs, véhicules et livraisons.", "تنظيم السائقين والمركبات والتسليمات."),
-  },
-  {
-    id: "jeu", icon: Forklift,
-    label: triText("Truck loading game", "Jeu de chargement", "لعبة تحميل الشاحنة"),
-    description: triText("Drag pallets into the 13.6 m trailer, fill % and LDM score.", "Glissez les palettes dans la remorque de 13,6 m, % de remplissage et ML.", "اسحب المنصات إلى مقطورة 13.6 م، نسبة الامتلاء والمتر الطولي."),
-  },
-  {
-    id: "geography", icon: Globe,
-    label: triText("Geo challenge", "Géo Challenge", "تحدي الجغرافيا"),
-    description: triText("Test your knowledge of places and routes.", "Tester vos connaissances des lieux et des routes.", "اختبر معرفتك بالأماكن والطرق."),
+    id: "entrainement", icon: Forklift,
+    label: triText("Practice", "S'entraîner", "تدرّب"),
+    description: triText("Truck loading game and geo challenge, together in one place.", "Jeu de chargement et défi géo, réunis au même endroit.", "لعبة تحميل الشاحنة وتحدي الجغرافيا في مكان واحد."),
   },
 ];
 
@@ -125,24 +111,54 @@ export default function Logistique() {
           <>
             <SectionBar<LogistiqueSection>
               sections={SECTIONS}
-              active={active}
+              active={active === "co2" || active === "dispatch" ? "outils" : active}
               onChoose={choose}
               onBack={() => choose(null)}
               backLabel={triText("All Logistics subsections", "Toutes les sous-sections Logistique", "كل أقسام اللوجستيك الفرعية")}
               ariaLabel={triText("Logistics subsections", "Sous-sections Logistique", "أقسام اللوجستيك الفرعية")}
             />
-            {active === "outils" && <LogisticsTools />}
+            {(active === "outils" || active === "co2" || active === "dispatch") && (
+              <LogisticsTools key={active} initialTab={active === "outils" ? undefined : active} />
+            )}
             {active === "documents" && <Documents />}
             {active === "adr" && <LogisticsTools tool="adr" />}
             {active === "definitions" && <Glossary />}
             {active === "quiz" && <BacProQuiz />}
-            {active === "co2" && <LogisticsTools tool="co2" />}
-            {active === "dispatch" && <LogisticsTools tool="dispatch" />}
-            {active === "geography" && <LogisticsTools tool="geography" />}
-            {active === "jeu" && <LoadingGame />}
+            {active === "entrainement" && <Entrainement />}
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Practice area: loading game + geo challenge behind one hub card. */
+function Entrainement() {
+  const { lang } = useApp();
+  const L = (en: string, fr: string, ar: string) => pickTri(lang, triText(en, fr, ar));
+  const [tab, setTab] = useState<"jeu" | "geo">("jeu");
+  const btn = (id: "jeu" | "geo", icon: React.ReactNode, label: string) => (
+    <button
+      type="button"
+      onClick={() => setTab(id)}
+      aria-pressed={tab === id}
+      className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40 ${
+        tab === id
+          ? "bg-[#1e3a8a] text-white dark:bg-[#2f54b8]"
+          : "bg-[#ffffff] text-[#0f172a] ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f8fafc] dark:ring-[#334155]"
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+  return (
+    <div>
+      <div className="mb-6 flex flex-wrap gap-2">
+        {btn("jeu", <Forklift className="h-4 w-4" />, L("Truck loading game", "Jeu de chargement", "لعبة تحميل الشاحنة"))}
+        {btn("geo", <Globe className="h-4 w-4" />, L("Geo challenge", "Géo Challenge", "تحدي الجغرافيا"))}
+      </div>
+      {tab === "jeu" ? <LoadingGame /> : <GeoChallenge />}
     </div>
   );
 }

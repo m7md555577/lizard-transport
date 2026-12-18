@@ -371,18 +371,20 @@ function CostSimTool({ L }: { L: (en: string, fr: string, ar?: string) => string
 }
 
 // ─── Main page ────────────────────────────────────────────────────────────
-export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
+export default function LogisticsTools({ tool, initialTab }: { tool?: ToolTab; initialTab?: ToolTab } = {}) {
   const { lang } = useApp();
   const L = (en: string, fr: string, ar = en) => lang === "ar" ? ar : lang === "en" ? en : fr;
-  const [internalTab, setActiveTab] = useState<ToolTab>("pallet");
+  const [internalTab, setActiveTab] = useState<ToolTab>(initialTab ?? "pallet");
   // When embedded from the Logistique hub, the hub chooses the single tool shown.
   const activeTab = tool ?? internalTab;
 
   const tabs = [
-    { id: "pallet" as ToolTab, label_en: "Pallet Calculator", label_fr: "Calcul palettes", icon: <Package className="w-4 h-4" /> },
-    { id: "volume" as ToolTab, label_en: "Volume Calculator", label_fr: "Calcul de volume", icon: <Box className="w-4 h-4" /> },
-    { id: "costsim" as ToolTab, label_en: "Cost Simulator", label_fr: "Simulateur de coût", icon: <Calculator className="w-4 h-4" /> },
-    { id: "ldm" as ToolTab, label_en: "LDM Calculator", label_fr: "Calcul ML", icon: <Ruler className="w-4 h-4" /> },
+    { id: "pallet" as ToolTab, label_en: "Pallet Calculator", label_ar: "حساب المنصات", label_fr: "Calcul palettes", icon: <Package className="w-4 h-4" /> },
+    { id: "volume" as ToolTab, label_en: "Volume Calculator", label_ar: "حساب الحجم", label_fr: "Calcul de volume", icon: <Box className="w-4 h-4" /> },
+    { id: "costsim" as ToolTab, label_en: "Cost Simulator", label_ar: "محاكاة الكلفة", label_fr: "Simulateur de coût", icon: <Calculator className="w-4 h-4" /> },
+    { id: "ldm" as ToolTab, label_en: "LDM Calculator", label_fr: "Calcul ML", label_ar: "حساب المتر الطولي", icon: <Ruler className="w-4 h-4" /> },
+    { id: "co2" as ToolTab, label_en: "CO₂", label_fr: "CO₂", label_ar: "CO₂", icon: <Leaf className="w-4 h-4" /> },
+    { id: "dispatch" as ToolTab, label_en: "Dispatch", label_fr: "Dispatch", label_ar: "تنظيم النقل", icon: <Truck className="w-4 h-4" /> },
   ];
 
   return (
@@ -412,7 +414,7 @@ export default function LogisticsTools({ tool }: { tool?: ToolTab } = {}) {
                 : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-slate-300"
             }`}>
              {tab.icon}
-            {L(tab.label_en, tab.label_fr)}
+            {L(tab.label_en, tab.label_fr, tab.label_ar)}
           </button>
         ))}
       </div>}

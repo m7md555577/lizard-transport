@@ -33,7 +33,7 @@ export function SectionHub<Id extends string>({ sections, onChoose, heading, int
         {pickTri(lang, heading)}
       </h2>
       <p className="mt-2 max-w-3xl text-[#4b5563] dark:text-[#cbd5e1]">{pickTri(lang, intro)}</p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map((section, i) => {
           const Icon = section.icon;
           return (
@@ -41,13 +41,14 @@ export function SectionHub<Id extends string>({ sections, onChoose, heading, int
             <button
               type="button"
               onClick={() => onChoose(section.id)}
-              className={`alive-card group flex h-full min-h-44 w-full flex-col items-start rounded-3xl p-5 text-start ring-1 transition hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40 ${
+              className={`alive-card group relative flex h-full min-h-44 w-full flex-col items-start overflow-hidden rounded-[1.4rem] p-5 text-start shadow-sm ring-1 transition duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40 ${
                 section.featured
                   ? "bg-[#162c66] text-white ring-[#162c66] dark:bg-[#12315e]"
                   : "bg-[#ffffff] text-[#0f172a] ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc] dark:ring-[#334155]"
               }`}
             >
-              <span className={`alive-icon flex h-12 w-12 items-center justify-center rounded-2xl ${section.featured ? "bg-white/15 text-[#e6f0ff]" : "bg-[#1e3a8a]/10 text-[#162c66] dark:bg-[#1e3a8a]/25 dark:text-[#e6f0ff]"}`}>
+              <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${section.featured ? "bg-[#f4c06a]" : "bg-gradient-to-r from-[#1e3a8a] via-[#2f54b8] to-[#f39c12]"}`} />
+              <span className={`alive-icon flex h-12 w-12 items-center justify-center rounded-2xl ring-1 ${section.featured ? "bg-white/15 text-[#e6f0ff] ring-white/20" : "bg-[#1e3a8a]/10 text-[#162c66] ring-[#1e3a8a]/15 dark:bg-[#1e3a8a]/25 dark:text-[#e6f0ff] dark:ring-white/10"}`}>
                 <Icon className="h-6 w-6" />
               </span>
               <span className="mt-4 text-lg font-black leading-snug">{pickTri(lang, section.label)}</span>
