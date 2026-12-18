@@ -31,7 +31,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 border-b border-[#e2e8f0] bg-[#ffffff]/95 backdrop-blur dark:border-[#334155] dark:bg-[#0f1117]/95">
       <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-3 px-4">
         <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="Lazard Transport">
-          <img src="/logo.png" alt="Logo Lazard Transport" className="h-12 w-12 rounded-full object-contain" />
+          <img src="/logo.png" alt="Logo Lazard Transport" className="alive-float h-12 w-12 rounded-full object-contain" />
           <span className="leading-tight">
             <span className="font-display block text-base font-bold text-[#1e3a8a] dark:text-[#f8fafc] sm:text-xl">
               {lang === "ar" ? "لازار للنقل" : "Lazard Transport"}

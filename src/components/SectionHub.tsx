@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { ArrowLeft, ArrowRight, LayoutGrid } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
+import { Reveal } from "@/components/Alive";
 
 export type TriText = { en: string; fr: string; ar: string };
 export const triText = (en: string, fr: string, ar: string): TriText => ({ en, fr, ar });
@@ -33,20 +34,20 @@ export function SectionHub<Id extends string>({ sections, onChoose, heading, int
       </h2>
       <p className="mt-2 max-w-3xl text-[#4b5563] dark:text-[#cbd5e1]">{pickTri(lang, intro)}</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {sections.map((section) => {
+        {sections.map((section, i) => {
           const Icon = section.icon;
           return (
+            <Reveal key={section.id} delay={(i % 3) * 110} className="h-full">
             <button
-              key={section.id}
               type="button"
               onClick={() => onChoose(section.id)}
-              className={`group flex min-h-44 flex-col items-start rounded-3xl p-5 text-start ring-1 transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40 ${
+              className={`alive-card group flex h-full min-h-44 w-full flex-col items-start rounded-3xl p-5 text-start ring-1 transition hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40 ${
                 section.featured
                   ? "bg-[#162c66] text-white ring-[#162c66] dark:bg-[#12315e]"
                   : "bg-[#ffffff] text-[#0f172a] ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc] dark:ring-[#334155]"
               }`}
             >
-              <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${section.featured ? "bg-white/15 text-[#e6f0ff]" : "bg-[#1e3a8a]/10 text-[#162c66] dark:bg-[#1e3a8a]/25 dark:text-[#e6f0ff]"}`}>
+              <span className={`alive-icon flex h-12 w-12 items-center justify-center rounded-2xl ${section.featured ? "bg-white/15 text-[#e6f0ff]" : "bg-[#1e3a8a]/10 text-[#162c66] dark:bg-[#1e3a8a]/25 dark:text-[#e6f0ff]"}`}>
                 <Icon className="h-6 w-6" />
               </span>
               <span className="mt-4 text-lg font-black leading-snug">{pickTri(lang, section.label)}</span>
@@ -58,6 +59,7 @@ export function SectionHub<Id extends string>({ sections, onChoose, heading, int
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5 rtl:rotate-180" />
               </span>
             </button>
+            </Reveal>
           );
         })}
       </div>
