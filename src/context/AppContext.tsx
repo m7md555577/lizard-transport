@@ -12,7 +12,7 @@ interface AppContextType {
 }
 
 const AppContext = createContext<AppContextType>({
-  lang: "en",
+  lang: "fr",
   setLang: () => {},
   toggleLang: () => {},
   theme: "light",
@@ -22,7 +22,7 @@ const AppContext = createContext<AppContextType>({
 export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
     const stored = localStorage.getItem("lang") as Lang;
-    return (["en", "fr", "ar"] as Lang[]).includes(stored) ? stored : "en";
+    return (["en", "fr", "ar"] as Lang[]).includes(stored) ? stored : "fr";
   });
   const [theme, setTheme] = useState<Theme>(() =>
     (localStorage.getItem("theme") as Theme) ?? "light"

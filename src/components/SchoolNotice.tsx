@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
+import { useApp } from "@/context/AppContext";
 
 const STORAGE_KEY = "lazard-transport-school-notice-acknowledged";
 
 export default function SchoolNotice() {
+  const { lang } = useApp();
+  const L = (en: string, fr: string, ar: string) => lang === "ar" ? ar : lang === "en" ? en : fr;
   const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(false);
 
@@ -60,16 +63,14 @@ export default function SchoolNotice() {
 
           <div className="min-w-0 flex-1">
             <h2 id="school-notice-title" className="text-base font-bold text-[#162c66] sm:text-lg dark:text-white">
-              ⚠️ Information
+              {L("Information", "Information", "معلومة")}
             </h2>
 
             <div className="mt-3 space-y-2 text-sm leading-6 text-slate-700 dark:text-slate-200 sm:text-[15px]">
-              <p>Ce site web a été réalisé dans le cadre d’un projet scolaire de Bac Pro Transport – année 2025-2026.</p>
-              <p>Il s’agit d’un projet réalisé à des fins éducatives et scolaires.</p>
-              <p>Les informations présentes sur ce site sont destinées principalement aux élèves et à la découverte du domaine du transport et de la logistique.</p>
-              <p>En continuant sur ce site, vous reconnaissez avoir pris connaissance de cette information.</p>
+              <p>{L("This website was made as a Bac Pro Transport school project for 2025-2026, at Lycée Simon Lazard in Sarreguemines.", "Ce site web a été réalisé dans le cadre d’un projet scolaire de Bac Pro Transport, année 2025-2026, au Lycée Simon Lazard à Sarreguemines.", "أُنشئ هذا الموقع ضمن مشروع مدرسي للبكالوريا المهنية في النقل لسنة 2025-2026، في ثانوية سيمون لازار بسارغومين.")}</p>
+              <p>{L("It is for learning and class work. The prices and times shown are examples, not offers from a transport company.", "Il sert à apprendre et à travailler en classe. Les prix et les délais affichés sont des exemples, pas des offres d’une entreprise de transport.", "هو مخصص للتعلم والعمل الصفي. الأسعار والآجال المعروضة أمثلة، وليست عروضًا من شركة نقل.")}</p>
               <p className="pt-1 font-semibold text-[#162c66] dark:text-blue-200">
-                Projet réalisé par :<br />
+                {L("Project by:", "Projet réalisé par :", "المشروع من إعداد:")}<br />
                 Hussein Ali Mohamed
               </p>
             </div>
@@ -81,7 +82,7 @@ export default function SchoolNotice() {
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#162c66] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1e3a8a] focus:outline-none focus:ring-2 focus:ring-[#f39c12] focus:ring-offset-2 dark:focus:ring-offset-slate-800"
               >
                 <Check className="h-4 w-4" aria-hidden="true" />
-                Compris
+                {L("Understood", "Compris", "فهمت")}
               </button>
             </div>
           </div>

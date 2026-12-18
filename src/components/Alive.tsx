@@ -42,7 +42,7 @@ export function Reveal({
           io.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+      { threshold: 0.05, rootMargin: "0px 0px 4% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -79,7 +79,7 @@ export function Counter({ value, suffix = "" }: { value: number; suffix?: string
         if (!entries.some((e) => e.isIntersecting)) return;
         io.disconnect();
         const start = performance.now();
-        const duration = 1400;
+        const duration = 700;
         const tick = (now: number) => {
           const t = Math.min(1, (now - start) / duration);
           const eased = 1 - Math.pow(1 - t, 3);
@@ -140,7 +140,7 @@ function Truck({
   return (
     <g className="alive-bob">
       {/* trailer */}
-      <rect x={0} y={-92} width={168} height={78} rx={7} fill={body} />
+      <rect x={0} y={-92} width={168} height={78} rx={5} fill={body} stroke="#162c66" strokeOpacity="0.25" />
       <rect x={0} y={-40} width={168} height={10} fill={stripe} />
       <text
         x={84}
@@ -161,9 +161,7 @@ function Truck({
       />
       <path d="M186 -64 h19 q4 0 7 4 l12 17 h-38 z" fill="#bfdbfe" opacity="0.9" />
       <rect x={174} y={-26} width={63} height={6} fill={stripe} opacity="0.85" />
-      {/* headlight beam */}
-      <path d="M237 -22 L292 -12 L292 2 L237 -8 Z" fill="#fde68a" opacity="0.35" />
-      <circle cx={235} cy={-16} r={4} fill="#fde68a" />
+      <circle cx={235} cy={-16} r={3.5} fill="#fde68a" />
       {/* chassis + wheels */}
       <rect x={6} y={-16} width={228} height={6} rx={3} fill="#1e293b" />
       <Wheel cx={34} cy={-13} />
@@ -174,17 +172,17 @@ function Truck({
 }
 
 /**
- * Animated transport scene for the bottom of the hero: trucks driving on a
- * road with moving dashes, a train crossing behind, a plane with a dashed
- * route line, drifting clouds and layered hills. Decorative only.
+ * Calm road strip at the bottom of the hero: two small trucks driving
+ * slowly past a low skyline. Decorative only; Che asked for moving
+ * trucks, kept small and slow so the page still reads as a school site.
  */
 export function HeroScene() {
   return (
     <div className="alive-scene" aria-hidden="true">
       <svg
-        viewBox="0 0 1200 250"
+        viewBox="0 0 1200 150"
         preserveAspectRatio="xMidYMax slice"
-        className="block h-[170px] w-full sm:h-[230px] lg:h-[300px]"
+        className="block h-[92px] w-full sm:h-[116px]"
         role="presentation"
       >
         <defs>
@@ -192,118 +190,53 @@ export function HeroScene() {
             <stop offset="0%" className="alive-sky-top" />
             <stop offset="100%" className="alive-sky-bottom" />
           </linearGradient>
-          <linearGradient id="alive-road" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#334155" />
-            <stop offset="100%" stopColor="#0f172a" />
-          </linearGradient>
         </defs>
 
-        <rect x={0} y={0} width={1200} height={250} fill="url(#alive-sky)" />
+        <rect x={0} y={0} width={1200} height={150} fill="url(#alive-sky)" />
 
-        {/* sun / glow */}
-        <circle cx={1055} cy={52} r={46} fill="#f4c06a" opacity="0.25" className="alive-glow" />
-        <circle cx={1055} cy={52} r={26} fill="#f39c12" opacity="0.9" />
-
-        {/* dashed air route + plane */}
-        <path
-          d="M-40 88 C 260 18, 620 118, 1240 34"
-          fill="none"
-          stroke="#1e3a8a"
-          strokeWidth={2.5}
-          strokeDasharray="2 12"
-          strokeLinecap="round"
-          opacity="0.45"
-          className="alive-route-line"
-        />
-        <g className="alive-plane">
-          <path
-            d="M0 0 L34 7 L52 2 L40 12 L46 22 L38 21 L30 14 L8 17 L2 24 L-2 23 L1 13 L-12 10 Z"
-            fill="#1e3a8a"
-            transform="scale(1.15)"
-          />
+        {/* low, quiet skyline: warehouses, a crane, a few trees */}
+        <g fill="#162c66" opacity="0.14">
+          <rect x={60} y={72} width={120} height={34} />
+          <path d="M52 72 L120 52 L188 72 Z" />
+          <rect x={430} y={80} width={90} height={26} />
+          <path d="M424 80 L475 64 L526 80 Z" />
+          <rect x={900} y={74} width={130} height={32} />
+          <path d="M892 74 L965 54 L1038 74 Z" />
+          <path d="M700 106 V48 h72 M700 48 l44 24 M772 48 v18" stroke="#162c66" strokeWidth={5} fill="none" />
+          <rect x={763} y={66} width={18} height={12} />
         </g>
-
-        {/* clouds */}
-        <g fill="#ffffff" opacity="0.85" className="alive-cloud alive-cloud-1">
-          <ellipse cx={180} cy={46} rx={52} ry={16} />
-          <ellipse cx={215} cy={36} rx={36} ry={14} />
-        </g>
-        <g fill="#ffffff" opacity="0.6" className="alive-cloud alive-cloud-2">
-          <ellipse cx={640} cy={30} rx={44} ry={13} />
-          <ellipse cx={668} cy={22} rx={28} ry={11} />
-        </g>
-        <g fill="#ffffff" opacity="0.5" className="alive-cloud alive-cloud-3">
-          <ellipse cx={920} cy={70} rx={38} ry={11} />
-        </g>
-
-        {/* far hills + city silhouette (slow parallax layer) */}
-        <g className="alive-hills">
-          <path
-            d="M0 168 L140 118 L300 158 L470 104 L640 152 L820 112 L990 156 L1200 120 L1200 250 L0 250 Z"
-            fill="#1e3a8a"
-            opacity="0.16"
-          />
-          <g fill="#162c66" opacity="0.28">
-            <rect x={86} y={128} width={26} height={52} />
-            <rect x={118} y={142} width={18} height={38} />
-            <rect x={520} y={122} width={30} height={58} />
-            <rect x={556} y={140} width={18} height={40} />
-            <rect x={884} y={130} width={24} height={50} />
-            {/* port cranes */}
-            <path d="M700 180 V118 h64 M700 118 l40 26 M764 118 v22" stroke="#162c66" strokeWidth={6} fill="none" />
-            <rect x={754} y={140} width={20} height={14} />
-          </g>
-        </g>
-
-        {/* elevated rail line + train crossing the other way */}
-        <rect x={0} y={172} width={1200} height={5} fill="#475569" opacity="0.55" />
-        <g className="alive-train">
-          <g className="alive-bob-soft">
-            {[0, 1, 2].map((i) => (
-              <g key={i} transform={`translate(${i * 118} 0)`}>
-                <rect x={0} y={-34} width={108} height={30} rx={5} fill={i === 1 ? "#f39c12" : "#1e3a8a"} />
-                <rect x={8} y={-27} width={92} height={7} rx={3} fill="#ffffff" opacity="0.35" />
-              </g>
-            ))}
-            <path d="M354 -4 V-30 q0-4 5-4 h20 l16 18 q3 3 3 7 v5 z" fill="#162c66" />
-            <circle cx={30} cy={-2} r={6} fill="#0f172a" />
-            <circle cx={86} cy={-2} r={6} fill="#0f172a" />
-            <circle cx={148} cy={-2} r={6} fill="#0f172a" />
-            <circle cx={204} cy={-2} r={6} fill="#0f172a" />
-            <circle cx={266} cy={-2} r={6} fill="#0f172a" />
-            <circle cx={322} cy={-2} r={6} fill="#0f172a" />
-            <circle cx={378} cy={-2} r={6} fill="#0f172a" />
-          </g>
+        <g fill="#1e3a8a" opacity="0.22">
+          {[250, 330, 590, 640, 1090].map((x) => (
+            <g key={x}>
+              <rect x={x - 2} y={92} width={4} height={14} />
+              <circle cx={x} cy={84} r={13} />
+            </g>
+          ))}
         </g>
 
         {/* road */}
-        <rect x={0} y={196} width={1200} height={54} fill="url(#alive-road)" />
-        <rect x={0} y={196} width={1200} height={4} fill="#f4c06a" opacity="0.8" />
+        <rect x={0} y={106} width={1200} height={44} fill="#26324a" />
+        <rect x={0} y={106} width={1200} height={3} fill="#f4c06a" opacity="0.75" />
         <line
           x1={-60}
-          y1={224}
+          y1={129}
           x2={1260}
-          y2={224}
-          stroke="#f8fafc"
-          strokeWidth={5}
-          strokeDasharray="46 34"
+          y2={129}
+          stroke="#e2e8f0"
+          strokeWidth={3.5}
+          strokeDasharray="38 30"
           className="alive-road-dashes"
         />
 
-        {/* trucks: far lane smaller/slower, near lane bigger/faster */}
+        {/* two trucks, same scale family, slow */}
         <g className="alive-drive alive-drive-far">
-          <g transform="translate(0 216) scale(0.62)">
-            <Truck body="#ffffff" cab="#f39c12" stripe="#1e3a8a" label="LAZARD" small />
+          <g transform="translate(0 140) scale(0.5)">
+            <Truck body="#ffffff" cab="#162c66" stripe="#b45309" label="LAZARD" small />
           </g>
         </g>
         <g className="alive-drive alive-drive-near">
-          <g transform="translate(0 248) scale(0.92)">
+          <g transform="translate(0 148) scale(0.6)">
             <Truck body="#1e3a8a" cab="#162c66" stripe="#f4c06a" label="LAZARD TRANSPORT" />
-          </g>
-        </g>
-        <g className="alive-drive alive-drive-mid">
-          <g transform="translate(0 238) scale(0.74)">
-            <Truck body="#f39c12" cab="#ffffff" stripe="#162c66" label="EXPRESS" small />
           </g>
         </g>
       </svg>

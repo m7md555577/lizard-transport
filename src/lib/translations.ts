@@ -121,7 +121,7 @@ export const t = {
       desc: "School project (Bac Pro Transport, Lycée Simon Lazard): tools to understand transport and logistics. Estimates only — not a transport company.",
       navTitle: "Navigation", infoTitle: "Project Info",
       copyright: "Lazard Transport — School project 2025-2026 · Lycée Simon Lazard · All estimates are indicative",
-      info: ["Pricing: 1.20 €/km", "Pallet surcharge: 5.00 €/pallet", "Routing: OSRM (Open Source)", "Geocoding: OpenStreetMap"],
+      info: ["Bac Pro Organisation du transport de marchandises", "Lycée Simon Lazard, Sarreguemines", "Prices and times are examples for class exercises"],
     },
   },
 
@@ -245,7 +245,7 @@ export const t = {
       desc: "Projet scolaire (Bac Pro Transport, Lycée Simon Lazard) : des outils pour comprendre le transport et la logistique. Estimations uniquement — pas une entreprise de transport.",
       navTitle: "Navigation", infoTitle: "Infos projet",
       copyright: "Lazard Transport — Projet scolaire 2025-2026 · Lycée Simon Lazard · Toutes les estimations sont indicatives",
-      info: ["Tarif : 1,20 €/km", "Supplément palette : 5,00 €/palette", "Routage : OSRM (Open Source)", "Géocodage : OpenStreetMap"],
+      info: ["Bac Pro Organisation du transport de marchandises", "Lycée Simon Lazard, Sarreguemines", "Prix et délais donnés à titre d’exemple pour les exercices"],
     },
   },
 
@@ -366,10 +366,10 @@ export const t = {
       sentAgain: "إرسال رسالة أخرى",
     },
     footer: {
-      desc: "مشروع مدرسي يُظهر حاسبة تكاليف اللوجستيات لشحنات المنصات الأوروبية.",
+      desc: "مشروع مدرسي (بكالوريا مهنية في النقل، ثانوية سيمون لازار): أدوات لفهم النقل واللوجستيك. تقديرات فقط، وليس شركة نقل.",
       navTitle: "التنقل", infoTitle: "معلومات المشروع",
       copyright: "لازار للنقل — مشروع مدرسي 2025-2026 · ثانوية سيمون لازار · جميع التقديرات تقريبية",
-      info: ["السعر: 1.20 €/كم", "رسوم المنصة: 5.00 €/منصة", "التوجيه: OSRM (مفتوح المصدر)", "الترميز الجغرافي: OpenStreetMap"],
+      info: ["بكالوريا مهنية في تنظيم نقل البضائع", "ثانوية سيمون لازار، سارغومين", "الأسعار والآجال أمثلة للتمارين الصفية"],
     },
   },
 } as const;

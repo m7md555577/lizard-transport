@@ -1309,7 +1309,7 @@ export default function Chatbot() {
       {/* Floating button */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="fixed bottom-6 right-6 z-50 h-16 w-16 rounded-full bg-[#ffffff] p-0.5 shadow-2xl ring-2 ring-[#162c66] transition-all duration-200 hover:scale-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#f39c12]"
+        className="fixed bottom-5 right-5 z-50 h-14 w-14 rounded-full bg-[#ffffff] p-0.5 shadow-lg ring-2 ring-[#162c66] transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#f39c12]"
         title="Ask billemax"
         aria-label="Ask billemax"
       >

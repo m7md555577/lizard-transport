@@ -31,8 +31,8 @@ const MODES = [
     icon: Ship,
     title: ["Sea", "Mer", "البحر"],
     text: [
-      "The workhorse for large volumes over long distances.",
-      "Le mode des gros volumes sur les longues distances.",
+      "Used for large volumes over long distances.",
+      "Utilisé pour les gros volumes sur les longues distances.",
       "الوسيلة الأساسية للأحجام الكبيرة والمسافات الطويلة.",
     ],
   },
@@ -53,8 +53,8 @@ const MODES = [
     icon: TrainFront,
     title: ["Rail", "Ferroviaire", "السكك الحديدية"],
     text: [
-      "Strong for heavy loads and regular continental corridors.",
-      "Efficace pour les charges lourdes et les corridors réguliers.",
+      "Suitable for heavy loads on regular routes.",
+      "Adapté aux charges lourdes sur des itinéraires réguliers.",
       "مناسب للأحمال الثقيلة والممرات القارية المنتظمة.",
     ],
   },
@@ -73,21 +73,21 @@ const TOOLS = [
 // Definition chips: clicking one asks the chatbot (another component listens
 // for the "lazard:ask-chatbot" CustomEvent with detail { question }).
 const DEFINITION_CHIPS = [
-  { term: "PTRA", gloss: ["Max mass of the combination", "Masse max de l'ensemble", "الكتلة القصوى للمجموعة"],
+  { term: ["PTRA", "PTRA", "PTRA"], gloss: ["Max mass of the combination", "Masse max de l'ensemble", "الكتلة القصوى للمجموعة"],
     question: ["What does PTRA mean, and how is payload calculated from it?", "Que signifie PTRA, et comment calcule-t-on la charge utile à partir du PTRA ?", "ماذا يعني PTRA وكيف تُحسب الحمولة الصافية منه؟"] },
-  { term: "CMR", gloss: ["Road transport contract", "Contrat de transport routier", "عقد النقل البري"],
+  { term: ["CMR", "CMR", "CMR"], gloss: ["Road transport contract", "Contrat de transport routier", "عقد النقل البري"],
     question: ["What is a CMR document and what is it used for?", "Qu'est-ce qu'un document CMR et à quoi sert-il ?", "ما هي وثيقة CMR وما فائدتها؟"] },
-  { term: "LDM / ML", gloss: ["Loading metres", "Mètres linéaires de chargement", "المتر الطولي للتحميل"],
+  { term: ["LDM / ML", "LDM / ML", "LDM / ML"], gloss: ["Loading metres", "Mètres linéaires de chargement", "المتر الطولي للتحميل"],
     question: ["What is a loading metre (LDM) and how many LDM is one EUR pallet?", "Qu'est-ce qu'un mètre linéaire de chargement (ML) et combien de ML fait une palette EUR ?", "ما هو المتر الطولي للتحميل وكم يساوي لمنصة EUR واحدة؟"] },
-  { term: "Incoterm", gloss: ["Who pays, who bears risk", "Qui paie, qui porte le risque", "من يدفع ومن يتحمل المخاطرة"],
+  { term: ["Incoterm", "Incoterm", "Incoterm"], gloss: ["Who pays, who bears risk", "Qui paie, qui porte le risque", "من يدفع ومن يتحمل المخاطرة"],
     question: ["What is an Incoterm? Explain the difference between FCA, DAP and CIF simply.", "Qu'est-ce qu'un Incoterm ? Explique simplement la différence entre FCA, DAP et CIF.", "ما هو الإنكوترم؟ اشرح ببساطة الفرق بين FCA وDAP وCIF."] },
-  { term: "ADR", gloss: ["Dangerous goods by road", "Marchandises dangereuses par route", "البضائع الخطرة برًا"],
+  { term: ["ADR", "ADR", "ADR"], gloss: ["Dangerous goods by road", "Marchandises dangereuses par route", "البضائع الخطرة برًا"],
     question: ["What is ADR and what are its main dangerous-goods classes?", "Qu'est-ce que l'ADR et quelles sont ses principales classes de marchandises dangereuses ?", "ما هو ADR وما فئات البضائع الخطرة الرئيسية فيه؟"] },
-  { term: "Repos journalier réduit", gloss: ["9h instead of 11h, max 3 times", "9 h au lieu de 11 h, max 3 fois", "9 ساعات بدل 11، 3 مرات كحد أقصى"],
+  { term: ["Reduced daily rest", "Repos journalier réduit", "الراحة اليومية المخفّضة"], gloss: ["9h instead of 11h, max 3 times", "9 h au lieu de 11 h, max 3 fois", "9 ساعات بدل 11، 3 مرات كحد أقصى"],
     question: ["What is a reduced daily rest for a truck driver? Is compensation due for it?", "Qu'est-ce qu'un repos journalier réduit pour un chauffeur routier ? Une compensation est-elle due ?", "ما هي الراحة اليومية المخفّضة لسائق الشاحنة؟ وهل يستحق تعويضًا عنها؟"] },
-  { term: "Pause 45 min", gloss: ["After 4h30 of driving", "Après 4 h 30 de conduite", "بعد 4س30 قيادة"],
+  { term: ["45-minute break", "Pause de 45 min", "استراحة 45 دقيقة"], gloss: ["After 4h30 of driving", "Après 4 h 30 de conduite", "بعد 4س30 قيادة"],
     question: ["When must a truck driver take a 45-minute break, and can it be split 15 + 30?", "Quand un chauffeur routier doit-il prendre une pause de 45 minutes, et peut-elle être fractionnée 15 + 30 ?", "متى يجب على سائق الشاحنة أخذ استراحة 45 دقيقة، وهل يمكن تقسيمها 15 + 30؟"] },
-  { term: "Poids taxable", gloss: ["Chargeable weight", "Poids facturé (réel ou volumétrique)", "الوزن الخاضع للفوترة"],
+  { term: ["Poids taxable", "Poids taxable", "Poids taxable"], gloss: ["Chargeable weight", "Poids facturé (réel ou volumétrique)", "الوزن الخاضع للفوترة"],
     question: ["What is chargeable weight (poids taxable) in transport?", "Qu'est-ce que le poids taxable en transport ?", "ما هو الوزن الخاضع للفوترة في النقل؟"] },
 ];
 
@@ -126,14 +126,12 @@ export default function Home() {
   return (
     <div>
       <section className="relative overflow-hidden border-b border-[#e2e8f0] bg-[#ffffff] dark:border-[#334155] dark:bg-[#0f1117]">
-        <div className="alive-blob left-[-120px] top-[-120px] h-80 w-80 bg-[#1e3a8a]/15 dark:bg-[#1e3a8a]/35" aria-hidden />
-        <div className="alive-blob right-[-100px] top-24 h-72 w-72 bg-[#f39c12]/20 dark:bg-[#f4c06a]/15" style={{ animationDelay: "-6s" }} aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-10 pt-14 md:grid-cols-[1.05fr_0.95fr] md:pt-20">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-8 pt-10 md:grid-cols-[1.05fr_0.95fr] md:pt-14">
           <div>
             <div className="alive-enter mb-6 flex items-center gap-4">
-              <img src="/logo.png" alt="Logo Lazard Transport" className="alive-logo-ring h-20 w-20 rounded-full object-contain md:h-24 md:w-24" />
+              <img src="/logo.png" alt="Logo Lazard Transport" className="h-16 w-16 rounded-full object-contain ring-1 ring-[#e2e8f0] md:h-20 md:w-20" />
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
-                {pick(lang, "School project · Lycée Simon Lazard", "Projet scolaire · Lycée Simon Lazard", "مشروع مدرسي · ثانوية سيمون لازار")}
+                {pick(lang, "Lycée Simon Lazard, Sarreguemines · Bac Pro Transport", "Lycée Simon Lazard, Sarreguemines · Bac Pro Transport", "ثانوية سيمون لازار، سارغومين · بكالوريا مهنية في النقل")}
               </p>
             </div>
             <h1 className="alive-enter text-4xl font-bold leading-[1.05] text-[#0f172a] dark:text-[#f8fafc] md:text-6xl" style={{ animationDelay: "120ms" }}>
@@ -147,56 +145,49 @@ export default function Home() {
             <p className="alive-enter mt-5 max-w-xl text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]" style={{ animationDelay: "300ms" }}>
               {pick(
                 lang,
-                "Practical tools for pallets, routes, documents and the choices behind a shipment — made for Bac Pro Transport students.",
-                "Des outils concrets pour les palettes, les itinéraires, les documents et les choix derrière une expédition — pensés pour les élèves de Bac Pro Transport.",
-                "أدوات عملية للمنصات والمسارات والوثائق والاختيارات وراء كل شحنة — مصممة لطلاب البكالوريا المهنية في النقل."
+                "A class website from Lycée Simon Lazard in Sarreguemines. It brings together the calculations and documents we use in Bac Pro Organisation du transport de marchandises: pallets, routes, driver times, Incoterms and the CMR.",
+                "Un site de classe du Lycée Simon Lazard, à Sarreguemines. Il regroupe les calculs et les documents utilisés en Bac Pro Organisation du transport de marchandises : palettes, itinéraires, temps du chauffeur, Incoterms et CMR.",
+                "موقع صفي من ثانوية سيمون لازار في سارغومين. يجمع الحسابات والوثائق التي نستخدمها في البكالوريا المهنية لتنظيم نقل البضائع: المنصات والمسارات وأوقات السائق والإنكوترمز ووثيقة CMR."
               )}
             </p>
             <div className="alive-enter mt-8 flex flex-wrap gap-3" style={{ animationDelay: "400ms" }}>
               <Link href="/transport"
-                className="alive-btn inline-flex items-center gap-2 rounded-full bg-[#1e3a8a] px-7 py-4 text-base font-bold text-white transition hover:bg-[#24449e]">
+                className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#1e3a8a] px-6 py-3 text-base font-bold text-white transition hover:bg-[#24449e]">
                 {pick(lang, "Calculate a shipment", "Calculer un transport", "احسب شحنة")}
                 <ArrowRight className="h-5 w-5" />
               </Link>
               <Link href="/logistique"
-                className="alive-btn inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-7 py-4 text-base font-bold text-[#0f172a] ring-1 ring-[#0f172a]/20 transition hover:ring-[#162c66] dark:bg-[#0f1117] dark:text-[#f8fafc] dark:ring-[#f8fafc]/30">
+                className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#ffffff] px-6 py-3 text-base font-bold text-[#0f172a] ring-1 ring-[#0f172a]/20 transition hover:ring-[#162c66] dark:bg-[#0f1117] dark:text-[#f8fafc] dark:ring-[#f8fafc]/30">
                 {pick(lang, "Explore logistics", "Découvrir la logistique", "اكتشف اللوجستيك")}
               </Link>
             </div>
           </div>
-          <figure className="alive-enter relative overflow-hidden rounded-[2rem] shadow-2xl ring-1 ring-[#0f172a]/15" style={{ animationDelay: "250ms" }}>
+          <figure className="alive-enter relative overflow-hidden rounded-2xl shadow-md ring-1 ring-[#0f172a]/15" style={{ animationDelay: "250ms" }}>
             <img src="/photos/road.jpg" alt="Trucks crossing a European motorway bridge in the mountains"
-              className="alive-kenburns aspect-[4/3] w-full object-cover" />
-            <span className="alive-float absolute left-4 top-4 rounded-full bg-[#162c66]/90 px-4 py-2 text-sm font-bold text-white shadow-lg backdrop-blur">
-              🚛 33 {pick(lang, "EUR pallets", "palettes EUR", "منصة EUR")}
-            </span>
-            <span className="alive-float-slow absolute bottom-16 right-4 rounded-full bg-[#f39c12] px-4 py-2 text-sm font-bold text-[#0f172a] shadow-lg" style={{ animationDelay: "-3s" }}>
-              ⏸ 4 h 30 → 45 min
-            </span>
+              className="aspect-[4/3] w-full object-cover" />
             <figcaption className="bg-[#ffffff] px-5 py-3 text-sm text-[#4b5563] dark:bg-[#0f1117] dark:text-[#cbd5e1]">
-              {pick(lang, "Real routes, real constraints: distance, time, documents and cost.",
-                "De vrais itinéraires, de vraies contraintes : distance, temps, documents et coût.",
-                "مسارات حقيقية وقيود حقيقية: المسافة والوقت والوثائق والتكلفة.")}
+              {pick(lang, "A semi-trailer takes 33 EUR pallets. After 4 h 30 of driving, the driver stops for 45 minutes.",
+                "Une semi-remorque reçoit 33 palettes EUR. Après 4 h 30 de conduite, le chauffeur s’arrête 45 minutes.",
+                "تستقبل نصف المقطورة 33 منصة EUR. وبعد 4 ساعات و30 دقيقة من القيادة، يتوقف السائق 45 دقيقة.")}
             </figcaption>
           </figure>
         </div>
         <HeroScene />
       </section>
 
-      <section className="relative overflow-hidden bg-[#162c66] text-white dark:bg-[#101f4d]">
-        <svg className="pointer-events-none absolute inset-x-0 top-1/2 w-full -translate-y-1/2 opacity-25" height="60" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden>
-          <path d="M0 42 C 300 6, 700 58, 1200 18" fill="none" stroke="#f4c06a" strokeWidth="2.5" strokeDasharray="3 13" strokeLinecap="round" className="alive-stats-route" />
-        </svg>
-        <div className="relative mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-10 text-center lg:grid-cols-4">
+      <section className="border-b border-[#e2e8f0] bg-[#f1f5f9] dark:border-[#334155] dark:bg-[#1e293b]">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-4 px-4 py-6 lg:grid-cols-4">
           {[
-            { value: 52, label: ["definitions FR · EN · AR", "définitions FR · EN · AR", "تعريفًا بالفرنسية والإنجليزية والعربية"] },
-            { value: 36, label: ["Bac Pro quiz questions", "questions de quiz Bac Pro", "سؤالًا في اختبار البكالوريا"] },
+            { value: 52, label: ["definitions in French, English and Arabic", "définitions en français, anglais et arabe", "تعريفًا بالفرنسية والإنجليزية والعربية"] },
+            { value: 36, label: ["Bac Pro quiz questions", "questions de quiz Bac Pro", "سؤالًا في اختبار البكالوريا المهنية"] },
             { value: 11, label: ["Incoterms® 2020 explained", "Incoterms® 2020 expliqués", "إنكوترمز 2020 مشروحة"] },
-            { value: 17, label: ["ports & passages on the world map", "ports et passages sur la carte mondiale", "ميناءً وممرًا على خريطة العالم"] },
+            { value: 17, label: ["ports and passages on the world map", "ports et passages sur la carte mondiale", "ميناءً وممرًا على خريطة العالم"] },
           ].map((stat, i) => (
-            <Reveal key={stat.value} delay={i * 120}>
-              <p className="font-display text-4xl font-bold text-[#f4c06a] md:text-5xl"><Counter value={stat.value} /></p>
-              <p className="mt-1.5 text-sm font-semibold text-[#dbeafe]">{pick(lang, stat.label[0], stat.label[1], stat.label[2])}</p>
+            <Reveal key={stat.value} delay={i * 60}>
+              <p className="text-base text-[#4b5563] dark:text-[#cbd5e1]">
+                <span className="font-display text-2xl font-bold text-[#162c66] dark:text-[#f4c06a]"><Counter value={stat.value} /></span>{" "}
+                {pick(lang, stat.label[0], stat.label[1], stat.label[2])}
+              </p>
             </Reveal>
           ))}
         </div>
@@ -206,22 +197,22 @@ export default function Home() {
         <Reveal>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9a6206] dark:text-[#f4c06a]">Sarreguemines → {pick(lang, "the world", "le monde", "العالم")}</p>
           <h2 className="mt-2 text-3xl font-bold md:text-4xl">
-            {pick(lang, "From our lycée to the world's routes", "De notre lycée aux routes du monde", "من ثانويتنا إلى طرق العالم")}
+            {pick(lang, "Sarreguemines and the main trade routes", "Sarreguemines et les grandes routes commerciales", "سارغومين وطرق التجارة الرئيسية")}
           </h2>
           <p className="mt-3 text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
             {pick(lang,
-              "Every shipment connects Sarreguemines to ports, canals and cities far away. Spin the globe, then explore the world shipping map: Suez, Panama, Malacca and the great ports.",
-              "Chaque expédition relie Sarreguemines à des ports, des canaux et des villes lointaines. Faites tourner le globe, puis explorez la carte mondiale maritime : Suez, Panama, Malacca et les grands ports.",
-              "كل شحنة تربط سارغومين بموانئ وقنوات ومدن بعيدة. أدر الكرة الأرضية ثم استكشف خريطة الشحن العالمية: السويس وبنما وملقا والموانئ الكبرى.")}
+              "The lines start in Sarreguemines and go to a few large ports and cities. The world shipping map gives the details for Suez, Panama, Malacca and the other passages we study in class.",
+              "Les lignes partent de Sarreguemines vers quelques grands ports et grandes villes. La carte mondiale maritime donne le détail pour Suez, Panama, Malacca et les autres passages étudiés en cours.",
+              "تبدأ الخطوط من سارغومين وتذهب إلى بعض الموانئ والمدن الكبيرة. وتعطي خريطة الشحن العالمية التفاصيل عن السويس وبنما وملقا والممرات الأخرى التي ندرسها في الصف.")}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/transport?section=monde"
-              className="alive-btn inline-flex items-center gap-2 rounded-full bg-[#162c66] px-6 py-3.5 font-bold text-white transition hover:bg-[#101f4d]">
+              className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#162c66] px-5 py-3 font-bold text-white transition hover:bg-[#101f4d]">
               {pick(lang, "World shipping map", "Carte mondiale maritime", "خريطة الشحن العالمية")}
               <ArrowRight className="h-5 w-5" />
             </Link>
             <Link href="/logistique?section=jeu"
-              className="alive-btn inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-6 py-3.5 font-bold text-[#0f172a] ring-1 ring-[#e2e8f0] transition hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc]">
+              className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#ffffff] px-5 py-3 font-bold text-[#0f172a] ring-1 ring-[#e2e8f0] transition hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc]">
               {pick(lang, "Truck loading game", "Jeu de chargement", "لعبة تحميل الشاحنة")}
             </Link>
           </div>
@@ -246,7 +237,7 @@ export default function Home() {
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" />
             <input value={query} onChange={event => setQuery(event.target.value)}
               placeholder={pick(lang, "Search a tool…", "Rechercher un outil…", "ابحث عن أداة…")}
-              className="w-full rounded-full border border-[#e2e8f0] bg-[#ffffff] py-3 pl-12 pr-4 text-[#0f172a] outline-none placeholder:text-[#64748b] focus:border-[#1e3a8a] dark:border-[#334155] dark:bg-[#1e293b] dark:text-[#f8fafc]" />
+              className="w-full rounded-lg border border-[#e2e8f0] bg-[#ffffff] py-3 pl-12 pr-4 text-[#0f172a] outline-none placeholder:text-[#64748b] focus:border-[#1e3a8a] dark:border-[#334155] dark:bg-[#1e293b] dark:text-[#f8fafc]" />
           </label>
         </div>
         </Reveal>
@@ -258,8 +249,8 @@ export default function Home() {
               return (
                 <Reveal key={tool.href} delay={(i % 3) * 110} className="h-full">
                 <Link href={tool.href}
-                  className="alive-card group block h-full rounded-3xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]">
-                  <span className="alive-icon mb-5 inline-flex rounded-2xl bg-[#e6f0ff] p-3 text-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f4c06a]">
+                  className="alive-card group block h-full rounded-2xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]">
+                  <span className="alive-icon mb-5 inline-flex rounded-lg bg-[#e6f0ff] p-3 text-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f4c06a]">
                     <Icon className="h-6 w-6" />
                   </span>
                   <h3 className="text-xl font-bold">{pick(lang, tool.title[0], tool.title[1], tool.title[2])}</h3>
@@ -275,7 +266,7 @@ export default function Home() {
             })}
           </div>
         ) : (
-          <p className="rounded-3xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
+          <p className="rounded-2xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
             {pick(lang, "No tool matches that search yet.", "Aucun outil ne correspond encore à cette recherche.", "لا توجد أداة تطابق هذا البحث بعد.")}
           </p>
         )}
@@ -285,7 +276,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 py-14">
           <Reveal>
           <h2 className="text-3xl font-bold md:text-4xl">
-            {pick(lang, "Four modes, four different jobs", "Quatre modes, quatre usages différents", "أربع وسائل، أربعة استخدامات مختلفة")}
+            {pick(lang, "The four modes of transport", "Les quatre modes de transport", "وسائل النقل الأربع")}
           </h2>
           <p className="mt-3 max-w-2xl text-lg text-[#4b5563] dark:text-[#cbd5e1]">
             {pick(lang,
@@ -299,7 +290,7 @@ export default function Home() {
               const Icon = mode.icon;
               return (
                 <Reveal key={mode.title[1]} delay={i * 110} className="h-full">
-                <article className="alive-card h-full overflow-hidden rounded-3xl bg-[#ffffff] ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:ring-[#334155]">
+                <article className="alive-card h-full overflow-hidden rounded-2xl bg-[#ffffff] ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:ring-[#334155]">
                   <div className="overflow-hidden">
                     <img src={mode.image} alt={mode.alt} loading="lazy" className="alive-zoom aspect-[4/3] w-full object-cover" />
                   </div>
@@ -322,7 +313,7 @@ export default function Home() {
 
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 md:grid-cols-2">
         <Reveal>
-          <div className="alive-card overflow-hidden rounded-[2rem] ring-1 ring-[#0f172a]/15">
+          <div className="alive-card overflow-hidden rounded-2xl ring-1 ring-[#0f172a]/15">
             <img src="/photos/warehouse.jpg" alt="Pallet racking inside a modern warehouse" loading="lazy"
               className="alive-zoom aspect-[4/3] w-full object-cover" />
           </div>
@@ -333,18 +324,18 @@ export default function Home() {
             {pick(lang, "From the warehouse to the road", "De l’entrepôt à la route", "من المستودع إلى الطريق")}
           </p>
           <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-            {pick(lang, "A shipment is a chain of small decisions.",
-              "Une expédition, c’est une chaîne de petites décisions.",
-              "الشحنة سلسلة من القرارات الصغيرة.")}
+            {pick(lang, "Preparing a shipment, step by step",
+              "Préparer une expédition, étape par étape",
+              "تجهيز شحنة، خطوة بخطوة")}
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
             {pick(lang,
-              "How the pallets are built changes the space used. The route changes the time. The Incoterm changes who pays and who carries the risk. The tools here make those links visible.",
-              "La façon de préparer les palettes change l’espace utilisé. L’itinéraire change le délai. L’Incoterm change qui paie et qui porte le risque. Les outils du site rendent ces liens visibles.",
-              "طريقة تجهيز المنصات تغيّر المساحة المستخدمة. المسار يغيّر الوقت. الإنكوترم يغيّر من يدفع ومن يتحمل المخاطرة. أدوات الموقع توضح هذه الروابط.")}
+              "First the pallets are prepared and measured. Then the route and the driving times are worked out. The Incoterm says who pays for each part and who carries the risk if something goes wrong.",
+              "On prépare d’abord les palettes et on les mesure. Ensuite, on calcule l’itinéraire et les temps de conduite. L’Incoterm indique qui paie chaque partie et qui porte le risque en cas de problème.",
+              "أولًا تُجهَّز المنصات وتُقاس. ثم يُحسب المسار وأوقات القيادة. ويحدد الإنكوترم من يدفع كل جزء ومن يتحمل المخاطرة عند حدوث مشكلة.")}
           </p>
           <Link href="/transport"
-            className="alive-btn mt-7 inline-flex items-center gap-2 rounded-full bg-[#162c66] px-6 py-3.5 font-bold text-white transition hover:bg-[#101f4d]">
+            className="alive-btn mt-7 inline-flex items-center gap-2 rounded-lg bg-[#162c66] px-5 py-3 font-bold text-white transition hover:bg-[#101f4d]">
             {pick(lang, "Plan a trip", "Planifier un trajet", "خطّط لرحلة")}
             <ArrowRight className="h-5 w-5" />
           </Link>
@@ -357,11 +348,11 @@ export default function Home() {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {DEFINITION_CHIPS.map(chip => (
-                <button key={chip.term}
+                <button key={chip.term[1]}
                   onClick={() => askChatbot(pick(lang, chip.question[0], chip.question[1], chip.question[2]))}
                   title={pick(lang, chip.question[0], chip.question[1], chip.question[2])}
-                  className="alive-chip rounded-full bg-[#ffffff] px-4 py-2 text-left text-sm ring-1 ring-[#e2e8f0] hover:ring-[#162c66] dark:bg-[#1e293b] dark:ring-[#334155]">
-                  <strong className="text-[#1e3a8a] dark:text-[#f4c06a]">{chip.term}</strong>
+                  className="alive-chip rounded-lg bg-[#ffffff] px-4 py-2 text-left text-sm ring-1 ring-[#e2e8f0] hover:ring-[#162c66] dark:bg-[#1e293b] dark:ring-[#334155]">
+                  <strong className="text-[#1e3a8a] dark:text-[#f4c06a]">{pick(lang, chip.term[0], chip.term[1], chip.term[2])}</strong>
                   <span className="text-[#4b5563] dark:text-[#cbd5e1]"> — {pick(lang, chip.gloss[0], chip.gloss[1], chip.gloss[2])}</span>
                 </button>
               ))}

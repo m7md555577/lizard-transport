@@ -90,11 +90,11 @@ export default function Globe() {
 
       // Ocean disc
       const grad = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.35, R * 0.1, cx, cy, R);
-      grad.addColorStop(0, dark ? "#1e293b" : "#dbeafe");
-      grad.addColorStop(1, dark ? "#1e293b" : "#a7b3c6");
+      grad.addColorStop(0, dark ? "#24324d" : "#d7e5f7");
+      grad.addColorStop(1, dark ? "#16213a" : "#a9c0de");
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.fillStyle = grad; ctx.fill();
-      ctx.strokeStyle = dark ? "#334155" : "#a7b3c6"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = dark ? "#475569" : "#7d97b8"; ctx.lineWidth = 1.5; ctx.stroke();
 
       const xy = (lat: number, lon: number) => {
         const [x, y, vis] = project(lat, lon, rot, tilt);
@@ -102,7 +102,7 @@ export default function Globe() {
       };
 
       // Graticule
-      ctx.strokeStyle = dark ? "rgba(245,239,227,0.18)" : "rgba(31,77,74,0.22)";
+      ctx.strokeStyle = dark ? "rgba(203,213,225,0.22)" : "rgba(30,58,138,0.28)";
       ctx.lineWidth = 1;
       for (let lon = -180; lon < 180; lon += 20) {
         ctx.beginPath(); let started = false;
@@ -136,35 +136,46 @@ export default function Globe() {
           if (!p.vis) { started = false; return; }
           if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
         });
-        ctx.strokeStyle = "rgba(196,116,78,0.75)"; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.strokeStyle = dark ? "rgba(244,192,106,0.8)" : "rgba(180,83,9,0.75)"; ctx.lineWidth = 1.7; ctx.stroke();
       }
 
-      // Cities
+      // Cities: dots for all, labels only where they fit without
+      // overlapping a label already placed (Europe is crowded).
       ctx.font = "600 11px system-ui, sans-serif";
-      for (const city of CITIES) {
-        const p = xy(city.lat, city.lon);
-        if (!p.vis) continue;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
-        ctx.fillStyle = "#f39c12"; ctx.fill();
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.stroke();
-        ctx.fillStyle = dark ? "#f8fafc" : "#0f172a";
-        ctx.fillText(city.name, p.x + 6, p.y - 5);
-      }
+      const placed: { x: number; y: number; w: number }[] = [];
+      const label = (text: string, x: number, y: number, bold = false) => {
+        ctx.font = `${bold ? "800 12px" : "600 11px"} system-ui, sans-serif`;
+        const w = ctx.measureText(text).width;
+        const lx = Math.min(x, size - w - 4);
+        if (placed.some((b) => Math.abs(b.y - y) < 13 && lx < b.x + b.w + 4 && b.x < lx + w + 4)) return;
+        placed.push({ x: lx, y, w });
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = dark ? "rgba(15,17,23,0.85)" : "rgba(255,255,255,0.9)";
+        ctx.strokeText(text, lx, y);
+        ctx.fillStyle = dark ? "#f8fafc" : "#162c66";
+        ctx.fillText(text, lx, y);
+      };
       // Home marker
       const home = xy(HOME.lat, HOME.lon);
       if (home.vis) {
         ctx.beginPath(); ctx.arc(home.x, home.y, 5.5, 0, Math.PI * 2);
         ctx.fillStyle = "#162c66"; ctx.fill();
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
-        ctx.font = "800 12px system-ui, sans-serif";
-        ctx.fillStyle = dark ? "#f8fafc" : "#162c66";
-        ctx.fillText(HOME.name, home.x + 9, home.y + 4);
+        label(HOME.name, home.x + 9, home.y + 4, true);
+      }
+      for (const city of CITIES) {
+        const p = xy(city.lat, city.lon);
+        if (!p.vis) continue;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#f39c12"; ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.stroke();
+        label(city.name, p.x + 6, p.y - 5);
       }
     };
 
     const loop = (now: number) => {
       const dt = (now - last) / 1000; last = now;
-      if (visible && !reduced) rot += dt * 4; // slow rotation, deg/sec
+      if (visible && !reduced) rot += dt * 2.5; // slow rotation, deg/sec
       if (visible) draw();
       raf = requestAnimationFrame(loop);
     };
