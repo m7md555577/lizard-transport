@@ -33,10 +33,33 @@ export function tokenize(value: string): string[] {
  * "incoterm" ~ "incoterms", "palette" ~ "palettes".
  * Short tokens must match exactly, so "hi" never matches "his"/"shipping".
  */
+/** One typo: single substitution, insertion, deletion or letter swap. */
+function oneTypoApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    edits++;
+    if (edits > 1) return false;
+    // Adjacent swap: "incotemrs" ~ "incoterms"
+    if (a[i + 1] === b[j] && a[i] === b[j + 1]) { i += 2; j += 2; continue; }
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
 export function tokenEquals(a: string, b: string): boolean {
   if (a === b) return true;
   if (a.length < 4 || b.length < 4) return false;
-  return a === `${b}s` || b === `${a}s` || a === `${b}x` || b === `${a}x`;
+  if (a === `${b}s` || b === `${a}s` || a === `${b}x` || b === `${a}x`) return true;
+  // Typo tolerance for longer words only, so short keywords stay exact:
+  // "incotemrs", "palete", "chauffeur" misspelt still find their topic.
+  if (a.length >= 5 && b.length >= 5) return oneTypoApart(a, b);
+  return false;
 }
 
 /** True when the keyword phrase's tokens appear contiguously in the message. */

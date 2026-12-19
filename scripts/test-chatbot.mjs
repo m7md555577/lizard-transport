@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 
 import { GLOSSARY, findGlossaryEntry, glossaryAnswer, searchGlossary } from "../src/lib/glossary.ts";
 import { matchesAny, phraseMatches, tokenize } from "../src/lib/chatMatch.ts";
+import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests } from "../src/lib/billemaxIntents.ts";
 import {
   BAC_PRO_KB,
   findBacProKnowledge,
@@ -448,6 +449,37 @@ check("welcome chips include boss and slap jokes",
   chatbot.includes("Qui est le chef") && chatbot.includes("هل تريد كف"));
 check("chatbot wires Bac Pro KB with score",
   chatbot.includes("findBacProKnowledgeWithScore"));
+
+// ── billemax smarter/faster: chips, navigation, follow-ups, typos ───────
+check("topic chips cover incoterms/trajet/adr/documents/quiz/contact",
+  TOPIC_CHIPS.length === 6 &&
+  TOPIC_CHIPS.some((c) => c.query.includes("incoterms")) &&
+  TOPIC_CHIPS.some((c) => c.path === "/transport?section=trajet") &&
+  TOPIC_CHIPS.some((c) => c.query.startsWith("adr")) &&
+  TOPIC_CHIPS.some((c) => c.query.includes("documents")) &&
+  TOPIC_CHIPS.some((c) => c.query === "quiz") &&
+  TOPIC_CHIPS.some((c) => c.path === "/contact"));
+check("chips labelled in 3 languages",
+  TOPIC_CHIPS.every((c) => c.label_fr && c.label_en && c.label_ar));
+check("navigation intent fr quiz",
+  navigationIntent("où est le quiz ?", "fr")?.suggests[0].path === "/logistique?section=quiz");
+check("navigation intent ar adr",
+  navigationIntent("وين قسم adr", "ar")?.suggests[0].path === "/logistique?section=adr");
+check("navigation intent en documents",
+  navigationIntent("where is documents", "en")?.suggests[0].path === "/logistique?section=documents");
+check("no navigation intent without where-word",
+  navigationIntent("c'est quoi le quiz", "fr") === null);
+check("follow-ups after incoterms answer",
+  (followUpSuggests("c'est quoi fob", "FOB maritime") ?? []).some((x) => x.path?.includes("incoterms")));
+check("follow-ups after driver answer",
+  (followUpSuggests("repos chauffeur", "11 h") ?? []).some((x) => x.path?.includes("chauffeur")));
+check("fallback offers topic chips in ar",
+  fallbackSuggests("ar").suggests.length === 4 && fallbackSuggests("ar").text.includes("المدير"));
+check("typo tolerance incotemrs", phraseMatches("les incotemrs", "incoterms"));
+check("typo tolerance palete", phraseMatches("une palete eur", "palette"));
+check("typo tolerance still exact for short words", !phraseMatches("his truck", "hi"));
+check("chatbot renders topic chips + navigation intent",
+  chatbot.includes("TOPIC_CHIPS") && chatbot.includes("navigationIntent") && chatbot.includes("fallbackSuggests"));
 
 // ── Report ───────────────────────────────────────────────────────────────
 console.log(`glossary entries: ${GLOSSARY.length}`);

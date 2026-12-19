@@ -7,6 +7,7 @@ import { BAC_PRO_KB, findBacProKnowledgeWithScore, getBacProCalculation } from "
 import { GLOSSARY, findGlossaryEntry, glossaryAnswer } from "@/lib/glossary";
 import { bestMatch, matchesAny, tokenize } from "@/lib/chatMatch";
 import { BILLEMAX_PERSONALITY, billemaxGreeting, findBillemaxPersonality } from "@/lib/billemaxPersonality";
+import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests } from "@/lib/billemaxIntents";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FUTURE PROVIDER HOOK (not connected, not advertised in the UI)
@@ -76,6 +77,7 @@ interface SuggestItem {
   label_fr: string;
   label_ar?: string;
   query: string;
+  path?: string;
 }
 
 interface NavAction {
@@ -985,6 +987,10 @@ const DEFINITION_INTENT = [
 ];
 
 function getBotResponse(message: string, lang: Lang): { text: string; suggests?: SuggestItem[] } {
+  // "Où est le quiz ?" / "وين الكويز؟" -> answer + navigation button.
+  const nav = navigationIntent(message, lang);
+  if (nav) return nav;
+
   // Exam-style calculation first (numbers + formula in the message).
   const computed = getBacProCalculation(message);
   if (computed) return { text: computed };
@@ -1038,9 +1044,17 @@ function getBotResponse(message: string, lang: Lang): { text: string; suggests?:
     });
   }
 
-  if (candidates.length === 0) return { text: DEFAULT[lang] };
+  if (candidates.length === 0) {
+    // No dead end: offer the closest topics as tappable chips.
+    const fallback = fallbackSuggests(lang);
+    return { text: `${DEFAULT[lang]}\n\n${fallback.text}`, suggests: fallback.suggests };
+  }
   candidates.sort((a, b) => b.adjusted - a.adjusted || b.priority - a.priority);
-  return { text: candidates[0].text, suggests: candidates[0].suggests };
+  const best = candidates[0];
+  return {
+    text: best.text,
+    suggests: best.suggests ?? followUpSuggests(message, best.text),
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1228,7 +1242,7 @@ export default function Chatbot() {
     const isQuizTrigger = matchesAny(msg, ["quiz", "اختبار", "test de connaissances", "knowledge test"]);
     const isDocTrigger = matchesAny(msg, ["document assistant", "assistant documentaire", "which document", "which documents", "what documents", "quel document", "quels documents", "مساعد الوثائق"]);
 
-    await new Promise(r => setTimeout(r, 350));
+    await new Promise(r => setTimeout(r, 220));
     setTyping(false);
 
     if (isQuizTrigger) { startQuiz(); return; }
@@ -1240,20 +1254,29 @@ export default function Chatbot() {
     addMsg("bot", botText, { suggests });
   }, [input, lang, setLang, addMsg, startQuiz, startDocAssistant]);
 
-  const handleQuick = useCallback((query: string, label: string) => {
+  const handleQuick = useCallback((query: string, label: string, path?: string) => {
     const detected = detectLang(query, lang);
     if (detected !== lang) setLang(detected);
     setShowActions(false);
     addMsg("user", label);
+    if (path) {
+      setTimeout(() => {
+        addMsg("bot", detected === "fr" ? `C'est parti, le chef t'emmène : **${label}**` : detected === "ar" ? `يلا، المدير يوديك: **${label}**` : `Off we go, the boss takes you: **${label}**`);
+        navigate(path);
+      }, 200);
+      return;
+    }
     const isQuiz = matchesAny(query, ["quiz"]);
     const isDoc = matchesAny(query, ["document assistant", "assistant documentaire"]);
+    setTyping(true);
     setTimeout(() => {
+      setTyping(false);
       if (isQuiz) { startQuiz(); return; }
       if (isDoc) { startDocAssistant(); return; }
       const { text, suggests } = getBotResponse(query, detected);
       addMsg("bot", text, { suggests });
-    }, 300);
-  }, [lang, setLang, addMsg, startQuiz, startDocAssistant]);
+    }, 220);
+  }, [lang, setLang, addMsg, startQuiz, startDocAssistant, navigate]);
 
   // Glossary (and any other component) can ask billemax a question by
   // dispatching: window.dispatchEvent(new CustomEvent("lazard:ask-chatbot",
@@ -1406,7 +1429,7 @@ export default function Chatbot() {
                       return (
                         <button
                           key={i}
-                          onClick={() => handleQuick(s.query, label)}
+                          onClick={() => handleQuick(s.query, label, s.path)}
                           className="px-2.5 py-1 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-xs font-medium rounded-full border border-amber-200 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition"
                         >
                           {label}
@@ -1482,6 +1505,24 @@ export default function Chatbot() {
                 </button>
               </div>
             )}
+          </div>
+
+          {/* Persistent topic chips: one tap, instant answer or navigation */}
+          <div className="shrink-0 overflow-x-auto bg-white dark:bg-slate-800 px-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex gap-1.5 pb-1">
+              {TOPIC_CHIPS.map((chip) => {
+                const label = lang === "ar" ? chip.label_ar : lang === "fr" ? chip.label_fr : chip.label_en;
+                return (
+                  <button
+                    key={chip.query + (chip.path ?? "")}
+                    onClick={() => handleQuick(chip.query, label, chip.path)}
+                    className="shrink-0 rounded-full border border-[#f39c12]/50 bg-[#f39c12]/10 px-3 py-1.5 text-xs font-semibold text-[#162c66] transition hover:bg-[#f39c12]/25 dark:text-[#f4c06a]"
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Input */}
