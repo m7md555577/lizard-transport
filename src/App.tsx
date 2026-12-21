@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Chatbot from "@/components/Chatbot";
 import SchoolNotice from "@/components/SchoolNotice";
+import { useRouteSeo } from "@/lib/seo";
 import CookieNotice from "@/components/CookieNotice";
 import Home from "@/pages/Home";
 import NotFound from "@/pages/not-found";
@@ -14,10 +15,13 @@ import NotFound from "@/pages/not-found";
 const Transport = lazy(() => import("@/pages/Transport"));
 const Logistique = lazy(() => import("@/pages/Logistique"));
 const Contact = lazy(() => import("@/pages/Contact"));
+const BlogList = lazy(() => import("@/pages/Blog").then(m => ({ default: m.BlogList })));
+const BlogArticlePage = lazy(() => import("@/pages/Blog").then(m => ({ default: m.BlogArticlePage })));
 
 const queryClient = new QueryClient();
 
 function Router() {
+  useRouteSeo();
   return (
     <Switch>
       {/* The four entries of the site: Accueil | Transport | Logistique | Contact */}
@@ -25,6 +29,9 @@ function Router() {
       <Route path="/transport" component={Transport} />
       <Route path="/logistique" component={Logistique} />
       <Route path="/contact" component={Contact} />
+      {/* Blog: discreet, reached from the footer link, not the top navigation. */}
+      <Route path="/blog" component={BlogList} />
+      <Route path="/blog/:slug" component={BlogArticlePage} />
 
       {/* Old addresses keep working and land on the right section. */}
       <Route path="/calculator"><Redirect to="/transport?section=trajet" /></Route>

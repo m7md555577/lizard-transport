@@ -43,6 +43,11 @@ export default function Footer() {
         <p>© {new Date().getFullYear()} Lazard Transport — Lycée Simon Lazard · {lang === "ar" ? "مشروع مدرسي، جميع الحقوق محفوظة" : lang === "en" ? "school project, all rights reserved" : "projet scolaire, tous droits réservés"}</p>
         <p className="mt-1">{ft.copyright}</p>
         <p className="mt-1">
+          <Link className="underline underline-offset-2 hover:text-white" href="/blog">
+            {lang === "ar" ? "المدونة" : "Blog"}
+          </Link>
+        </p>
+        <p className="mt-1">
           {lang === "ar" ? "صور حقيقية من Wikimedia Commons — " : lang === "en" ? "Real photographs from Wikimedia Commons — " : "Photographies réelles de Wikimedia Commons — "}
           <a className="underline underline-offset-2 hover:text-white" href="/photos/CREDITS.md">
             {lang === "ar" ? "المصادر والتراخيص" : lang === "en" ? "sources and licences" : "sources et licences"}
