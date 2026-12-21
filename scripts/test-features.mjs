@@ -36,6 +36,9 @@ check("print export present",transport.includes("window.print()")&&transport.inc
 check("saved trips localStorage present",transport.includes("loadSavedTrips")&&transport.includes("persistSavedTrips"));
 check("world map section in transport",transport.includes("WorldShippingMap")&&transport.includes('id: "monde"'));
 check("world map lazy in transport",transport.includes('lazy(() => import("@/components/WorldShippingMap"))'));
+const app=readFileSync(new URL("../src/App.tsx",import.meta.url),"utf8");
+for(const page of ["Transport","Logistique","Contact"])check(`${page} page lazy in app`,app.includes(`lazy(() => import("@/pages/${page}"))`));
+check("home page eager in app",app.includes('import Home from "@/pages/Home"'));
 const shipMap=readFileSync(new URL("../src/components/WorldShippingMap.tsx",import.meta.url),"utf8");
 check("world map real leaflet basemap",shipMap.includes("MapContainer")&&shipMap.includes("tile.openstreetmap.org/{z}/{x}/{y}.png")&&shipMap.includes("OpenStreetMap")&&!shipMap.includes("cartocdn")&&shipMap.includes("osm-tiles-dark"));
 check("world map no schematic svg",!shipMap.includes("LAND")&&!shipMap.includes("animateMotion"));

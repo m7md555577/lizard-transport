@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Switch, Route, Redirect, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppProvider } from "@/context/AppContext";
@@ -7,10 +8,12 @@ import Chatbot from "@/components/Chatbot";
 import SchoolNotice from "@/components/SchoolNotice";
 import CookieNotice from "@/components/CookieNotice";
 import Home from "@/pages/Home";
-import Transport from "@/pages/Transport";
-import Logistique from "@/pages/Logistique";
-import Contact from "@/pages/Contact";
 import NotFound from "@/pages/not-found";
+
+// Secondary pages load on demand so the homepage opens with a lighter bundle.
+const Transport = lazy(() => import("@/pages/Transport"));
+const Logistique = lazy(() => import("@/pages/Logistique"));
+const Contact = lazy(() => import("@/pages/Contact"));
 
 const queryClient = new QueryClient();
 
@@ -49,7 +52,9 @@ function App() {
             <Navbar />
             <SchoolNotice />
             <main className="flex-1">
-              <Router />
+              <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
+                <Router />
+              </Suspense>
             </main>
             <Footer />
             <Chatbot />
