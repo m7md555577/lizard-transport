@@ -1,5 +1,6 @@
-// Blog Lazard Transport — articles courts pour les élèves de Bac Pro
-// Organisation du transport de marchandises.
+// Blog Lazard Transport — articles courts et variés sur le monde du
+// transport et de la logistique : cours Bac Pro, ports, camions,
+// métiers et vie de la route (Che veut de la diversité, pas que l'école).
 //
 // POUR AJOUTER L'ARTICLE DU JOUR (une entrée = un article) :
 // copier un bloc ci-dessous en HAUT du tableau BLOG_ARTICLES (le plus
@@ -26,6 +27,129 @@ export interface BlogArticle {
 }
 
 export const BLOG_ARTICLES: BlogArticle[] = [
+  {
+    slug: "plus-grands-ports-conteneurs-monde",
+    date: "2026-12-21",
+    title: "Les plus grands ports de conteneurs du monde : Shanghai, Singapour et les géants d'Asie",
+    description:
+      "Classement des plus grands ports à conteneurs du monde en EVP : Shanghai, Singapour, Ningbo-Zhoushan, Shenzhen, Qingdao, et la place de Rotterdam en Europe.",
+    image: { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Yangshan_Intermodal_Container_Port.JPG/1280px-Yangshan_Intermodal_Container_Port.JPG", alt: "Portiques rouges et conteneurs au terminal de Yangshan, port de Shanghai, plus grand port de conteneurs du monde" },
+    sections: [
+      {
+        heading: "Comment mesure-t-on la taille d'un port de conteneurs ?",
+        paragraphs: [
+          "On mesure l'activité d'un port à conteneurs en EVP, l'équivalent vingt pieds : un conteneur standard de 20 pieds vaut 1 EVP, un conteneur de 40 pieds vaut 2 EVP. Ce chiffre compte tous les conteneurs qui passent sur les quais, pleins ou vides, y compris ceux en transbordement, c'est-à-dire déchargés d'un navire pour être rechargés sur un autre sans quitter le terminal.",
+          "C'est pour cela qu'un port de transbordement comme Singapour affiche des volumes énormes : la plupart de ses conteneurs ne font que changer de navire. Un port « gateway », au contraire, dessert surtout l'économie de son arrière-pays, la région qui produit et consomme les marchandises.",
+        ],
+      },
+      {
+        heading: "Le podium mondial : Shanghai loin devant",
+        paragraphs: [
+          "En 2024, le port de Shanghai a dépassé 51 millions d'EVP, devenant le premier port de l'histoire à franchir les 50 millions d'EVP en une seule année. Ses terminaux en eau profonde de Yangshan, construits sur des îles reliées au continent par un pont de plus de 30 kilomètres, accueillent les plus grands porte-conteneurs du monde.",
+          "Singapour arrive deuxième avec environ 41 millions d'EVP : situé sur le détroit de Malacca, entre l'océan Indien et la mer de Chine, c'est le grand carrefour du commerce entre l'Asie et l'Europe. Ningbo-Zhoushan, autre géant chinois du delta du Yangtsé, complète le podium avec environ 39 millions d'EVP, devant Shenzhen et Qingdao. Six des dix plus grands ports du monde se trouvent en Chine.",
+        ],
+      },
+      {
+        heading: "Et en Europe ? Rotterdam, Anvers, Hambourg",
+        paragraphs: [
+          "Le plus grand port européen est Rotterdam, aux Pays-Bas, avec environ 14 millions d'EVP : loin des chiffres asiatiques, mais c'est la principale porte d'entrée des marchandises pour l'Europe du Nord, reliée au Rhin qui dessert l'Allemagne industrielle. Anvers-Bruges en Belgique et Hambourg en Allemagne suivent.",
+          "En France, les deux grands ports à conteneurs sont Le Havre, sur la Manche, et Marseille-Fos, sur la Méditerranée. Leurs volumes, autour de 3 millions d'EVP pour Le Havre, montrent l'écart d'échelle avec les géants asiatiques, mais aussi l'importance des liaisons ferroviaires et fluviales qui prolongent le port vers l'intérieur du pays.",
+        ],
+      },
+      {
+        heading: "Pourquoi ces ports comptent pour le transport routier ?",
+        paragraphs: [
+          "Chaque conteneur déchargé d'un navire finit presque toujours sur un camion, un train ou une péniche. Les grands ports génèrent donc un énorme trafic routier : les conteneurs sont transportés vers les entrepôts et les usines de l'arrière-pays, parfois à plusieurs centaines de kilomètres. Comprendre les routes maritimes et les grands ports, c'est comprendre d'où viennent les marchandises que les camions transportent ensuite en Europe.",
+        ],
+      },
+    ],
+    links: [
+      { href: "/transport?section=monde", label: "Carte mondiale des ports et routes maritimes" },
+      { href: "/blog/incoterms-2020-expliques-simplement", label: "Incoterms 2020 expliqués simplement" },
+    ],
+  },
+  {
+    slug: "camions-electriques-avenir-transport-routier",
+    date: "2026-12-21",
+    title: "Camions électriques : l'avenir du transport routier ?",
+    description:
+      "Autonomie, recharge, coût et limites des camions électriques : où en est vraiment le poids lourd électrique en Europe, du transport régional à la longue distance.",
+    image: { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Mercedes-Benz_eActros_600_L_IAA_Transportation_2026_%28DSC7236%29.jpg/1280px-Mercedes-Benz_eActros_600_L_IAA_Transportation_2026_%28DSC7236%29.jpg", alt: "Camion électrique Mercedes-Benz eActros 600 branché à une borne de recharge rapide pour poids lourds" },
+    sections: [
+      {
+        heading: "Des camions électriques déjà sur les routes",
+        paragraphs: [
+          "Le camion électrique n'est plus un prototype de salon : les constructeurs européens vendent des poids lourds 100 % électriques en série, pour la distribution urbaine et régionale comme pour la longue distance. Les modèles les plus récents annoncent autour de 500 kilomètres d'autonomie avec une charge complète, ce qui couvre déjà une grande partie des tournées quotidiennes en Europe.",
+          "Le principe est simple : un moteur électrique alimenté par une grosse batterie, rechargée au dépôt pendant la nuit ou sur des bornes rapides le long des autoroutes. Pas d'émission de CO₂ à l'échappement, beaucoup moins de bruit, et un couple moteur disponible immédiatement, ce qui rend la conduite plus douce, surtout en ville.",
+        ],
+      },
+      {
+        heading: "La recharge : le vrai chantier",
+        paragraphs: [
+          "Le point faible reste l'infrastructure. Recharger un poids lourd demande des bornes très puissantes : les chargeurs rapides pour camions dépassent aujourd'hui 350 kW, et la norme de recharge mégawatt (MCS), en cours de déploiement, vise plus d'un mégawatt pour recharger pendant la pause réglementaire de 45 minutes du chauffeur.",
+          "Pour les transporteurs, la recharge au dépôt est souvent la solution la plus simple et la moins chère : le camion rentre le soir, se branche, et repart chargé le matin. C'est pour cela que l'électrique progresse d'abord sur les trajets régionaux prévisibles, avec retour au dépôt chaque jour.",
+        ],
+      },
+      {
+        heading: "Combien ça coûte, et quelles limites ?",
+        paragraphs: [
+          "Un camion électrique coûte encore nettement plus cher à l'achat qu'un diesel équivalent, à cause de la batterie. En revanche, l'électricité au dépôt coûte moins cher que le gazole au kilomètre, et l'entretien est réduit : pas de vidange, moins de pièces d'usure, freinage régénératif qui épargne les freins. Sur la durée de vie du véhicule, le coût total peut devenir compétitif, surtout avec les aides publiques et les péages réduits pour les véhicules zéro émission.",
+          "Les limites sont réelles : la batterie est lourde, ce qui réduit un peu la charge utile, l'autonomie chute par grand froid ou avec de lourdes charges, et les très longs trajets internationaux dépendent encore du réseau de recharge rapide, inégal selon les pays. L'hydrogène, souvent cité comme alternative, reste pour l'instant beaucoup plus cher et sans réseau de stations.",
+        ],
+      },
+      {
+        heading: "Ce que ça change pour les métiers du transport",
+        paragraphs: [
+          "Pour les chauffeurs, le camion électrique change le quotidien : conduite silencieuse, moins de vibrations, mais de nouvelles habitudes à prendre pour gérer la recharge et l'autonomie. Pour les exploitants, il faut repenser les tournées autour des points de recharge. La transition sera progressive : le diesel dominera encore des années sur la longue distance, mais sur le régional, l'électrique est déjà en train de s'imposer.",
+        ],
+      },
+    ],
+    links: [
+      { href: "/logistique?section=outils", label: "Calculer les émissions CO₂ d'un trajet" },
+      { href: "/transport?section=prix", label: "Estimer le coût d'un transport routier" },
+    ],
+  },
+  {
+    slug: "vie-chauffeur-routier-longue-distance",
+    date: "2026-12-21",
+    title: "La vie d'un chauffeur routier longue distance : cabine, routes et nuits loin de la maison",
+    description:
+      "À quoi ressemble vraiment la vie d'un chauffeur routier longue distance : la cabine comme deuxième maison, les pauses, les aires d'autoroute et la solitude de la route.",
+    image: { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Truck_cab.JPG/1280px-Truck_cab.JPG", alt: "Intérieur de la cabine d'un camion longue distance, poste de conduite du chauffeur routier" },
+    sections: [
+      {
+        heading: "La cabine, une deuxième maison",
+        paragraphs: [
+          "Pour un chauffeur longue distance, la cabine n'est pas seulement un poste de conduite : c'est aussi une chambre, une cuisine et un bureau. Les cabines modernes disposent d'une ou deux couchettes, d'un petit réfrigérateur, parfois d'un chauffage autonome pour les nuits d'hiver moteur arrêté, et de rangements pour vivre plusieurs jours, voire plusieurs semaines, loin de la maison.",
+          "Le métier a beaucoup changé : le tachygraphe numérique enregistre les temps de conduite et de repos, le GPS et les applications de transport guident le chauffeur, et l'exploitant suit le camion en temps réel. Mais le cœur du métier reste le même : conduire, charger, décharger, et gérer les imprévus de la route.",
+        ],
+      },
+      {
+        heading: "Une journée sur la route",
+        paragraphs: [
+          "Une journée type commence tôt, souvent avant l'aube, par le contrôle du véhicule : pneus, feux, arrimage de la marchandise. Puis la conduite, avec une pause obligatoire de 45 minutes après 4 h 30 au volant, le plein de carburant, et l'arrivée chez le client pour le chargement ou le déchargement, parfois après une longue attente au quai.",
+          "Le soir, le chauffeur cherche une place sur une aire d'autoroute ou un parking poids lourds, souvent bondés en Europe. Il prépare son repas, appelle sa famille, et dort dans la cabine. Le repos journalier est d'au moins 11 heures, ou 9 heures en repos réduit, et le repos hebdomadaire normal de 45 heures ne peut pas être pris dans le camion : l'entreprise doit proposer un hébergement adapté.",
+        ],
+      },
+      {
+        heading: "Les côtés difficiles du métier",
+        paragraphs: [
+          "La solitude est le premier défi : des jours entiers sans voir sa famille, des repas pris seul, et un rythme de sommeil décalé. S'ajoutent la pression des délais, les embouteillages, la recherche d'une place de parking le soir, et parfois l'attente interminable chez les clients. La sécurité des parkings et le vol de carburant ou de marchandises font aussi partie des préoccupations.",
+          "En France et en Europe, le métier manque de chauffeurs : les entreprises recrutent, et les salaires, avec les indemnités de déplacement et les heures supplémentaires, peuvent être corrects. Mais la pénurie s'explique aussi par ces conditions de vie, que les jeunes générations acceptent moins facilement.",
+        ],
+      },
+      {
+        heading: "Pourquoi ils restent sur la route",
+        paragraphs: [
+          "Malgré tout, beaucoup de chauffeurs aiment ce métier pour la liberté : pas de bureau, pas de chef sur le dos, des paysages qui changent chaque jour, et la fierté de livrer ce dont les gens ont besoin. Sans les chauffeurs routiers, les magasins, les hôpitaux et les usines s'arrêteraient en quelques jours : presque tout ce que nous consommons a voyagé dans un camion.",
+        ],
+      },
+    ],
+    links: [
+      { href: "/blog/temps-de-conduite-et-repos-chauffeur", label: "Temps de conduite et repos du chauffeur" },
+      { href: "/transport?section=chauffeur", label: "Planning chauffeur : pauses et repos" },
+    ],
+  },
   {
     slug: "incoterms-2020-expliques-simplement",
     date: "2026-12-21",
