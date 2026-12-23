@@ -268,7 +268,7 @@ check("blog categories + reading time",BLOG_ARTICLES.every(a=>["Révision","Mond
  check("no badge logo above hero title",!home2.includes("alive-logo-float"));}
 {const alive=readFileSync(new URL("../src/components/Alive.tsx",import.meta.url),"utf8");
  check("counter starts at real value",alive.includes("useState(value)"));
- check("hero logo multiply blend + cab debrand",alive.includes("multiply")&&alive.includes("LAZARD")&&alive.includes("trailer-shade"));}
+ check("hero baked clean truck image, no overlays",alive.includes("/photos/hero-truck.svg")&&!alive.includes("trailer-shade")&&!alive.includes("multiply"));}
 {const contact=readFileSync(new URL("../src/pages/Contact.tsx",import.meta.url),"utf8");
  check("contact fr inline validation",contact.includes("noValidate")&&contact.includes("Veuillez saisir votre nom")&&contact.includes("Champ obligatoire")&&contact.includes("scroll-mt-32"));
  check("contact response+privacy+quick links",contact.includes("Délai de réponse")&&contact.includes("Confidentialité")&&contact.includes("Liens rapides"));

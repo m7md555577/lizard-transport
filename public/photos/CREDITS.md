@@ -12,3 +12,5 @@ Real photographs from Wikimedia Commons. See each source page for full license t
 - blog photo (Wikimedia-hosted) — Mercedes-Benz eActros 600 L IAA Transportation 2026 (DSC7236).jpg; author: MarcelX42; license: CC BY-SA 4.0; source: https://commons.wikimedia.org/wiki/File:Mercedes-Benz_eActros_600_L_IAA_Transportation_2026_(DSC7236).jpg
 - blog photo (Wikimedia-hosted) — Truck cab.JPG; author: ErgoSum88; license: public domain; source: https://commons.wikimedia.org/wiki/File:Truck_cab.JPG
 - blog photo (Wikimedia-hosted) — Ever Given in Suez Canal viewed from ISS.jpg; author: NASA JSC ISS image library; license: public domain; source: https://commons.wikimedia.org/wiki/File:Ever_Given_in_Suez_Canal_viewed_from_ISS.jpg
+
+- `hero-truck.svg` — derived from `road.jpg` (same author/license/source as above): carrier branding removed, Lazard Transport logo printed on the trailer wrap.

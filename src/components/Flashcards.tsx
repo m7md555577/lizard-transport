@@ -120,11 +120,11 @@ export default function Flashcards() {
           <div className="mx-auto mt-5 grid w-full max-w-2xl grid-cols-2 gap-3">
             <button type="button" onClick={() => mark("known")}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1e3a8a] px-3 py-3 text-sm font-bold text-white transition hover:bg-[#162c66] sm:px-6 sm:text-base">
-              <Check className="h-4 w-4" />✓ {L("Je sais", "I know it", "أعرفها")}
+              <Check className="h-4 w-4" />{L("Je sais", "I know it", "أعرفها")}
             </button>
             <button type="button" onClick={() => mark("review")}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#9a3412] px-3 py-3 text-sm font-bold text-white transition hover:bg-[#7c2d12] sm:px-6 sm:text-base">
-              <X className="h-4 w-4" />✕ {L("À revoir", "Review again", "للمراجعة")}
+              <X className="h-4 w-4" />{L("À revoir", "Review again", "للمراجعة")}
             </button>
             <button type="button" onClick={() => { setFlipped(false); setIndex(i => (i - 1 + deck.length) % deck.length); }}
               className="w-full rounded-full bg-[#e6f0ff] px-3 py-3 text-sm font-bold sm:px-5 sm:text-base text-[#162c66] dark:bg-[#334155] dark:text-[#f8fafc]">
