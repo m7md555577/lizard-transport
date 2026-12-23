@@ -17,6 +17,7 @@ const Logistique = lazy(() => import("@/pages/Logistique"));
 const Contact = lazy(() => import("@/pages/Contact"));
 const BlogList = lazy(() => import("@/pages/Blog").then(m => ({ default: m.BlogList })));
 const BlogArticlePage = lazy(() => import("@/pages/Blog").then(m => ({ default: m.BlogArticlePage })));
+const Outils = lazy(() => import("@/pages/Outils"));
 
 const queryClient = new QueryClient();
 
@@ -61,6 +62,8 @@ function Router() {
       {/* Blog: discreet, reached from the footer link, not the top navigation. */}
       <Route path="/blog" component={BlogList} />
       <Route path="/blog/:slug" component={BlogArticlePage} />
+      {/* Indexable tool landing pages (searchable tools, real routes). */}
+      <Route path="/outils/:slug" component={Outils} />
 
       {/* Old addresses keep working and land on the right section. */}
       <Route path="/calculator"><Redirect to="/transport?section=trajet" /></Route>

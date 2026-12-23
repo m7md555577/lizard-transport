@@ -6,7 +6,7 @@ import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
   AlertCircle, ArrowRight, BedDouble, Calculator, CheckCircle2, Clock3,
-  Coffee, Copy, FileText, FolderOpen, Forklift, Loader2, MapPin, Package, Printer, Route, Save, Scale, Ship, Trash2, Truck,
+  Coffee, Copy, FileText, Link2, FolderOpen, Forklift, Loader2, MapPin, Package, Printer, Route, Save, Scale, Ship, Trash2, Truck,
 } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
 import Incoterms from "@/pages/Incoterms";
@@ -21,6 +21,7 @@ const FlotteModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.Fl
 const RentabiliteModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.RentabiliteModule })));
 import { compareTrips, downsamplePolyline, estimateCo2Kg, loadCurrentTrip, loadSavedTrips, persistCurrentTrip, persistSavedTrips, type SavedTrip } from "@/lib/trips";
 import { missionMinutes, priceBreakdown, RATE_PER_KM, RATE_PER_PALLET, TOLL_PER_KM } from "@/lib/tripPrice";
+import { scenarioCompare, encodeTripShare, decodeTripShare } from "@/lib/scenario";
 import { buildSchedule, type Block, type BlockType, type Schedule } from "@/lib/driverPlan";
 import { pointAlongPolyline, routeStops } from "@/lib/visuals";
 
@@ -197,6 +198,30 @@ export default function Transport() {
   const searchString = useSearch();
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    // Shareable trip link (?partage=1&…): restore inputs AND the computed
+    // route result, no new geocoding/routing call needed.
+    const shared = decodeTripShare(params);
+    if (shared) {
+      setOrigin(shared.origin); setDestination(shared.destination);
+      setPallets(shared.pallets); setCartonsPerPallet(shared.cartonsPerPallet);
+      if (shared.departure) setDeparture(shared.departure);
+      setAvgSpeed(shared.avgSpeed); setLoadingMin(shared.loadingMin); setUnloadingMin(shared.unloadingMin);
+      setSplitBreak(shared.splitBreak); setUseExtension(shared.useExtension);
+      setExtensionsAlreadyUsed(shared.extensionsAlreadyUsed);
+      setReducedRest(shared.reducedRest); setReducedAlreadyUsed(shared.reducedAlreadyUsed);
+      setRoundTrip(shared.roundTrip);
+      if (shared.route) {
+        setRoute({
+          from: { ...shared.route.from, display: shared.route.from.label },
+          to: { ...shared.route.to, display: shared.route.to.label },
+          distanceKm: shared.route.distanceKm,
+          osrmDurationMin: shared.route.osrmDurationMin,
+          polyline: [[shared.route.from.lat, shared.route.from.lon], [shared.route.to.lat, shared.route.to.lon]],
+        });
+      }
+      setActiveSection(shared.route ? "prix" : "trajet");
+      return undefined;
+    }
     // Old documents links now land in the Documents area (Logistique).
     if (params.get("section") === "documents" || params.get("module") === "documents") {
       window.location.replace("/logistique?section=documents#logistique-documents");
@@ -315,6 +340,22 @@ export default function Transport() {
     ];
     try { await navigator.clipboard.writeText(lines.join("\n")); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* clipboard unavailable */ }
   };
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyShareLink = async () => {
+    if (!route) return;
+    const path = encodeTripShare({
+      origin, destination, pallets, cartonsPerPallet, departure, avgSpeed, loadingMin, unloadingMin,
+      splitBreak, useExtension, extensionsAlreadyUsed, reducedRest, reducedAlreadyUsed, roundTrip,
+      route: { distanceKm: route.distanceKm, osrmDurationMin: route.osrmDurationMin,
+        from: { label: route.from.label, lat: route.from.lat, lon: route.from.lon },
+        to: { label: route.to.label, lat: route.to.lat, lon: route.to.lon } },
+    });
+    try { await navigator.clipboard.writeText(`${window.location.origin}${path}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2500); } catch { /* clipboard unavailable */ }
+  };
+  const scenarios = route ? scenarioCompare({
+    distanceKm: route.distanceKm, pallets: palletCount,
+    avgSpeedKmh: num(avgSpeed) || 70, loadingMin: Math.round(num(loadingMin) || 0), unloadingMin: Math.round(num(unloadingMin) || 0),
+  }) : [];
   const co2Kg = route ? estimateCo2Kg(totalDistanceKm, palletCount) : 0;
   const updateSaved = (next: SavedTrip[]) => { setSavedTrips(next); persistSavedTrips(next); };
   const saveCurrentTrip = () => {
@@ -746,6 +787,9 @@ export default function Transport() {
                   <button onClick={copySummary} disabled={!schedule} className="inline-flex items-center gap-2 rounded-full bg-[#f39c12] px-5 py-3 font-bold text-[#0f172a] disabled:opacity-50">
                     <Copy className="h-4 w-4" />{copied ? L("Copied!", "Copié !", "تم النسخ!") : L("Copy the summary", "Copier le résumé", "انسخ الملخص")}
                   </button>
+                  <button onClick={copyShareLink} className="inline-flex items-center gap-2 rounded-full bg-[#1e3a8a] px-5 py-3 font-bold text-white">
+                    <Link2 className="h-4 w-4" />{linkCopied ? L("Link copied!", "Lien copié !", "تم نسخ الرابط!") : L("Copy the trip link", "Copier le lien du trajet", "انسخ رابط الرحلة")}
+                  </button>
                   <a href="/logistique?section=documents#logistique-documents" className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold text-[#162c66] ring-1 ring-[#1e3a8a] transition hover:bg-[#e6f0ff] dark:text-[#f4c06a] dark:ring-[#f4c06a] dark:hover:bg-[#1e293b]">
                     <FileText className="h-4 w-4" />{L("CMR / invoice documents", "Documents CMR / facture", "وثائق CMR / فاتورة")}
                   </a>
@@ -760,6 +804,54 @@ export default function Transport() {
                   </button>
                 </div>
               </div>
+            </div>
+          )}
+
+          {route && (
+            <div className={`${cardCls} mt-6`}>
+              <h3 className="flex items-center gap-2 text-lg font-bold"><Scale className="h-5 w-5 text-[#162c66]" />{L("Compare the scenarios", "Comparer les scénarios", "قارن السيناريوهات")}</h3>
+              <p className="mt-1 text-sm text-[#64748b] dark:text-[#cbd5e1]">
+                {L("Same trip, four ways: one-way or round trip, with or without tolls. “Without tolls” keeps the same distance with tolls at 0 — a real toll-free route would usually be longer and slower.",
+                   "Le même trajet de quatre façons : aller simple ou aller-retour, avec ou sans péages. « Sans péages » garde la même distance avec des péages à 0 — un vrai itinéraire sans péage serait en général plus long et plus lent.",
+                   "نفس الرحلة بأربع طرق: ذهاب فقط أو ذهاب وعودة، مع أو دون رسوم طرق. «دون رسوم» تُبقي نفس المسافة مع رسوم صفر — المسار الحقيقي دون رسوم أطول وأبطأ عادة.")}
+              </p>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[560px] text-sm">
+                  <thead>
+                    <tr className="border-b border-[#e2e8f0] text-left dark:border-[#334155]">
+                      <th className="py-2 pe-3 font-bold">{L("Scenario", "Scénario", "السيناريو")}</th>
+                      {scenarios.map(sc => (
+                        <th key={sc.id} className={`py-2 pe-3 font-bold ${sc.roundTrip === roundTrip && sc.withTolls ? "text-[#1e3a8a] dark:text-[#f4c06a]" : ""}`}>
+                          {sc.roundTrip ? L("Round trip", "Aller-retour", "ذهاب وعودة") : L("One-way", "Aller simple", "ذهاب فقط")}
+                          {" · "}{sc.withTolls ? L("with tolls", "avec péages", "مع رسوم") : L("no tolls", "sans péages", "دون رسوم")}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      { label: L("Distance", "Distance", "المسافة"), value: (sc: typeof scenarios[number]) => `${sc.price.distanceKm} km` },
+                      { label: L("Driving", "Conduite", "القيادة"), value: (sc: typeof scenarios[number]) => fmtDur(sc.drivingMin) },
+                      { label: L("Distance cost", "Coût distance", "كلفة المسافة"), value: (sc: typeof scenarios[number]) => money(sc.price.distanceCost) },
+                      { label: L("Pallets", "Palettes", "المنصات"), value: (sc: typeof scenarios[number]) => money(sc.price.palletCost) },
+                      { label: L("Tolls", "Péages", "رسوم الطرق"), value: (sc: typeof scenarios[number]) => money(sc.price.tollCost) },
+                      { label: L("Estimated total (excl. tax)", "Total estimé (HT)", "المجموع التقديري"), value: (sc: typeof scenarios[number]) => money(sc.price.totalCost), strong: true },
+                      { label: L("CNR cost of revenue", "Coût de revient CNR", "تكلفة CNR"), value: (sc: typeof scenarios[number]) => money(sc.cnr.totalEur) },
+                    ].map(row => (
+                      <tr key={row.label} className="border-b border-[#e2e8f0]/60 dark:border-[#334155]/60">
+                        <td className="py-2 pe-3 text-[#64748b] dark:text-[#cbd5e1]">{row.label}</td>
+                        {scenarios.map(sc => (
+                          <td key={sc.id} className={`py-2 pe-3 ${row.strong ? "font-black text-[#1e3a8a] dark:text-[#e6f0ff]" : ""}`}>{row.value(sc)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-3 text-xs text-[#64748b] dark:text-[#cbd5e1]">
+                {L("CNR cost with the default values of the profitability calculator below (fuel, driver, daily fixed).", "Coût CNR avec les valeurs par défaut du calculateur de rentabilité ci-dessous (carburant, conducteur, fixes journaliers).", "تكلفة CNR بالقيم الافتراضية لحاسبة الربحية أسفل.")}
+                {" "}<a href="/outils/cout-de-revient-cnr" className="font-bold text-[#1e3a8a] underline underline-offset-2 dark:text-[#f4c06a]">{L("CNR tool page", "Page outil CNR", "صفحة أداة CNR")}</a>
+              </p>
             </div>
           )}
 

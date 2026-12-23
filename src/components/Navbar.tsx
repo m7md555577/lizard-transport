@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, Sun, Moon } from "lucide-react";
+import { Menu, Search, X, Sun, Moon } from "lucide-react";
+const SiteSearch = lazy(() => import("@/components/SiteSearch"));
 import { useApp, type Lang } from "@/context/AppContext";
 
 const LANG_LABELS: Record<Lang, string> = { en: "EN", fr: "FR", ar: "ع" };
@@ -9,6 +10,17 @@ const LANG_NAMES: Record<Lang, string> = { en: "English", fr: "Français", ar: "
 export default function Navbar() {
   const [location] = useLocation();
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  // Ctrl+K anywhere, plus the 404 page button (custom event).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearchOpen(true); }
+    };
+    const onOpen = () => setSearchOpen(true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("lazard:open-search", onOpen);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("lazard:open-search", onOpen); };
+  }, []);
   const { lang, setLang, theme, toggleTheme } = useApp();
   const L = (en: string, fr: string, ar: string) => lang === "ar" ? ar : lang === "en" ? en : fr;
 
@@ -49,6 +61,11 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
+          <button onClick={() => setSearchOpen(true)} aria-label={L("Search the site (Ctrl+K)", "Rechercher sur le site (Ctrl+K)", "البحث في الموقع")}
+            className="flex items-center gap-2 rounded-full border border-[#e2e8f0] px-3.5 py-2 text-sm font-semibold text-[#64748b] transition hover:border-[#1e3a8a] hover:text-[#1e3a8a] dark:border-[#334155] dark:text-[#cbd5e1] dark:hover:text-[#f4c06a]">
+            <Search className="h-4 w-4" />{L("Search", "Rechercher", "بحث")}
+            <kbd className="rounded bg-[#e6f0ff] px-1.5 py-0.5 text-[10px] font-bold text-[#162c66] dark:bg-[#334155] dark:text-[#e6f0ff]">Ctrl K</kbd>
+          </button>
           <div className="flex overflow-hidden rounded-full border border-[#e2e8f0] dark:border-[#334155]">
             {(["fr", "en", "ar"] as Lang[]).map(l => (
               <button key={l} onClick={() => setLang(l)} title={LANG_NAMES[l]}
@@ -63,9 +80,14 @@ export default function Navbar() {
           </button>
         </div>
 
-        <button className="p-2 text-[#0f172a] dark:text-[#f8fafc] lg:hidden" onClick={() => setOpen(!open)} aria-label={L("Menu", "Menu", "القائمة")}>
+        <div className="flex items-center lg:hidden">
+          <button className="p-2 text-[#1e3a8a] dark:text-[#e6f0ff]" onClick={() => setSearchOpen(true)} aria-label={L("Search the site", "Rechercher sur le site", "البحث في الموقع")}>
+            <Search className="h-6 w-6" />
+          </button>
+        <button className="p-2 text-[#0f172a] dark:text-[#f8fafc]" onClick={() => setOpen(!open)} aria-label={L("Menu", "Menu", "القائمة")}>
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
+        </div>
       </div>
 
       {open && (
@@ -91,6 +113,11 @@ export default function Navbar() {
             </button>
           </div>
         </div>
+      )}
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <SiteSearch onClose={() => setSearchOpen(false)} />
+        </Suspense>
       )}
     </header>
   );

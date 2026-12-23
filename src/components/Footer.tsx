@@ -25,6 +25,9 @@ export default function Footer() {
             <li><Link href="/logistique" className="hover:text-white transition">{lang === "ar" ? "اللوجستيك" : lang === "en" ? "Logistics" : "Logistique"}</Link></li>
             <li><Link href="/contact" className="hover:text-white transition">{nav.contact}</Link></li>
             <li><Link href="/blog" className="hover:text-white transition">{lang === "ar" ? "المدونة" : "Blog"}</Link></li>
+            <li><Link href="/outils/cout-de-revient-cnr" className="hover:text-white transition">{lang === "ar" ? "تكلفة CNR" : lang === "en" ? "CNR cost" : "Coût de revient CNR"}</Link></li>
+            <li><Link href="/outils/poids-taxable" className="hover:text-white transition">{lang === "ar" ? "الوزن الخاضع" : lang === "en" ? "Chargeable weight" : "Poids taxable"}</Link></li>
+            <li><Link href="/outils/incoterms" className="hover:text-white transition">Incoterms 2020</Link></li>
           </ul>
         </nav>
       </div>

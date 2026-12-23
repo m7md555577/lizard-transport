@@ -410,5 +410,57 @@ check("quiz best parse corrupt",Object.keys(parseQuizBest("nope")).length===0);
  check("dispatch french eur format",ds.includes("fmtEur")&&!ds.includes("€{"));}
 
 
+// 26-29. Phase 5: PWA, unified search, tool landing pages, scenarios + share link.
+{const {searchSite,SEARCH_INDEX}=await import("../src/lib/siteSearch.ts");
+ check("search index covers glossary+blog+tools",SEARCH_INDEX.length>=GLOSSARY.length+BLOG_ARTICLES.length+10);
+ const r=searchSite("poids taxable");
+ check("search poids taxable tool first",r.outils[0]?.href==="/outils/poids-taxable",JSON.stringify(r.outils.map(e=>e.href)));
+ check("search grouped flat order",r.flat.length===r.outils.length+r.glossaire.length+r.blog.length);
+ check("search accent-insensitive",searchSite("cout de revient").outils.some(e=>e.href==="/outils/cout-de-revient-cnr"));
+ check("search glossary term deep link",searchSite("PTAC").glossaire.some(e=>e.href.includes("terme=")&&e.href.includes("#terme-")));
+ check("search blog article",searchSite("suez").blog.some(e=>e.href==="/blog/canal-de-suez-commerce-mondial"));
+ check("search arabic term",searchSite("المنصة").flat.length>0);
+ check("search short query empty",searchSite("a").flat.length===0);
+ check("search no match empty",searchSite("zzzzqq").flat.length===0);
+ const nav=readFileSync(new URL("../src/components/Navbar.tsx",import.meta.url),"utf8");
+ check("ctrl+k + lazy search in navbar",nav.includes('"k"')&&nav.includes('lazy(() => import("@/components/SiteSearch"))'));
+ const nf=readFileSync(new URL("../src/pages/not-found.tsx",import.meta.url),"utf8");
+ check("404 opens search",nf.includes("lazard:open-search"));}
+{const {scenarioCompare,encodeTripShare,decodeTripShare}=await import("../src/lib/scenario.ts");
+ const sc=scenarioCompare({distanceKm:465,pallets:12,avgSpeedKmh:70,loadingMin:45,unloadingMin:45});
+ check("4 scenarios",sc.length===4&&sc.map(x=>x.id).join()==="aller-avec,aller-sans,retour-avec,retour-sans");
+ check("sans peages tolls 0 same distance",sc[1].price.tollCost===0&&sc[1].price.distanceKm===465&&sc[1].price.totalCost<sc[0].price.totalCost);
+ check("aller-retour doubles distance",sc[2].price.distanceKm===930&&Math.abs(sc[2].drivingMin-2*sc[0].drivingMin)<=1);
+ check("cnr sans peages cheaper by tolls",Math.abs((sc[0].cnr.totalEur-sc[1].cnr.totalEur)-sc[0].price.tollCost)<0.01);
+ const trip={origin:"Sarreguemines",destination:"Lyon",pallets:"12",cartonsPerPallet:"",departure:"2026-12-24T06:00",avgSpeed:"70",loadingMin:"45",unloadingMin:"45",splitBreak:false,useExtension:false,extensionsAlreadyUsed:"0",reducedRest:false,reducedAlreadyUsed:"0",roundTrip:true,route:{distanceKm:465,osrmDurationMin:400,from:{label:"Sarreguemines",lat:49.11,lon:7.07},to:{label:"Lyon",lat:45.76,lon:4.83}}};
+ const link=encodeTripShare(trip);
+ const back=decodeTripShare(new URLSearchParams(link.split("?")[1]));
+ check("share link roundtrip",back.origin==="Sarreguemines"&&back.roundTrip===true&&back.route.distanceKm===465&&back.route.to.lat===45.76);
+ check("non-share params null",decodeTripShare(new URLSearchParams("section=trajet"))===null);
+ check("share clamps bad values",decodeTripShare(new URLSearchParams("partage=1&from=A&to=B&pallets=99999&speed=5")).pallets==="6");
+ const tr=readFileSync(new URL("../src/pages/Transport.tsx",import.meta.url),"utf8");
+ check("scenario table + honest sans peages + copy link",tr.includes("Comparer les scénarios")&&tr.includes("plus long et plus lent")&&tr.includes("Copier le lien du trajet"));}
+{const {poidsTaxable}=await import("../src/lib/poidsTaxable.ts");
+ const r=poidsTaxable({lengthCm:120,widthCm:80,heightCm:100,quantity:4,realWeightKg:180,divisor:6000});
+ check("poids taxable volumetrique 640",Math.abs(r.volumetricKg-640)<0.001&&r.taxableKg===640&&r.basis==="volumetrique");
+ const r2=poidsTaxable({lengthCm:40,widthCm:30,heightCm:20,quantity:1,realWeightKg:25,divisor:5000});
+ check("poids taxable reel wins",r2.taxableKg===25&&r2.basis==="reel");
+ const outils=readFileSync(new URL("../src/pages/Outils.tsx",import.meta.url),"utf8");
+ check("outils embeds cnr+incoterms, no dup",outils.includes("RentabiliteModule")&&outils.includes('import("@/pages/Incoterms")')&&outils.includes("Exemple chiffré"));
+ const sm=readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8");
+ check("sitemap outils, no suivi",sm.includes("/outils/cout-de-revient-cnr")&&sm.includes("/outils/poids-taxable")&&sm.includes("/outils/incoterms")&&!sm.includes("section=suivi"));}
+{const manifest=JSON.parse(readFileSync(new URL("../public/manifest.webmanifest",import.meta.url),"utf8"));
+ check("manifest installable",manifest.name==="Lazard Transport"&&manifest.display==="standalone"&&manifest.theme_color==="#162c66"&&manifest.icons.some(i=>i.sizes==="192x192")&&manifest.icons.some(i=>i.sizes==="512x512"));
+ const idx=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ check("index manifest+theme+verification",idx.includes('rel="manifest"')&&idx.includes("#162c66")&&idx.includes("google-site-verification"));
+ const main=readFileSync(new URL("../src/main.tsx",import.meta.url),"utf8");
+ check("sw registered prod only",main.includes("import.meta.env.PROD")&&main.includes('register("/sw.js")'));
+ const pre=readFileSync(new URL("./prerender.mjs",import.meta.url),"utf8");
+ check("prerender routes+sw strategies",pre.includes("/outils/cout-de-revient-cnr")&&pre.includes("skipWaiting")&&pre.includes("clients.claim")&&pre.includes("navigate")&&pre.includes("caches.delete"));
+ const vc=JSON.parse(readFileSync(new URL("../vercel.json",import.meta.url),"utf8"));
+ check("vercel cleanUrls+sw header",vc.cleanUrls===true&&JSON.stringify(vc.headers).includes("/sw.js"));
+ const vite=readFileSync(new URL("../vite.config.ts",import.meta.url),"utf8");
+ check("icons generated at build",vite.includes("pwa-icons")&&vite.includes("icon-"));}
+
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);

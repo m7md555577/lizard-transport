@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Layers, MessageCircle, Search } from "lucide-react";
 import Flashcards from "@/components/Flashcards";
 import { useApp } from "@/context/AppContext";
@@ -77,7 +77,7 @@ function askChatbot(question: string) {
 function GlossaryCard({ entry, lang }: { entry: GlossaryEntry; lang: Lang }) {
   const t = TEXT[lang];
   return (
-    <article className="flex flex-col rounded-2xl border border-[#e2e8f0] bg-[#ffffff] p-4 shadow-sm dark:border-[#334155] dark:bg-[#1e293b]">
+    <article id={`terme-${entry.id}`} className="flex scroll-mt-28 flex-col rounded-2xl border border-[#e2e8f0] bg-[#ffffff] p-4 shadow-sm dark:border-[#334155] dark:bg-[#1e293b]">
       <div className="mb-2 flex items-start justify-between gap-2">
         <h3 className="text-base font-bold text-[#24449e] dark:text-[#e6f0ff]">
           {entry.term[lang]}
@@ -122,7 +122,19 @@ function GlossaryCard({ entry, lang }: { entry: GlossaryEntry; lang: Lang }) {
 export default function Glossary() {
   const { lang } = useApp();
   const t = TEXT[lang];
-  const [query, setQuery] = useState("");
+  // Deep link from site search: ?terme=<id> pre-filters to that term.
+  const [query, setQuery] = useState(() => {
+    const id = new URLSearchParams(window.location.search).get("terme");
+    return GLOSSARY.find(g => g.id === id)?.term.fr ?? "";
+  });
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!hash.startsWith("terme-")) return;
+    const timers = [100, 500, 1000].map(ms => window.setTimeout(() => {
+      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, ms));
+    return () => timers.forEach(clearTimeout);
+  }, []);
   const [category, setCategory] = useState<GlossaryCategory | "all">("all");
   const [mode, setMode] = useState<"definitions" | "flashcards">("definitions");
 

@@ -33,6 +33,21 @@ const ROUTES: Record<string, RouteSeo> = {
     description:
       "Contacter Lazard Transport : question, correction ou suggestion sur les outils de transport et de logistique.",
   },
+  "/outils/cout-de-revient-cnr": {
+    title: "Calculateur de coût de revient CNR (CK + CC + CJ) | Lazard Transport",
+    description:
+      "Calculer le coût de revient d'un transport routier avec le trinôme CNR : coût kilométrique, coût conducteur, coût journalier, coût au km et par palette, prix de vente conseillé.",
+  },
+  "/outils/poids-taxable": {
+    title: "Calculateur de poids taxable et poids volumétrique | Lazard Transport",
+    description:
+      "Poids taxable = max(poids réel, poids volumétrique). Diviseur 6000 en fret aérien, 5000 en groupage routier : formule, exemple chiffré et calculateur gratuit.",
+  },
+  "/outils/incoterms": {
+    title: "Incoterms 2020 expliqués : qui paie, qui porte le risque | Lazard Transport",
+    description:
+      "Les 11 Incoterms 2020 (EXW, FCA, CPT, CIP, DAP, DPU, DDP, FAS, FOB, CFR, CIF) : tableau complet, transfert de risque et simulateur qui fait quoi.",
+  },
   "/blog": {
     title: "Blog transport et logistique — révisions Bac Pro | Lazard Transport",
     description:
