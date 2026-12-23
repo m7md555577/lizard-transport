@@ -1,8 +1,8 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense } from "react";
 import { Link } from "wouter";
 import {
   ArrowRight, Calculator, FileText, Package, Route,
-  MessageCircle, Search, Ship, Plane, TrainFront, Truck, Warehouse, LayoutDashboard,
+  MessageCircle, Ship, Plane, TrainFront, Truck, Warehouse, LayoutDashboard,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { Counter, HeroTruck, Reveal } from "@/components/Alive";
@@ -62,11 +62,11 @@ const MODES = [
 ];
 
 const TOOLS = [
-  { href: "/pro", icon: LayoutDashboard, title: ["Pro tools — like a real company", "Outils pro — comme une vraie entreprise", "أدوات احترافية — مثل شركة حقيقية"], text: ["Dashboard, tracking, routes, fleet, profit, documents.", "Tableau de bord, suivi, tournées, flotte, rentabilité, documents.", "لوحة قيادة وتتبع ومسارات وأسطول وربحية ووثائق."], keywords: "dashboard tableau de bord suivi tracking tournees flotte rentabilite documents pro" },
-  { href: "/transport?section=trajet", icon: Route, title: ["Trip, distance & price", "Trajet, distance et prix", "الرحلة والمسافة والسعر"], text: ["Route, km, estimated price and map in one flow.", "Itinéraire, km, prix estimé et carte en un seul parcours.", "المسار والكيلومترات والسعر التقديري والخريطة في مسار واحد."], keywords: "prix price cost devis palette distance route km itineraire trajet" },
-  { href: "/logistique?section=outils", icon: Package, title: ["LDM, volume & CO₂", "LDM, volume et CO₂", "LDM والحجم وCO₂"], text: ["The calculations used every day in logistics.", "Les calculs utilisés chaque jour en logistique.", "الحسابات اليومية في اللوجستيك."], keywords: "ldm volume co2 poids taxable palette" },
-  { href: "/transport?section=chauffeur", icon: Truck, title: ["Driver rules", "Règles du chauffeur", "قواعد السائق"], text: ["Driving time, breaks and dispatch.", "Temps de conduite, pauses et organisation.", "وقت القيادة والاستراحات والتنظيم."], keywords: "chauffeur driver conduite repos tachygraphe dispatch" },
-  { href: "/transport?section=incoterms#transport-incoterms", icon: FileText, title: ["Incoterms & documents", "Incoterms et documents", "إنكوترمز والوثائق"], text: ["CMR, responsibilities and trade terms.", "CMR, responsabilités et conditions de vente.", "CMR والمسؤوليات وشروط البيع."], keywords: "incoterms cmr documents adr douane" },
+  { href: "/pro", icon: LayoutDashboard, title: ["Pro tools", "Outils pro", "أدوات احترافية"], hint: ["Dashboard & tracking", "Tableau de bord, suivi", "لوحة قيادة وتتبع"] },
+  { href: "/transport?section=trajet", icon: Route, title: ["Trip & price", "Trajet et prix", "الرحلة والسعر"], hint: ["Route, km, price", "Itinéraire, km, prix", "مسار وكيلومترات وسعر"] },
+  { href: "/logistique?section=outils", icon: Package, title: ["LDM & CO₂", "LDM et CO₂", "LDM وCO₂"], hint: ["Volume calculations", "Calculs de volume", "حسابات الحجم"] },
+  { href: "/transport?section=chauffeur", icon: Truck, title: ["Driver rules", "Règles chauffeur", "قواعد السائق"], hint: ["Driving & rest", "Conduite et repos", "قيادة وراحة"] },
+  { href: "/transport?section=incoterms#transport-incoterms", icon: FileText, title: ["Incoterms", "Incoterms", "إنكوترمز"], hint: ["CMR & documents", "CMR et documents", "CMR ووثائق"] },
 ];
 
 
@@ -114,14 +114,6 @@ function askChatbot(question: string) {
 
 export default function Home() {
   const { lang } = useApp();
-  const [query, setQuery] = useState("");
-  const tools = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return TOOLS;
-    return TOOLS.filter(tool =>
-      [...tool.title, ...tool.text, tool.keywords].join(" ").toLowerCase().includes(q)
-    );
-  }, [query]);
 
   return (
     <div>
@@ -219,52 +211,28 @@ export default function Home() {
         </Reveal>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-14">
-        <Reveal>
-        <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">Lazard Transport</p>
-            <h2 className="mt-2 text-3xl font-bold md:text-4xl">
-              {pick(lang, "What do you need to do?", "Que devez-vous faire ?", "ماذا تحتاج أن تفعل؟")}
-            </h2>
-          </div>
-          <label className="relative block w-full md:w-80">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" />
-            <input value={query} onChange={event => setQuery(event.target.value)}
-              placeholder={pick(lang, "Search a tool…", "Rechercher un outil…", "ابحث عن أداة…")}
-              className="w-full rounded-lg border border-[#e2e8f0] bg-[#ffffff] py-3 pl-12 pr-4 text-[#0f172a] outline-none placeholder:text-[#64748b] focus:border-[#1e3a8a] dark:border-[#334155] dark:bg-[#1e293b] dark:text-[#f8fafc]" />
-          </label>
+      <section className="mx-auto max-w-6xl px-4 py-8">
+        <h2 className="text-xl font-bold md:text-2xl">
+          {pick(lang, "Tools", "Outils", "الأدوات")}
+        </h2>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          {TOOLS.map((tool, i) => {
+            const Icon = tool.icon;
+            return (
+              <Link key={tool.href} href={tool.href}
+                className={`group flex items-center gap-3 rounded-xl bg-[#ffffff] px-3.5 py-3 ring-1 ring-[#e2e8f0] transition hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155] ${i === TOOLS.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+                <span className="inline-flex shrink-0 rounded-lg bg-[#e6f0ff] p-2 text-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f4c06a]">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold leading-tight">{pick(lang, tool.title[0], tool.title[1], tool.title[2])}</span>
+                  <span className="block truncate text-xs text-[#64748b] dark:text-[#94a3b8]">{pick(lang, tool.hint[0], tool.hint[1], tool.hint[2])}</span>
+                </span>
+                <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-[#1e3a8a] transition group-hover:translate-x-0.5 rtl:rotate-180 dark:text-[#f4c06a]" />
+              </Link>
+            );
+          })}
         </div>
-        </Reveal>
-
-        {tools.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tools.map((tool, i) => {
-              const Icon = tool.icon;
-              return (
-                <Reveal key={tool.href} delay={(i % 3) * 110} className="h-full">
-                <Link href={tool.href}
-                  className="alive-card group block h-full rounded-2xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]">
-                  <span className="alive-icon mb-5 inline-flex rounded-lg bg-[#e6f0ff] p-3 text-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f4c06a]">
-                    <Icon className="h-6 w-6" />
-                  </span>
-                  <h3 className="text-xl font-bold">{pick(lang, tool.title[0], tool.title[1], tool.title[2])}</h3>
-                  <p className="mt-2 leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
-                    {pick(lang, tool.text[0], tool.text[1], tool.text[2])}
-                  </p>
-                  <span className="mt-5 inline-flex items-center gap-1 font-bold text-[#1e3a8a] dark:text-[#f4c06a]">
-                    {pick(lang, "Open", "Ouvrir", "افتح")} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1.5 rtl:rotate-180" />
-                  </span>
-                </Link>
-                </Reveal>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="rounded-2xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
-            {pick(lang, "No tool matches that search yet.", "Aucun outil ne correspond encore à cette recherche.", "لا توجد أداة تطابق هذا البحث بعد.")}
-          </p>
-        )}
       </section>
 
       <section className="border-y border-[#e2e8f0] bg-[#ffffff] dark:border-[#334155] dark:bg-[#1e293b]">

@@ -199,7 +199,7 @@ check("pro tabs readable grid",pro.includes("grid-cols-2")&&pro.includes('text-[
  check("transport hub merged to 5 entries",!hub.includes('id: "prix"')&&!hub.includes('id: "suivi"')&&hub.includes("Trajet, distance et prix"));
  check("transport cross-links pro",tr.includes("/pro?module=rentabilite")&&tr.includes("/pro?module=suivi"));}
 {const home=readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8");
- check("home tools merged trip card",home.includes("Trajet, distance et prix")&&!home.includes("section=distance"));
+ check("home tools compact tiles",home.includes("Trajet et prix")&&home.includes("grid-cols-2")&&!home.includes("section=distance")&&!home.includes("Rechercher un outil"));
  const lg=readFileSync(new URL("../src/pages/Logistique.tsx",import.meta.url),"utf8");
  const hub=lg.split("function sectionFromUrl")[0];
  check("logistique hub merged to 4 entries",!hub.includes('id: "adr"')&&!hub.includes('id: "entrainement"')&&hub.includes("Documents, CMR et ADR")&&hub.includes("Quiz et entraînement"));
