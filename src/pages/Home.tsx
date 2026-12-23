@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { Counter, HeroTruck, Reveal } from "@/components/Alive";
-import FaqSeo from "@/components/FaqSeo";
+import { BLOG_ARTICLES } from "@/lib/blog";
 
 const Globe = lazy(() => import("@/components/Globe"));
 
@@ -356,7 +356,54 @@ export default function Home() {
           </div>
         </Reveal>
       </section>
-      <FaqSeo />
+      <section className="border-t border-[#e2e8f0] bg-[#f8fafc] dark:border-[#334155] dark:bg-[#0f1117]">
+        <div className="mx-auto max-w-6xl px-4 py-12">
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
+                  Blog
+                </p>
+                <h2 className="mt-2 text-2xl font-bold md:text-3xl">
+                  {pick(lang, "Latest articles", "Derniers articles", "أحدث المقالات")}
+                </h2>
+              </div>
+              <Link href="/blog"
+                className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#162c66] px-5 py-2.5 font-bold text-white transition hover:bg-[#101f4d]">
+                {pick(lang, "See the blog", "Voir le blog", "شوف المدونة")}
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+            </div>
+          </Reveal>
+          <div className="mt-7 grid gap-4 sm:grid-cols-3">
+            {BLOG_ARTICLES.slice(0, 3).map((article, i) => (
+              <Reveal key={article.slug} delay={i * 110} className="h-full">
+                <article className="alive-card h-full overflow-hidden rounded-2xl bg-[#ffffff] ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]">
+                  <Link href={`/blog/${article.slug}`}>
+                    <img src={article.image.src} alt={article.image.alt} loading="lazy"
+                      className="alive-zoom aspect-[16/8] w-full object-cover object-center" />
+                  </Link>
+                  <div className="p-5">
+                    <h3 className="font-bold leading-snug">
+                      <Link href={`/blog/${article.slug}`} className="hover:underline">
+                        {article.title}
+                      </Link>
+                    </h3>
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+                      {article.description}
+                    </p>
+                    <Link href={`/blog/${article.slug}`}
+                      className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-[#1e3a8a] hover:underline dark:text-[#f4c06a]">
+                      {pick(lang, "Read", "Lire", "اقرأ")}
+                      <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                    </Link>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
