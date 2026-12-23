@@ -25,13 +25,8 @@ const SECTIONS: HubSection<LogistiqueSection>[] = [
   },
   {
     id: "documents", icon: FileText,
-    label: triText("Documents & CMR", "Documents et CMR", "الوثائق وCMR"),
-    description: triText("Create CMR, quotations and delivery notes.", "Créer une CMR, un devis et un bon de livraison.", "إنشاء CMR وعرض سعر ووصل تسليم."),
-  },
-  {
-    id: "adr", icon: AlertTriangle,
-    label: triText("ADR", "ADR", "ADR"),
-    description: triText("Dangerous-goods classes, UN numbers and documents.", "Classes de marchandises dangereuses, numéros ONU et documents.", "فئات البضائع الخطرة وأرقام ONU والوثائق."),
+    label: triText("Documents, CMR & ADR", "Documents, CMR et ADR", "الوثائق وCMR وADR"),
+    description: triText("CMR, quotations, delivery notes and dangerous-goods classes in one place.", "CMR, devis, bons de livraison et classes ADR au même endroit.", "CMR وعروض الأسعار ووصول التسليم وفئات البضائع الخطرة في مكان واحد."),
   },
   {
     id: "definitions", icon: BookOpen,
@@ -40,13 +35,8 @@ const SECTIONS: HubSection<LogistiqueSection>[] = [
   },
   {
     id: "quiz", icon: GraduationCap,
-    label: triText("Bac Pro quiz", "Quiz Bac Pro", "اختبار البكالوريا"),
-    description: triText("Train on Incoterms, CMR, ADR, driving time and calculations.", "S'entraîner aux Incoterms, à la CMR, à l'ADR, aux temps de conduite et aux calculs.", "تدرّب على الإنكوترمز وCMR وADR وأوقات القيادة والحسابات."),
-  },
-  {
-    id: "entrainement", icon: Forklift,
-    label: triText("Practice", "S'entraîner", "تدرّب"),
-    description: triText("Truck loading game and geo challenge, together in one place.", "Jeu de chargement et défi géo, réunis au même endroit.", "لعبة تحميل الشاحنة وتحدي الجغرافيا في مكان واحد."),
+    label: triText("Quiz & practice", "Quiz et entraînement", "الاختبار والتدريب"),
+    description: triText("Bac Pro quiz, truck loading game and geo challenge together.", "Quiz Bac Pro, jeu de chargement et défi géo réunis.", "اختبار البكالوريا ولعبة تحميل الشاحنة وتحدي الجغرافيا معًا."),
   },
 ];
 
@@ -105,13 +95,13 @@ export default function Logistique() {
             sections={SECTIONS}
             onChoose={choose}
             heading={triText("Logistics subsections", "Sous-sections Logistique", "أقسام اللوجستيك الفرعية")}
-            intro={triText("Tap a card to open only that tool or lesson.", "Touchez une carte pour ouvrir uniquement cet outil ou ce cours.", "اضغط بطاقة لفتح تلك الأداة أو الدرس فقط.")}
+            intro={triText("Four clear entries: calculators, documents + ADR, glossary, quiz + practice.", "Quatre entrées claires : calculateurs, documents + ADR, glossaire, quiz + entraînement.", "أربعة مداخل واضحة: الحاسبات، الوثائق + ADR، المعجم، الاختبار + التدريب.")}
           />
         ) : (
           <>
             <SectionBar<LogistiqueSection>
               sections={SECTIONS}
-              active={active === "co2" || active === "dispatch" ? "outils" : active}
+              active={active === "co2" || active === "dispatch" ? "outils" : active === "adr" ? "documents" : active === "entrainement" ? "quiz" : active}
               onChoose={choose}
               onBack={() => choose(null)}
               backLabel={triText("All Logistics subsections", "Toutes les sous-sections Logistique", "كل أقسام اللوجستيك الفرعية")}
@@ -120,11 +110,9 @@ export default function Logistique() {
             {(active === "outils" || active === "co2" || active === "dispatch") && (
               <LogisticsTools key={active} initialTab={active === "outils" ? undefined : active} />
             )}
-            {active === "documents" && <Documents />}
-            {active === "adr" && <LogisticsTools tool="adr" />}
+            {(active === "documents" || active === "adr") && (<div className="space-y-12"><Documents /><LogisticsTools tool="adr" /></div>)}
             {active === "definitions" && <Glossary />}
-            {active === "quiz" && <BacProQuiz />}
-            {active === "entrainement" && <Entrainement />}
+            {(active === "quiz" || active === "entrainement") && (<div className="space-y-12"><BacProQuiz /><Entrainement /></div>)}
           </>
         )}
       </div>

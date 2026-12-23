@@ -198,5 +198,11 @@ check("pro tabs readable grid",pro.includes("grid-cols-2")&&pro.includes('text-[
  const hub=tr.split("function sectionFromUrl")[0];
  check("transport hub merged to 5 entries",!hub.includes('id: "prix"')&&!hub.includes('id: "suivi"')&&hub.includes("Trajet, distance et prix"));
  check("transport cross-links pro",tr.includes("/pro?module=rentabilite")&&tr.includes("/pro?module=suivi"));}
+{const home=readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8");
+ check("home tools merged trip card",home.includes("Trajet, distance et prix")&&!home.includes("section=distance"));
+ const lg=readFileSync(new URL("../src/pages/Logistique.tsx",import.meta.url),"utf8");
+ const hub=lg.split("function sectionFromUrl")[0];
+ check("logistique hub merged to 4 entries",!hub.includes('id: "adr"')&&!hub.includes('id: "entrainement"')&&hub.includes("Documents, CMR et ADR")&&hub.includes("Quiz et entraînement"));
+ check("logistique merged content kept",lg.includes("<Documents />")&&lg.includes('tool="adr"')&&lg.includes("<BacProQuiz />")&&lg.includes("<Entrainement />"));}
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);
