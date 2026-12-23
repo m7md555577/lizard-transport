@@ -118,101 +118,179 @@ function NumField({ label, value, onChange, suffix, step = 1 }: {
   );
 }
 
-/* --------------------------- 1. Dashboard -------------------------- */
-
-function Dashboard({ lang }: { lang: Lang }) {
-  const maxKm = Math.max(...WEEK_KM);
-  const dayNames = pick(lang, "Mon,Tue,Wed,Thu,Fri,Sat,Sun", "Lun,Mar,Mer,Jeu,Ven,Sam,Dim", "اثنين,ثلاثاء,أربعاء,خميس,جمعة,سبت,أحد").split(",");
-  const kpis = [
-    { icon: Package, label: pick(lang, "Shipments this week", "Expéditions cette semaine", "شحنات هذا الأسبوع"), value: "128", delta: "+9 %" },
-    { icon: Route, label: pick(lang, "Kilometres driven", "Kilomètres parcourus", "كيلومترات مقطوعة"), value: `${fmt(WEEK_KM.reduce((a, b) => a + b, 0))} km`, delta: "+4 %" },
-    { icon: Euro, label: pick(lang, "Transport costs", "Coûts de transport", "تكاليف النقل"), value: `${fmt(WEEK_COST.reduce((a, b) => a + b, 0))} €`, delta: "−3 %" },
-    { icon: Truck, label: pick(lang, "Vehicles on the road", "Véhicules en circulation", "مركبات على الطريق"), value: "6 / 6", delta: pick(lang, "fleet", "parc", "الأسطول") },
-    { icon: Gauge, label: pick(lang, "On-time deliveries", "Livraisons à l'heure", "تسليمات في الوقت"), value: "94 %", delta: "+2 pts" },
-    { icon: TrendingUp, label: pick(lang, "Fill rate", "Taux de remplissage", "نسبة الامتلاء"), value: "87 %", delta: "+5 pts" },
-  ];
-  return (
-    <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {kpis.map(k => (
-          <div key={k.label} className="rounded-2xl bg-white p-5 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
-            <div className="flex items-center justify-between">
-              <span className="rounded-lg bg-[#e6f0ff] p-2.5 text-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f4c06a]"><k.icon className="h-5 w-5" /></span>
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">{k.delta}</span>
-            </div>
-            <p className="mt-3 text-3xl font-bold">{k.value}</p>
-            <p className="mt-1 text-sm text-[#64748b] dark:text-[#94a3b8]">{k.label}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-5">
-        <Card className="lg:col-span-3" title={pick(lang, "Kilometres per day", "Kilomètres par jour", "الكيلومترات في اليوم")}>
-          <div className="flex h-44 items-end gap-2 sm:gap-3" role="img" aria-label={pick(lang, "Bar chart of kilometres per day", "Graphique des kilomètres par jour", "رسم الكيلومترات اليومية")}>
-            {WEEK_KM.map((km, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-2">
-                <span className="text-xs font-bold text-[#475569] dark:text-[#cbd5e1]">{fmt(km)}</span>
-                <div className="w-full rounded-t-md bg-[#1e3a8a] dark:bg-[#f4c06a]" style={{ height: `${(km / maxKm) * 120}px` }} />
-                <span className="text-xs text-[#64748b]">{dayNames[i]}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-        <Card className="lg:col-span-2" title={pick(lang, "Shipment statuses", "État des expéditions", "حالة الشحنات")}>
-          <ul className="space-y-3">
-            {(Object.keys(STATUS_META) as ShipStatus[]).map(s => {
-              const count = SHIPMENTS.filter(x => x.status === s).length;
-              return (
-                <li key={s} className="flex items-center gap-3">
-                  <StatusBadge status={s} lang={lang} />
-                  <span className="flex-1"><Progress value={(count / SHIPMENTS.length) * 100} /></span>
-                  <strong>{count}</strong>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-4 text-sm text-[#64748b] dark:text-[#94a3b8]">
-            {pick(lang, "Performance: 94% on time, 87% fill rate, 0.62 €/km average cost.",
-              "Performance : 94 % à l'heure, 87 % de remplissage, 0,62 €/km de coût moyen.",
-              "الأداء: 94٪ في الوقت، 87٪ امتلاء، 0,62 €/كم تكلفة متوسطة.")}
-          </p>
-        </Card>
-      </div>
-
-      <Card title={pick(lang, "Recent shipments", "Expéditions récentes", "الشحنات الأخيرة")}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm rtl:text-right">
-            <thead><tr className="border-b border-[#e2e8f0] text-[#64748b] dark:border-[#334155]">
-              <th className="py-2 pr-3">Réf.</th><th className="py-2 pr-3">{pick(lang, "Route", "Trajet", "المسار")}</th>
-              <th className="py-2 pr-3">{pick(lang, "Pallets", "Palettes", "منصات")}</th>
-              <th className="py-2 pr-3">{pick(lang, "Progress", "Avancement", "التقدم")}</th>
-              <th className="py-2">{pick(lang, "Status", "Statut", "الحالة")}</th>
-            </tr></thead>
-            <tbody>
-              {SHIPMENTS.map(s => (
-                <tr key={s.ref} className="border-b border-[#f1f5f9] last:border-0 dark:border-[#334155]/60">
-                  <td className="py-2.5 pr-3 font-bold text-[#1e3a8a] dark:text-[#f4c06a]">{s.ref}</td>
-                  <td className="py-2.5 pr-3">{s.from} → {s.to}</td>
-                  <td className="py-2.5 pr-3">{s.pallets}</td>
-                  <td className="w-36 py-2.5 pr-3"><Progress value={s.progress} /></td>
-                  <td className="py-2.5"><StatusBadge status={s.status} lang={lang} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-/* ---------------------------- 2. Suivi ----------------------------- */
-
 function PanTo({ pos }: { pos: [number, number] }) {
   const map = useMap();
   useEffect(() => { map.panTo(pos); }, [map, pos]);
   return null;
 }
+
+/* --------------------------- 1. Dashboard -------------------------- */
+/* Layout modelled on a professional TMS: left module sidebar (page
+   shell), large central map with trucks + coloured routes, right
+   Fleet Status / Route Optimization panels, bottom Performance +
+   Live Alerts + Alert Feed. Demo data, Lazard branding. */
+
+function MiniBar({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <div>
+      <div className="flex justify-between text-xs font-semibold text-white/70">
+        <span>{label}</span><span className="text-white">{value} %</span>
+      </div>
+      <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/15">
+        <div className="h-full rounded-full" style={{ width: `${value}%`, background: color }} />
+      </div>
+    </div>
+  );
+}
+
+function Dashboard({ lang }: { lang: Lang }) {
+  const [selected, setSelected] = useState(SHIPMENTS[0].ref);
+  const current = SHIPMENTS.find(s => s.ref === selected) ?? SHIPMENTS[0];
+  const moving = SHIPMENTS.filter(s => s.status === "en-route").length;
+  const delayed = SHIPMENTS.filter(s => s.status === "retard").length;
+  const delivered = SHIPMENTS.filter(s => s.status === "livree").length;
+  const alerts = [
+    { icon: AlertTriangle, color: "#f39c12", text: pick(lang, "LT-1040 delayed on Sarreguemines → Reims (traffic)", "LT-1040 en retard Sarreguemines → Reims (trafic)", "LT-1040 متأخرة سارغومين ← ريمس (ازدحام)"), time: pick(lang, "12 min ago", "il y a 12 min", "قبل 12 دقيقة") },
+    { icon: Truck, color: "#f4c06a", text: pick(lang, "LT-04 maintenance overdue by 6 days", "Entretien LT-04 en retard de 6 jours", "صيانة LT-04 متأخرة 6 أيام"), time: pick(lang, "1 h ago", "il y a 1 h", "قبل ساعة") },
+    { icon: CheckCircle2, color: "#34d399", text: pick(lang, "LT-1039 delivered in Metz, signed", "LT-1039 livrée à Metz, signée", "LT-1039 سُلّمت في ميتز ووقّعت"), time: pick(lang, "2 h ago", "il y a 2 h", "قبل ساعتين") },
+    { icon: Clock, color: "#93c5fd", text: pick(lang, "LT-02 service due in 12 days", "Révision LT-02 dans 12 jours", "مراجعة LT-02 بعد 12 يومًا"), time: pick(lang, "today", "aujourd'hui", "اليوم") },
+  ];
+  const panel = "rounded-2xl bg-[#16213d] p-4 ring-1 ring-white/10";
+  const panelTitle = "text-xs font-bold uppercase tracking-[0.14em] text-white/60";
+  return (
+    <div className="overflow-hidden rounded-3xl bg-[#0f1117] p-3 text-white ring-1 ring-[#1e3a8a]/60 sm:p-4">
+      {/* top strip */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="Logo Lazard Transport" className="h-10 w-10 rounded-full object-contain" />
+          <div>
+            <p className="font-bold leading-tight">Lazard Transport</p>
+            <p className="text-xs text-white/60">{pick(lang, "Operations centre — demo", "Centre d'exploitation — démo", "مركز العمليات — تجريبي")}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs font-bold">
+          <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-emerald-300">● {moving} {pick(lang, "moving", "en mouvement", "تتحرك")}</span>
+          <span className="rounded-full bg-orange-500/15 px-3 py-1 text-orange-300">● {delayed} {pick(lang, "delayed", "en retard", "متأخرة")}</span>
+          <span className="rounded-full bg-[#f4c06a]/15 px-3 py-1 text-[#f4c06a]">● {delivered} {pick(lang, "delivered", "livrées", "سُلّمت")}</span>
+        </div>
+      </div>
+
+      <div className="grid gap-3 xl:grid-cols-[1fr_300px]">
+        {/* central map */}
+        <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/10">
+          <MapContainer center={[49.05, 6.55]} zoom={8} scrollWheelZoom={false} style={{ height: 460, width: "100%", background: "#0f1117" }}>
+            <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" className="osm-tiles-dark" />
+            <PanTo pos={current.posXY} />
+            {SHIPMENTS.map(s => {
+              const color = s.status === "retard" ? "#f39c12" : s.status === "livree" ? "#34d399" : s.status === "chargement" ? "#f4c06a" : "#22c55e";
+              return (
+                <span key={s.ref}>
+                  <Polyline positions={[s.fromXY, s.toXY]}
+                    pathOptions={{ color, weight: s.ref === selected ? 5 : 3, opacity: s.ref === selected ? 1 : 0.65 }} />
+                  <CircleMarker center={s.posXY} radius={s.ref === selected ? 12 : 9}
+                    pathOptions={{ color: "#0f1117", weight: 2, fillColor: color, fillOpacity: 1 }}
+                    eventHandlers={{ click: () => setSelected(s.ref) }}>
+                    <Popup>🚚 {s.ref} — {s.from} → {s.to}<br />{pick(lang, STATUS_META[s.status].en, STATUS_META[s.status].fr, STATUS_META[s.status].ar)} · ETA {s.eta}</Popup>
+                  </CircleMarker>
+                </span>
+              );
+            })}
+          </MapContainer>
+          <div className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-xl bg-[#0f1117]/85 px-3 py-2 text-xs font-semibold ring-1 ring-white/15">
+            {current.ref} · {current.from} → {current.to} · {current.progress} % · ETA {current.eta}
+          </div>
+        </div>
+
+        {/* right panels */}
+        <div className="space-y-3">
+          <section className={panel}>
+            <h3 className={panelTitle}>{pick(lang, "Fleet status", "État de la flotte", "حالة الأسطول")}</h3>
+            <p className="mt-2 text-3xl font-bold">{FLEET.length} <span className="text-sm font-semibold text-white/60">{pick(lang, "vehicles total", "véhicules au total", "مركبات بالمجموع")}</span></p>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-bold">
+              <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-emerald-300">{moving + delivered}</p>{pick(lang, "Active", "Actifs", "نشطة")}</div>
+              <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-white/80">1</p>{pick(lang, "Loading", "Chargement", "تحميل")}</div>
+              <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-orange-300">1</p>{pick(lang, "Maintenance", "Entretien", "صيانة")}</div>
+            </div>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {SHIPMENTS.filter(s => s.status === "en-route" || s.status === "retard").map(s => (
+                <li key={s.ref}>
+                  <button onClick={() => setSelected(s.ref)} className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-white/5 rtl:text-right">
+                    <span className="flex items-center gap-2"><Truck className="h-4 w-4" style={{ color: s.status === "retard" ? "#f39c12" : "#22c55e" }} />{s.vehicle} · {s.to}</span>
+                    <span className="text-white/60">{s.status === "retard" ? pick(lang, "delayed", "en retard", "متأخرة") : "72 km/h"}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className={panel}>
+            <h3 className={panelTitle}>{pick(lang, "Route optimisation", "Optimisation des tournées", "تحسين المسارات")}</h3>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-bold">
+              <div className="rounded-lg bg-white/5 py-2"><p className="text-lg">128</p>{pick(lang, "Routes", "Tournées", "مسارات")}</div>
+              <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-[#f4c06a]">96</p>{pick(lang, "Optimised", "Optimisées", "محسّنة")}</div>
+              <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-white/80">32</p>{pick(lang, "Scheduled", "Planifiées", "مجدولة")}</div>
+            </div>
+            <div className="mt-3 space-y-3">
+              <MiniBar label={pick(lang, "Fuel savings", "Économie de carburant", "توفير الوقود")} value={18} color="#22c55e" />
+              <MiniBar label={pick(lang, "Time savings", "Gain de temps", "توفير الوقت")} value={24} color="#f4c06a" />
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* bottom panels */}
+      <div className="mt-3 grid gap-3 lg:grid-cols-3">
+        <section className={panel}>
+          <h3 className={panelTitle}>{pick(lang, "Performance overview", "Aperçu des performances", "نظرة على الأداء")}</h3>
+          <div className="mt-3 space-y-3">
+            <MiniBar label={pick(lang, "On-time delivery", "Livraison à l'heure", "التسليم في الوقت")} value={94} color="#22c55e" />
+            <MiniBar label={pick(lang, "Fleet utilisation", "Utilisation de la flotte", "استخدام الأسطول")} value={87} color="#f39c12" />
+            <MiniBar label={pick(lang, "Fill rate", "Taux de remplissage", "نسبة الامتلاء")} value={82} color="#93c5fd" />
+          </div>
+          <p className="mt-3 text-xs text-white/50">{fmt(WEEK_KM.reduce((a, b) => a + b, 0))} km · {fmt(WEEK_COST.reduce((a, b) => a + b, 0))} € {pick(lang, "this week (example)", "cette semaine (exemple)", "هذا الأسبوع (مثال)")}</p>
+        </section>
+        <section className={panel}>
+          <h3 className={panelTitle}>{pick(lang, "Live alerts", "Alertes en direct", "تنبيهات مباشرة")}</h3>
+          <p className="mt-2 text-3xl font-bold text-orange-300">{alerts.length}</p>
+          <p className="text-sm text-white/60">{pick(lang, "1 delay · 1 overdue maintenance · 2 notices", "1 retard · 1 entretien en retard · 2 infos", "تأخير واحد · صيانة متأخرة · إشعاران")}</p>
+          <div className="mt-3"><MiniBar label={pick(lang, "On-time today", "À l'heure aujourd'hui", "في الوقت اليوم")} value={91} color="#f39c12" /></div>
+        </section>
+        <section className={panel}>
+          <h3 className={panelTitle}>{pick(lang, "Alert feed", "Flux d'alertes", "سجل التنبيهات")}</h3>
+          <ul className="mt-3 space-y-2.5 text-sm">
+            {alerts.map((a, i) => (
+              <li key={i} className="flex gap-2.5">
+                <a.icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color: a.color }} />
+                <span className="flex-1 leading-snug">{a.text}<span className="block text-xs text-white/45">{a.time}</span></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      {/* recent shipments strip */}
+      <section className={`${panel} mt-3`}>
+        <h3 className={panelTitle}>{pick(lang, "Recent shipments — tap to locate on the map", "Expéditions récentes — touchez pour localiser", "الشحنات الأخيرة — اضغط لتحديدها على الخريطة")}</h3>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {SHIPMENTS.map(s => (
+            <button key={s.ref} onClick={() => setSelected(s.ref)}
+              className={`rounded-xl p-3 text-left ring-1 transition rtl:text-right ${s.ref === selected ? "bg-white/10 ring-[#f39c12]" : "bg-white/5 ring-white/10 hover:ring-white/30"}`}>
+              <span className="flex items-center justify-between gap-2">
+                <strong className="text-[#f4c06a]">{s.ref}</strong>
+                <StatusBadge status={s.status} lang={lang} />
+              </span>
+              <span className="mt-1 block text-sm font-semibold">{s.from} → {s.to}</span>
+              <span className="mt-2 block"><Progress value={s.progress} /></span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ---------------------------- 2. Suivi ----------------------------- */
 
 function Suivi({ lang }: { lang: Lang }) {
   const [selected, setSelected] = useState(SHIPMENTS[0].ref);
@@ -669,28 +747,38 @@ export default function Pro() {
           "بيانات تجريبية (مثال) — مشروع مدرسي، لا شركة حقيقية ولا تسجيل دخول.")}
       </p>
 
-      <nav className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label={pick(lang, "Pro modules", "Modules pro", "الوحدات")}>
-        {MODULES.map(m => (
-          <button key={m.id} onClick={() => choose(m.id)} aria-pressed={active === m.id}
-            className={`rounded-2xl p-4 text-left ring-1 transition rtl:text-right ${active === m.id
-              ? "bg-[#162c66] text-white ring-[#162c66]"
-              : "bg-white ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]"}`}>
-            <m.icon className={`h-6 w-6 ${active === m.id ? "text-[#f4c06a]" : "text-[#1e3a8a] dark:text-[#f4c06a]"}`} />
-            <strong className="mt-2 block leading-snug">{pick(lang, m.title[0], m.title[1], m.title[2])}</strong>
-            <span className={`mt-1 block text-xs leading-snug ${active === m.id ? "text-white/75" : "text-[#64748b] dark:text-[#94a3b8]"}`}>
-              {pick(lang, m.sub[0], m.sub[1], m.sub[2])}
-            </span>
-          </button>
-        ))}
-      </nav>
-
-      <div className="mt-6">
-        {active === "dashboard" && <Dashboard lang={lang} />}
-        {active === "suivi" && <Suivi lang={lang} />}
-        {active === "tournees" && <Tournees lang={lang} />}
-        {active === "flotte" && <Flotte lang={lang} />}
-        {active === "rentabilite" && <Rentabilite lang={lang} />}
-        {active === "documents" && <DocumentsPro lang={lang} />}
+      <div className="mt-8 grid gap-5 lg:grid-cols-[230px_1fr]">
+        {/* Left sidebar nav (TMS style); horizontal scroll on mobile */}
+        <nav className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
+          aria-label={pick(lang, "Pro modules", "Modules pro", "الوحدات")}>
+          {MODULES.map(m => (
+            <button key={m.id} onClick={() => choose(m.id)} aria-pressed={active === m.id}
+              className={`flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-left ring-1 transition rtl:text-right lg:w-full ${active === m.id
+                ? "bg-[#162c66] text-white ring-[#162c66]"
+                : "bg-white ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]"}`}>
+              <m.icon className={`h-5 w-5 shrink-0 ${active === m.id ? "text-[#f4c06a]" : "text-[#1e3a8a] dark:text-[#f4c06a]"}`} />
+              <span>
+                <strong className="block leading-snug">{pick(lang, m.title[0], m.title[1], m.title[2])}</strong>
+                <span className={`hidden text-xs leading-snug lg:block ${active === m.id ? "text-white/70" : "text-[#64748b] dark:text-[#94a3b8]"}`}>
+                  {pick(lang, m.sub[0], m.sub[1], m.sub[2])}
+                </span>
+              </span>
+            </button>
+          ))}
+          <p className="hidden rounded-xl bg-[#f8fafc] p-3 text-xs leading-relaxed text-[#64748b] ring-1 ring-[#e2e8f0] lg:block dark:bg-[#1e293b] dark:text-[#94a3b8] dark:ring-[#334155]">
+            {pick(lang, "All figures are classroom examples, not a real company.",
+              "Tous les chiffres sont des exemples de classe, pas une vraie entreprise.",
+              "كل الأرقام أمثلة صفية، ليست شركة حقيقية.")}
+          </p>
+        </nav>
+        <div className="min-w-0">
+          {active === "dashboard" && <Dashboard lang={lang} />}
+          {active === "suivi" && <Suivi lang={lang} />}
+          {active === "tournees" && <Tournees lang={lang} />}
+          {active === "flotte" && <Flotte lang={lang} />}
+          {active === "rentabilite" && <Rentabilite lang={lang} />}
+          {active === "documents" && <DocumentsPro lang={lang} />}
+        </div>
       </div>
     </div>
   );
