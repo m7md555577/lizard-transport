@@ -664,7 +664,7 @@ function DocumentsPro({ lang }: { lang: Lang }) {
           <div className="pro-doc-print rounded-2xl bg-white p-6 text-[#0f172a] ring-1 ring-[#e2e8f0] dark:ring-[#334155] sm:p-8">
             <header className="flex flex-wrap items-start justify-between gap-3 border-b-[3px] border-[#1e3a8a] pb-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#162c66]">Lazard Transport — Lycée Simon Lazard</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#162c66]">Lazard Transport</p>
                 <h3 className="mt-1 text-2xl font-bold text-[#1e3a8a]">{doc.title}</h3>
               </div>
               <p className="rounded-md bg-[#fef3c7] px-2.5 py-1 text-xs font-bold text-[#92400e]">
@@ -703,9 +703,9 @@ function DocumentsPro({ lang }: { lang: Lang }) {
                 <div className="mt-10 border-t border-[#cbd5e1]" /></div>
             </div>
             <footer className="mt-8 border-t-2 border-[#162c66] pt-3 text-xs text-[#64748b]">
-              {pick(lang, "School project example generated on Lazard Transport. Real CMR / invoices follow official forms.",
-                "Exemple de projet scolaire généré sur Lazard Transport. Les vrais CMR et factures suivent les formulaires officiels.",
-                "مثال مشروع مدرسي من موقع Lazard Transport. الوثائق الرسمية تتبع نماذج رسمية.")}
+              {pick(lang, "Example generated on Lazard Transport. Real CMR / invoices follow official forms.",
+                "Exemple généré sur Lazard Transport. Les vrais CMR et factures suivent les formulaires officiels.",
+                "مثال من موقع Lazard Transport. الوثائق الرسمية تتبع نماذج رسمية.")}
             </footer>
           </div>
         </div>
@@ -728,7 +728,7 @@ function ModuleHead({ title, sub, lang }: { title: [string, string, string]; sub
       </div>
       <span className="inline-flex items-center gap-1.5 rounded-md bg-[#fef3c7] px-2.5 py-1 text-xs font-bold text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]">
         <AlertTriangle className="h-3.5 w-3.5" />
-        {pick(lang, "Demo data (example) — school project", "Données d'exemple — projet scolaire", "بيانات تجريبية (مثال) — مشروع مدرسي")}
+        {pick(lang, "Demo data (example)", "Données d'exemple", "بيانات تجريبية (مثال)")}
       </span>
     </div>
   );

@@ -73,7 +73,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
   const [d, setD] = useState<CMRData>({
     senderName: "", senderAddress: "", senderCountry: "France", senderPhone: "",
     receiverName: "", receiverAddress: "", receiverCountry: "",
-    carrierName: "Lazard Transport (projet scolaire)", carrierAddress: "Lycée Simon Lazard, France",
+    carrierName: "Lazard Transport", carrierAddress: "Sarreguemines, France",
     loadingPlace: "", loadingDate: today(),
     deliveryPlace: "", goodsDesc: "", pallets: "", weight: "", volume: "",
     driverName: "", vehicleReg: "",
@@ -84,7 +84,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
   const generate = () => {
     const body = `
       <div class="header">
-        <div class="logo-block">Lazard Transport<span>Lycée Simon Lazard — School project</span></div>
+        <div class="logo-block">Lazard Transport<span>Document d’exemple</span></div>
         <div style="text-align:right">
           <div class="badge">CMR</div>
           <div class="ref" style="margin-top:4px">${L("Ref", "Réf")} : ${ref.current}</div>
@@ -141,7 +141,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
         <div class="sig-box">${L("Carrier signature & stamp", "Signature et cachet du transporteur")}<br/><br/><br/></div>
         <div class="sig-box">${L("Consignee signature & stamp", "Signature et cachet du destinataire")}<br/><br/><br/></div>
       </div>
-      <div class="footer">⚠️ ${L("School project document — Lazard Transport, Lycée Simon Lazard. Not a legally binding document.", "Document scolaire — Lazard Transport, Lycée Simon Lazard. Document non contractuel.")}</div>
+      <div class="footer">⚠️ ${L("Example document — not legally binding.", "Document d’exemple — non contractuel.")}</div>
     `;
     printDoc(`CMR ${ref.current} — Lazard Transport`, body);
     onGenerate(ref.current);
@@ -181,7 +181,7 @@ function CMRTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; lang:
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
         <h3 className="font-bold text-[#1e3a8a] dark:text-blue-300 mb-4">1. {L("Sender (Consignor)", "Expéditeur (Chargeur)")}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {f("senderName", "Company name", "Raison sociale", "Lazard Transport (projet scolaire)")}
+          {f("senderName", "Company name", "Raison sociale", "Lazard Transport")}
           {f("senderPhone", "Phone", "Téléphone", "")}
           {f("senderAddress", "Address", "Adresse", "10 Rue de la Logistique, Paris")}
           {f("senderCountry", "Country", "Pays", "France")}
@@ -276,7 +276,7 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
   const generate = () => {
     const body = `
       <div class="header">
-        <div class="logo-block">Lazard Transport<span>Lycée Simon Lazard — School project</span></div>
+        <div class="logo-block">Lazard Transport<span>Document d’exemple</span></div>
         <div style="text-align:right">
           <div class="badge">${L("QUOTATION", "DEVIS")}</div>
           <div class="ref" style="margin-top:4px">${L("Ref", "Réf")} : ${ref.current}</div>
@@ -319,7 +319,7 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
         </div>
         <div class="sig-box">${L("Lazard Transport stamp & signature", "Cachet et signature Lazard Transport")}<br/><br/><br/></div>
       </div>
-      <div class="footer">⚠️ ${L("School project quotation — Lazard Transport, Lycée Simon Lazard. Not a legally binding document.", "Devis scolaire — Lazard Transport, Lycée Simon Lazard. Document non contractuel.")}</div>
+      <div class="footer">⚠️ ${L("Example quotation — not legally binding.", "Devis d’exemple — non contractuel.")}</div>
     `;
     printDoc(`${L("Quotation", "Devis")} ${ref.current} — Lazard Transport`, body);
     onGenerate(ref.current);
@@ -438,7 +438,7 @@ function DeliveryTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; 
     const rows = items.map(it => `<tr><td>${it.description}</td><td style="text-align:center">${it.qty}</td><td>${it.unit}</td><td style="text-align:center">☐</td></tr>`).join("");
     const body = `
       <div class="header">
-        <div class="logo-block">Lazard Transport<span>Lycée Simon Lazard — School project</span></div>
+        <div class="logo-block">Lazard Transport<span>Document d’exemple</span></div>
         <div style="text-align:right">
           <div class="badge">${L("DELIVERY NOTE", "BON DE LIVRAISON")}</div>
           <div class="ref" style="margin-top:4px">${L("Ref", "Réf")} : ${ref.current}</div>
@@ -469,7 +469,7 @@ function DeliveryTab({ onGenerate, lang }: { onGenerate: (ref: string) => void; 
         <div class="sig-box">${L("Customer signature", "Signature client")}<br/><br/><br/></div>
         <div class="sig-box">${L("Date & time of delivery", "Date et heure de livraison")}<br/><br/><br/></div>
       </div>
-      <div class="footer">⚠️ ${L("School project document — Lazard Transport, Lycée Simon Lazard. Not a legally binding document.", "Document scolaire — Lazard Transport, Lycée Simon Lazard. Document non contractuel.")}</div>
+      <div class="footer">⚠️ ${L("Example document — not legally binding.", "Document d’exemple — non contractuel.")}</div>
     `;
     printDoc(`${L("Delivery Note", "Bon de livraison")} ${ref.current} — Lazard Transport`, body);
     onGenerate(ref.current);

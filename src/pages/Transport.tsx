@@ -616,9 +616,9 @@ export default function Transport() {
                 : <>{L("Calculate distance, cost and schedule", "Calculer distance, prix et planning", "احسب المسافة والسعر والجدول")}<ArrowRight className="h-5 w-5" /></>}
             </button>
             <p className="mt-3 text-center text-xs text-[#64748b] dark:text-[#cbd5e1]">
-              {L("Route by OSRM, places by OpenStreetMap (Nominatim). School project: estimates only, not a quote.",
-                 "Itinéraire OSRM, lieux OpenStreetMap (Nominatim). Projet scolaire : estimations uniquement, pas un devis.",
-                 "المسار عبر OSRM والأماكن عبر OpenStreetMap. مشروع مدرسي: تقديرات فقط، ليست عرض سعر.")}
+              {L("Route by OSRM, places by OpenStreetMap (Nominatim). Estimates only, not a quote.",
+                 "Itinéraire OSRM, lieux OpenStreetMap (Nominatim). Estimations uniquement, pas un devis.",
+                 "المسار عبر OSRM والأماكن عبر OpenStreetMap. تقديرات فقط، ليست عرض سعر.")}
             </p>
           </div>
         </section>
@@ -765,8 +765,8 @@ export default function Transport() {
               <h3 className="flex items-center gap-2 font-bold"><Clock3 className="h-5 w-5 text-[#1e3a8a] dark:text-[#f4c06a]" />{L("Planned tracking", "Suivi prévisionnel", "التتبع المخطط")}</h3>
               <p className="mt-1 text-xs text-[#64748b] dark:text-[#cbd5e1]">
                 {L("Planned milestones from your trip — this school site has no live GPS tracking.",
-                   "Étapes prévisionnelles de votre trajet — ce site scolaire n'a pas de suivi GPS en direct.",
-                   "مراحل مخططة من رحلتك — لا يوجد تتبع GPS مباشر في هذا الموقع المدرسي.")}
+                   "Étapes prévisionnelles de votre trajet — pas de suivi GPS en direct.",
+                   "مراحل مخططة من رحلتك — لا يوجد تتبع GPS مباشر هنا.")}
               </p>
               {schedule ? (
                 <ol className="mt-4 space-y-3">
@@ -1099,7 +1099,7 @@ export default function Transport() {
       {route && schedule && (
         <article className="trip-print" aria-hidden="true">
           <header>
-            <p className="trip-print-kicker">Lazard Transport · Lycée Simon Lazard</p>
+            <p className="trip-print-kicker">Lazard Transport</p>
             <h1>{L("Trip quote & driver plan", "Devis de trajet et planning chauffeur", "عرض الرحلة وجدول السائق")}</h1>
             <p>{route.from.label} → {route.to.label}{roundTrip ? ` → ${route.from.label} (${L("round trip", "aller-retour", "ذهاب وعودة")})` : ""}</p>
           </header>
@@ -1129,7 +1129,7 @@ export default function Transport() {
               })}
             </ol>
           </section>
-          <footer>{L("School project — pedagogical estimate only, not a carrier quote or legal advice. Check Regulation (EC) No 561/2006, the tachograph, tolls and real prices.", "Projet scolaire — estimation pédagogique uniquement, pas un devis transporteur ni un avis juridique. Vérifiez le règlement (CE) n° 561/2006, le tachygraphe, les péages et les prix réels.", "مشروع مدرسي — تقدير تعليمي فقط، ليس عرض ناقل ولا استشارة قانونية. تحقق من اللائحة 561/2006 والتاكوغراف والرسوم والأسعار الحقيقية.")}</footer>
+          <footer>{L("Estimate only, not a carrier quote or legal advice. Check Regulation (EC) No 561/2006, the tachograph, tolls and real prices.", "Estimation uniquement, pas un devis transporteur ni un avis juridique. Vérifiez le règlement (CE) n° 561/2006, le tachygraphe, les péages et les prix réels.", "تقدير فقط، ليس عرض ناقل ولا استشارة قانونية. تحقق من اللائحة 561/2006 والتاكوغراف والرسوم والأسعار الحقيقية.")}</footer>
         </article>
       )}
       </div>

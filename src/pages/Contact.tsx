@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GraduationCap, Info, MapPin, Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Info, Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { t } from "@/lib/translations";
 
@@ -61,16 +61,12 @@ export default function Contact() {
           <div className="bg-[#1e3a8a] dark:bg-slate-800 text-white rounded-2xl p-6 border dark:border-slate-700 transition-colors">
             <img src="/logo.png" alt="Logo" className="w-16 h-16 object-contain rounded-full mb-4" />
             <h2 className="font-bold text-lg">Lazard Transport</h2>
-            <p className="text-blue-200 dark:text-blue-400 text-sm mt-1">{lang === "ar" ? "مشروع مدرسي · ثانوية سيمون لازار · 2025-2026" : lang === "en" ? "School project · Lycée Simon Lazard · 2025-2026" : "Projet scolaire · Lycée Simon Lazard · 2025-2026"}</p>
             <p className="text-slate-300 text-sm mt-3 leading-relaxed">{t[lang].footer.desc}</p>
           </div>
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 space-y-4 transition-colors">
             {[
-              { icon: <MapPin className="w-4 h-4 text-[#1e3a8a] dark:text-blue-400" />, label: tx.schoolLabel, val: "Lycée Simon Lazard\nSarreguemines, France" },
-              { icon: <GraduationCap className="w-4 h-4 text-[#1e3a8a] dark:text-blue-400" />, label: lang === "ar" ? "المشروع" : lang === "en" ? "Project" : "Projet",
-                val: lang === "ar" ? "مشروع مدرسي — بكالوريا مهنية في النقل، 2025-2026" : lang === "en" ? "School project — Bac Pro Transport, 2025-2026" : "Projet scolaire — Bac Pro Transport, 2025-2026" },
               { icon: <Info className="w-4 h-4 text-[#1e3a8a] dark:text-blue-400" />, label: lang === "ar" ? "ملاحظة" : lang === "en" ? "Please note" : "À noter",
-                val: lang === "ar" ? "ليست شركة نقل: لا رقم هاتف تجاري. رسائل النموذج تصل إلى بريد المشروع المدرسي فقط." : lang === "en" ? "Not a transport company: no business phone number. Form messages go to the school project inbox only." : "Ce n'est pas une entreprise de transport : aucun numéro commercial. Les messages du formulaire arrivent uniquement dans la boîte du projet scolaire." },
+                val: lang === "ar" ? "ليست شركة نقل: لا رقم هاتف تجاري، والرسائل تصل بالبريد فقط." : lang === "en" ? "Not a transport company: no business phone number, messages arrive by email only." : "Pas une entreprise de transport : aucun numéro commercial, les messages arrivent par email uniquement." },
             ].map(({ icon, label, val }) => (
               <div key={label} className="flex items-start gap-3">
                 <div className="w-9 h-9 bg-blue-50 dark:bg-slate-700 rounded-lg flex items-center justify-center flex-shrink-0">{icon}</div>

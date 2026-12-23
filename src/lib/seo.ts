@@ -16,7 +16,7 @@ const ROUTES: Record<string, RouteSeo> = {
   "/": {
     title: "Lazard Transport — Outils de transport et de logistique | Bac Pro",
     description:
-      "Outils gratuits Bac Pro transport et logistique : calcul du prix et du coût de transport routier, Incoterms 2020, temps de conduite et repos du chauffeur, ADR, CMR, glossaire. Projet du Lycée Simon Lazard, Sarreguemines.",
+      "Outils gratuits Bac Pro transport et logistique : calcul du prix et du coût de transport routier, Incoterms 2020, temps de conduite et repos du chauffeur, ADR, CMR, glossaire.",
   },
   "/transport": {
     title: "Transport routier : prix, itinéraire, chauffeur, Incoterms 2020 | Lazard Transport",
@@ -29,9 +29,9 @@ const ROUTES: Record<string, RouteSeo> = {
       "Glossaire logistique Bac Pro en français, anglais et arabe, classes ADR des marchandises dangereuses, documents de transport (CMR), calculateurs LDM, volume, poids taxable, CO₂ et quiz de révision.",
   },
   "/contact": {
-    title: "Contact | Lazard Transport — Lycée Simon Lazard",
+    title: "Contact | Lazard Transport",
     description:
-      "Contacter l'équipe du projet scolaire Lazard Transport du Lycée Simon Lazard à Sarreguemines, Bac Pro Organisation du transport de marchandises.",
+      "Contacter Lazard Transport : question, correction ou suggestion sur les outils de transport et de logistique.",
   },
   "/blog": {
     title: "Blog transport et logistique — révisions Bac Pro | Lazard Transport",

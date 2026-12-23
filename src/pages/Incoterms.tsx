@@ -528,9 +528,9 @@ export default function Incoterms() {
       </div>
 
       <p className="mt-8 text-xs text-[#64748b] dark:text-[#cbd5e1]">
-        {L("Educational summary for a school project — not legal advice. Incoterms® is a trademark of the International Chamber of Commerce (ICC); the official text is “Incoterms® 2020”.",
-           "Résumé pédagogique pour un projet scolaire — pas un avis juridique. Incoterms® est une marque de la Chambre de commerce internationale (CCI) ; le texte officiel est « Incoterms® 2020 ».",
-           "ملخص تعليمي لمشروع مدرسي — ليس استشارة قانونية. Incoterms® علامة لغرفة التجارة الدولية؛ النص الرسمي هو «Incoterms® 2020».")}
+        {L("Simplified summary — not legal advice. Incoterms® is a trademark of the International Chamber of Commerce (ICC); the official text is “Incoterms® 2020”.",
+           "Résumé simplifié — pas un avis juridique. Incoterms® est une marque de la Chambre de commerce internationale (CCI) ; le texte officiel est « Incoterms® 2020 ».",
+           "ملخص مبسط — ليس استشارة قانونية. Incoterms® علامة لغرفة التجارة الدولية؛ النص الرسمي هو «Incoterms® 2020».")}
       </p>
     </div>
   );

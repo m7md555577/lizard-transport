@@ -105,7 +105,7 @@ check("game collision",!canPlace(new Set([5]),5)&&canPlace(new Set([5]),6)&&!can
 check("transport monde alias",resolveTransportSection("monde")==="monde"&&resolveTransportSection("world")==="monde");
 check("logistique jeu alias",resolveLogistiqueSection("jeu")==="entrainement"&&resolveLogistiqueSection("game")==="entrainement");
 const cookie=readFileSync(new URL("../src/components/CookieNotice.tsx",import.meta.url),"utf8");
-check("cookie notice honest",cookie.includes("no tracking")&&cookie.includes("local storage")&&cookie.includes("tous droits réservés"));
+check("cookie notice honest",cookie.includes("no tracking")&&cookie.includes("local storage"));
 const home=readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8");
 check("globe lazy on home",home.includes('lazy(() => import("@/components/Globe"))'));
 
@@ -187,7 +187,7 @@ check("pro map real osm",pro.includes("tile.openstreetmap.org"));
 check("old /pro redirects to merged sections",app.includes('path="/pro"')&&app.includes("/transport?section=suivi")&&app.includes("/transport?section=chauffeur")&&!app.includes("section=pro"));
 check("home links dashboard overview",readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('href: "/transport", icon: LayoutDashboard'));
 check("sitemap has suivi, no pro",(()=>{const x=readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8");return x.includes("transport?section=suivi")&&!x.includes("section=pro")})());
-check("footer links dashboard",readFileSync(new URL("../src/components/Footer.tsx",import.meta.url),"utf8").includes("Tableau de bord"));
+check("footer links blog",readFileSync(new URL("../src/components/Footer.tsx",import.meta.url),"utf8").includes('href="/blog"'));
 check("home tools deduped (no suivi card)",!readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('section=suivi'));
 check("pro truck markers not dots",pro.includes("truckIcon")&&pro.includes("truck-marker")&&!pro.includes("CircleMarker"));
 check("module heads tidy",pro.includes("ModuleHead")&&pro.includes("rounded-md bg-[#fef3c7]"));

@@ -125,7 +125,7 @@ export default function Home() {
             <div className="alive-enter mb-6 flex items-center gap-4">
               <img src="/logo.png" alt="Logo Lazard Transport" className="alive-logo-float h-16 w-16 rounded-full object-contain md:h-20 md:w-20" />
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
-                {pick(lang, "Lycée Simon Lazard, Sarreguemines · Bac Pro Transport", "Lycée Simon Lazard, Sarreguemines · Bac Pro Transport", "ثانوية سيمون لازار، سارغومين · بكالوريا مهنية في النقل")}
+                {pick(lang, "Transport · Logistics", "Transport · Logistique", "النقل · اللوجستيك")}
               </p>
             </div>
             <h1 className="alive-enter text-4xl font-bold leading-[1.05] text-[#0f172a] dark:text-[#f8fafc] md:text-6xl" style={{ animationDelay: "120ms" }}>
@@ -139,9 +139,9 @@ export default function Home() {
             <p className="alive-enter mt-5 max-w-xl text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]" style={{ animationDelay: "300ms" }}>
               {pick(
                 lang,
-                "A class website from Lycée Simon Lazard in Sarreguemines. It brings together the calculations and documents we use in Bac Pro Organisation du transport de marchandises: pallets, routes, driver times, Incoterms and the CMR.",
-                "Un site de classe du Lycée Simon Lazard, à Sarreguemines. Il regroupe les calculs et les documents utilisés en Bac Pro Organisation du transport de marchandises : palettes, itinéraires, temps du chauffeur, Incoterms et CMR.",
-                "موقع صفي من ثانوية سيمون لازار في سارغومين. يجمع الحسابات والوثائق التي نستخدمها في البكالوريا المهنية لتنظيم نقل البضائع: المنصات والمسارات وأوقات السائق والإنكوترمز ووثيقة CMR."
+                "The calculations and documents of transport, in one place: pallets, routes, driver times, Incoterms and the CMR.",
+                "Les calculs et les documents du transport, au même endroit : palettes, itinéraires, temps du chauffeur, Incoterms et CMR.",
+                "حسابات ووثائق النقل في مكان واحد: المنصات والمسارات وأوقات السائق والإنكوترمز ووثيقة CMR."
               )}
             </p>
             <div className="alive-enter mt-8 flex flex-wrap gap-3" style={{ animationDelay: "400ms" }}>

@@ -33,7 +33,6 @@ export default function CookieNotice() {
   };
 
   if (!visible) return null;
-  const year = new Date().getFullYear();
 
   return (
     <aside
@@ -46,13 +45,9 @@ export default function CookieNotice() {
         {L("Cookies & privacy", "Cookies et confidentialité", "ملفات تعريف الارتباط والخصوصية")}
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
-        {L("This school site uses no tracking or advertising cookies. It only keeps, in your browser's local storage, your language and theme preferences, saved trips and game scores. Map and route tools call OpenStreetMap/OSRM when you use them.",
-           "Ce site scolaire n'utilise aucun cookie de suivi ou de publicité. Il conserve seulement, dans le stockage local de votre navigateur, vos préférences de langue et de thème, vos trajets sauvegardés et vos scores de jeu. Les outils carte et itinéraire appellent OpenStreetMap/OSRM quand vous les utilisez.",
-           "هذا الموقع المدرسي لا يستخدم ملفات تتبع أو إعلانات. يحتفظ فقط، في التخزين المحلي لمتصفحك، بتفضيلات اللغة والمظهر ورحلاتك المحفوظة ونتائج الألعاب. أدوات الخريطة والمسار تتصل بـ OpenStreetMap/OSRM عند استخدامها.")}
-      </p>
-      <p className="mt-2 text-xs text-[#64748b] dark:text-[#cbd5e1]">
-        © {year} Lazard Transport — Lycée Simon Lazard ·{" "}
-        {L("school project, all rights reserved.", "projet scolaire, tous droits réservés.", "مشروع مدرسي، جميع الحقوق محفوظة.")}
+        {L("This site uses no tracking or advertising cookies. It only keeps, in your browser's local storage, your language and theme preferences, saved trips and game scores. Map and route tools call OpenStreetMap/OSRM when you use them.",
+           "Ce site n'utilise aucun cookie de suivi ou de publicité. Il conserve seulement, dans le stockage local de votre navigateur, vos préférences de langue et de thème, vos trajets sauvegardés et vos scores de jeu. Les outils carte et itinéraire appellent OpenStreetMap/OSRM quand vous les utilisez.",
+           "هذا الموقع لا يستخدم ملفات تتبع أو إعلانات. يحتفظ فقط، في التخزين المحلي لمتصفحك، بتفضيلات اللغة والمظهر ورحلاتك المحفوظة ونتائج الألعاب. أدوات الخريطة والمسار تتصل بـ OpenStreetMap/OSRM عند استخدامها.")}
       </p>
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={() => choose("ok")}

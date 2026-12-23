@@ -67,10 +67,10 @@ export default function SchoolNotice() {
             </h2>
 
             <div className="mt-3 space-y-2 text-sm leading-6 text-slate-700 dark:text-slate-200 sm:text-[15px]">
-              <p>{L("This website was made as a Bac Pro Transport school project for 2025-2026, at Lycée Simon Lazard in Sarreguemines.", "Ce site web a été réalisé dans le cadre d’un projet scolaire de Bac Pro Transport, année 2025-2026, au Lycée Simon Lazard à Sarreguemines.", "أُنشئ هذا الموقع ضمن مشروع مدرسي للبكالوريا المهنية في النقل لسنة 2025-2026، في ثانوية سيمون لازار بسارغومين.")}</p>
-              <p>{L("It is for learning and class work. The prices and times shown are examples, not offers from a transport company.", "Il sert à apprendre et à travailler en classe. Les prix et les délais affichés sont des exemples, pas des offres d’une entreprise de transport.", "هو مخصص للتعلم والعمل الصفي. الأسعار والآجال المعروضة أمثلة، وليست عروضًا من شركة نقل.")}</p>
+              <p>{L("Welcome to Lazard Transport.", "Bienvenue sur Lazard Transport.", "أهلاً بك في لازار للنقل.")}</p>
+              <p>{L("Prices and times shown are examples only, not offers from a transport company.", "Les prix et les délais affichés sont des exemples, pas des offres d’une entreprise de transport.", "الأسعار والآجال المعروضة أمثلة فقط، وليست عروضًا من شركة نقل.")}</p>
               <p className="pt-1 font-semibold text-[#162c66] dark:text-blue-200">
-                {L("Project by:", "Projet réalisé par :", "المشروع من إعداد:")}<br />
+                {L("By:", "Par :", "من إعداد:")}<br />
                 Hussein Ali Mohamed
               </p>
             </div>
