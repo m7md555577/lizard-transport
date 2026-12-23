@@ -21,7 +21,7 @@ const ROUTES: Record<string, RouteSeo> = {
   "/transport": {
     title: "Transport routier : prix, itinéraire, chauffeur, Incoterms 2020 | Lazard Transport",
     description:
-      "Calculer un transport routier : prix d'un envoi de palettes, distance et itinéraire, temps de conduite et repos du chauffeur, tableau des Incoterms 2020, suivi d'expédition et outils pro : tableau de bord, tournées, flotte, rentabilité.",
+      "Calculer un transport routier : prix d'un envoi de palettes, distance et itinéraire, rentabilité, temps de conduite et repos du chauffeur, tableau des Incoterms 2020, suivi d'expédition, tableau de bord, tournées et flotte.",
   },
   "/logistique": {
     title: "Logistique : glossaire, ADR, documents CMR, LDM et quiz Bac Pro | Lazard Transport",

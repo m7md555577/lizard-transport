@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, MapPin, Route, Truck, Calculator, FileText,
-  Package, Gauge, Euro, TrendingUp, Plus, Trash2, Printer, CheckCircle2,
+  MapPin, Truck, FileText, Plus, Trash2, Printer, CheckCircle2,
   AlertTriangle, Clock,
 } from "lucide-react";
 import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from "react-leaflet";
@@ -80,7 +79,7 @@ const isoInDays = (days: number) => {
 
 function Card({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl bg-white p-5 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155] ${className}`}>
+    <section className={`rounded-xl bg-white p-5 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155] ${className}`}>
       {title && <h3 className="mb-4 text-base font-bold">{title}</h3>}
       {children}
     </section>
@@ -169,10 +168,10 @@ function Dashboard({ lang }: { lang: Lang }) {
     { icon: CheckCircle2, color: "#34d399", text: pick(lang, "LT-1039 delivered in Metz, signed", "LT-1039 livrée à Metz, signée", "LT-1039 سُلّمت في ميتز ووقّعت"), time: pick(lang, "2 h ago", "il y a 2 h", "قبل ساعتين") },
     { icon: Clock, color: "#93c5fd", text: pick(lang, "LT-02 service due in 12 days", "Révision LT-02 dans 12 jours", "مراجعة LT-02 بعد 12 يومًا"), time: pick(lang, "today", "aujourd'hui", "اليوم") },
   ];
-  const panel = "rounded-2xl bg-[#16213d] p-4 ring-1 ring-white/10";
+  const panel = "rounded-xl bg-[#16213d] p-4 ring-1 ring-white/10";
   const panelTitle = "text-xs font-bold uppercase tracking-[0.14em] text-white/60";
   return (
-    <div className="overflow-hidden rounded-3xl bg-[#0f1117] p-3 text-white ring-1 ring-[#1e3a8a]/60 sm:p-4">
+    <div className="overflow-hidden rounded-2xl bg-[#0f1117] p-3 shadow-sm text-white ring-1 ring-[#1e3a8a]/60 sm:p-4">
       {/* top strip */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="flex items-center gap-3">
@@ -191,7 +190,7 @@ function Dashboard({ lang }: { lang: Lang }) {
 
       <div className="grid gap-3 xl:grid-cols-[1fr_300px]">
         {/* central map */}
-        <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/10">
+        <div className="relative overflow-hidden rounded-xl ring-1 ring-white/10">
           <MapContainer center={[49.05, 6.55]} zoom={8} scrollWheelZoom={false} style={{ height: 460, width: "100%", background: "#0f1117" }}>
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" className="osm-tiles-dark" />
@@ -487,7 +486,7 @@ function Flotte({ lang }: { lang: Lang }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {FLEET.map(v => (
-          <article key={v.id} className="rounded-2xl bg-white p-5 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
+          <article key={v.id} className="rounded-xl bg-white p-5 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-lg font-bold text-[#1e3a8a] dark:text-[#f4c06a]">{v.id}</h3>
@@ -516,15 +515,17 @@ function Flotte({ lang }: { lang: Lang }) {
 
 /* ----------------------- 5. Rentabilité ---------------------------- */
 
-function Rentabilite({ lang }: { lang: Lang }) {
-  const [distance, setDistance] = useState(420);
+function Rentabilite({ lang, initialDistanceKm, initialPriceEur }: {
+  lang: Lang; initialDistanceKm?: number; initialPriceEur?: number;
+}) {
+  const [distance, setDistance] = useState(initialDistanceKm && initialDistanceKm > 0 ? initialDistanceKm : 420);
   const [consumption, setConsumption] = useState(28);
   const [fuelPrice, setFuelPrice] = useState(1.72);
   const [tolls, setTolls] = useState(64);
   const [wage, setWage] = useState(16);
   const [hours, setHours] = useState(7.5);
   const [other, setOther] = useState(35);
-  const [price, setPrice] = useState(780);
+  const [price, setPrice] = useState(initialPriceEur && initialPriceEur > 0 ? Math.round(initialPriceEur) : 780);
   const r = tripProfit({
     distanceKm: distance, consumptionL100: consumption, fuelPriceEur: fuelPrice,
     tollsEur: tolls, wageEurPerHour: wage, hours, otherEur: other, priceChargedEur: price,
@@ -713,86 +714,108 @@ function DocumentsPro({ lang }: { lang: Lang }) {
   );
 }
 
-/* --------------------------- Page shell ---------------------------- */
+/* ------------- Individual modules, merged into their sections ------------- */
+/* No grouped "Outils pro" shell: each module lives with what it relates to
+   (dashboard on the Transport overview, suivi with the trip map, tournées +
+   flotte with the driver, rentabilité with price, documents with Incoterms). */
 
-const MODULES = [
-  { id: "dashboard", icon: LayoutDashboard, title: ["Dashboard", "Tableau de bord", "لوحة القيادة"], sub: ["KPIs, charts, recent shipments", "Indicateurs, graphiques, expéditions", "مؤشرات ورسوم وشحنات"] },
-  { id: "suivi", icon: MapPin, title: ["Shipment tracking", "Suivi des transports", "تتبع الشحنات"], sub: ["Interactive map + statuses", "Carte interactive et statuts", "خريطة تفاعلية وحالات"] },
-  { id: "tournees", icon: Route, title: ["Route optimisation", "Optimisation des tournées", "تحسين المسارات"], sub: ["Best order, km, time, fuel", "Meilleur ordre, km, temps, carburant", "أفضل ترتيب ومسافة ووقت ووقود"] },
-  { id: "flotte", icon: Truck, title: ["Fleet management", "Gestion de flotte", "إدارة الأسطول"], sub: ["Maintenance, insurance, inspection", "Entretien, assurance, contrôle technique", "صيانة وتأمين وفحص تقني"] },
-  { id: "rentabilite", icon: Calculator, title: ["Profitability calculator", "Calculateur de rentabilité", "حاسبة الربحية"], sub: ["Costs, net profit, margin", "Coûts, bénéfice net, marge", "تكاليف وربح صافٍ وهامش"] },
-  { id: "documents", icon: FileText, title: ["Document centre", "Espace documentaire", "قسم الوثائق"], sub: ["CMR, delivery note, invoice", "CMR, bon de livraison, facture", "CMR ووثيقة تسليم وفاتورة"] },
-] as const;
-type ModuleId = (typeof MODULES)[number]["id"];
+function ModuleHead({ title, sub, lang }: { title: [string, string, string]; sub: [string, string, string]; lang: Lang }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h3 className="text-xl font-bold text-[#0f172a] dark:text-[#f8fafc]">{pick(lang, title[0], title[1], title[2])}</h3>
+        <p className="mt-1 max-w-2xl text-sm text-[#4b5563] dark:text-[#cbd5e1]">{pick(lang, sub[0], sub[1], sub[2])}</p>
+      </div>
+      <span className="inline-flex items-center gap-1.5 rounded-md bg-[#fef3c7] px-2.5 py-1 text-xs font-bold text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]">
+        <AlertTriangle className="h-3.5 w-3.5" />
+        {pick(lang, "Demo data (example) — school project", "Données d'exemple — projet scolaire", "بيانات تجريبية (مثال) — مشروع مدرسي")}
+      </span>
+    </div>
+  );
+}
 
-export function ProModules() {
+export function DashboardModule() {
   const { lang } = useApp();
-  const [active, setActive] = useState<ModuleId>(() => {
-    const m = new URLSearchParams(window.location.search).get("module");
-    return (MODULES.some(x => x.id === m) ? m : "dashboard") as ModuleId;
-  });
-  const choose = (id: ModuleId) => {
-    setActive(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set("section", "pro");
-    url.searchParams.set("module", id);
-    window.history.replaceState(null, "", url);
-  };
-
   return (
     <div>
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
-        Lazard Transport · {pick(lang, "Professional tools", "Outils pro", "أدوات احترافية")}
-      </p>
-      <h1 className="mt-2 text-2xl font-bold md:text-3xl">
-        {pick(lang, "Like a real transport company", "Comme une vraie entreprise de transport", "مثل شركة نقل حقيقية")}
-      </h1>
-      <p className="mt-3 max-w-3xl text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
-        {pick(lang,
-          "Dashboard, tracking, route optimisation, fleet, profitability and documents — the six tools transport companies use every day, rebuilt for the classroom.",
-          "Tableau de bord, suivi, optimisation des tournées, flotte, rentabilité et documents : les six outils que les entreprises de transport utilisent chaque jour, refaits pour la classe.",
-          "لوحة قيادة وتتبع وتحسين مسارات وأسطول وربحية ووثائق: الأدوات الست التي تستخدمها شركات النقل كل يوم، معاد بناؤها للصف.")}
-      </p>
-      <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#fef3c7] px-3.5 py-1.5 text-sm font-bold text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]">
-        <AlertTriangle className="h-4 w-4" />
-        {pick(lang, "Demo data (example) — school project, no real company, no login.",
-          "Données d'exemple — projet scolaire, aucune vraie entreprise, aucune connexion.",
-          "بيانات تجريبية (مثال) — مشروع مدرسي، لا شركة حقيقية ولا تسجيل دخول.")}
-      </p>
+      <ModuleHead lang={lang}
+        title={["Operations dashboard", "Tableau de bord d'exploitation", "لوحة قيادة العمليات"]}
+        sub={["Fleet, routes, performance and alerts at a glance — like a real transport company.",
+              "Flotte, tournées, performances et alertes en un coup d'œil — comme une vraie entreprise de transport.",
+              "الأسطول والمسارات والأداء والتنبيهات بنظرة واحدة — مثل شركة نقل حقيقية."]} />
+      <Dashboard lang={lang} />
+    </div>
+  );
+}
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[230px_1fr]">
-        {/* Left sidebar nav (TMS style); horizontal scroll on mobile */}
-        <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-col"
-          aria-label={pick(lang, "Pro modules", "Modules pro", "الوحدات")}>
-          {MODULES.map(m => (
-            <button key={m.id} onClick={() => choose(m.id)} aria-pressed={active === m.id}
-              className={`flex items-center gap-2.5 rounded-xl px-3.5 py-3 text-left ring-1 transition rtl:text-right lg:w-full lg:gap-3 lg:px-4 ${active === m.id
-                ? "bg-[#162c66] text-white ring-[#162c66]"
-                : "bg-[#f1f5f9] text-[#0f172a] ring-[#cbd5e1] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc] dark:ring-[#334155]"}`}>
-              <m.icon className={`h-5 w-5 shrink-0 ${active === m.id ? "text-[#f4c06a]" : "text-[#1e3a8a] dark:text-[#f4c06a]"}`} />
-              <span>
-                <strong className="block text-sm leading-snug lg:text-base">{pick(lang, m.title[0], m.title[1], m.title[2])}</strong>
-                <span className={`hidden text-xs leading-snug lg:block ${active === m.id ? "text-white/70" : "text-[#64748b] dark:text-[#94a3b8]"}`}>
-                  {pick(lang, m.sub[0], m.sub[1], m.sub[2])}
-                </span>
-              </span>
-            </button>
-          ))}
-          <p className="hidden rounded-xl bg-[#f8fafc] p-3 text-xs leading-relaxed text-[#64748b] ring-1 ring-[#e2e8f0] lg:block dark:bg-[#1e293b] dark:text-[#94a3b8] dark:ring-[#334155]">
-            {pick(lang, "All figures are classroom examples, not a real company.",
-              "Tous les chiffres sont des exemples de classe, pas une vraie entreprise.",
-              "كل الأرقام أمثلة صفية، ليست شركة حقيقية.")}
-          </p>
-        </nav>
-        <div className="min-w-0">
-          {active === "dashboard" && <Dashboard lang={lang} />}
-          {active === "suivi" && <Suivi lang={lang} />}
-          {active === "tournees" && <Tournees lang={lang} />}
-          {active === "flotte" && <Flotte lang={lang} />}
-          {active === "rentabilite" && <Rentabilite lang={lang} />}
-          {active === "documents" && <DocumentsPro lang={lang} />}
-        </div>
-      </div>
+export function SuiviModule() {
+  const { lang } = useApp();
+  return (
+    <div>
+      <ModuleHead lang={lang}
+        title={["Shipment tracking", "Suivi des transports", "تتبع الشحنات"]}
+        sub={["Example fleet on the map: tap a shipment to highlight its route and status.",
+              "Flotte d'exemple sur la carte : touchez une expédition pour voir son trajet et son statut.",
+              "أسطول تجريبي على الخريطة: اضغط شحنة لإبراز مسارها وحالتها."]} />
+      <Suivi lang={lang} />
+    </div>
+  );
+}
+
+export function TourneesModule() {
+  const { lang } = useApp();
+  return (
+    <div>
+      <ModuleHead lang={lang}
+        title={["Route optimisation", "Optimisation des tournées", "تحسين المسارات"]}
+        sub={["Order the stops of a round trip: best order, distance, time and fuel.",
+              "Ordonnez les arrêts d'une tournée : meilleur ordre, distance, temps et carburant.",
+              "رتّب محطات جولة: أفضل ترتيب ومسافة ووقت ووقود."]} />
+      <Tournees lang={lang} />
+    </div>
+  );
+}
+
+export function FlotteModule() {
+  const { lang } = useApp();
+  return (
+    <div>
+      <ModuleHead lang={lang}
+        title={["Fleet management", "Gestion de flotte", "إدارة الأسطول"]}
+        sub={["Vehicles with maintenance, insurance and technical-inspection due dates.",
+              "Véhicules avec échéances d'entretien, d'assurance et de contrôle technique.",
+              "مركبات مع مواعيد الصيانة والتأمين والفحص التقني."]} />
+      <Flotte lang={lang} />
+    </div>
+  );
+}
+
+export function RentabiliteModule({ initialDistanceKm, initialPriceEur }: {
+  initialDistanceKm?: number; initialPriceEur?: number;
+}) {
+  const { lang } = useApp();
+  return (
+    <div>
+      <ModuleHead lang={lang}
+        title={["Profitability calculator", "Calculateur de rentabilité", "حاسبة الربحية"]}
+        sub={["From the trip price to the net profit: fuel, wage, tolls, margin and break-even.",
+              "Du prix du trajet au bénéfice net : carburant, salaire, péages, marge et prix d'équilibre.",
+              "من سعر الرحلة إلى الربح الصافي: وقود وأجر ورسوم وهامش وسعر تعادل."]} />
+      <Rentabilite lang={lang} initialDistanceKm={initialDistanceKm} initialPriceEur={initialPriceEur} />
+    </div>
+  );
+}
+
+export function DocumentsModule() {
+  const { lang } = useApp();
+  return (
+    <div>
+      <ModuleHead lang={lang}
+        title={["Transport documents", "Documents de transport", "وثائق النقل"]}
+        sub={["Generate a CMR, delivery note or invoice from the sale terms above, then print it.",
+              "Générez un CMR, un bon de livraison ou une facture à partir des conditions ci-dessus, puis imprimez-le.",
+              "أنشئ CMR أو وثيقة تسليم أو فاتورة من الشروط أعلاه ثم اطبعها."]} />
+      <DocumentsPro lang={lang} />
     </div>
   );
 }

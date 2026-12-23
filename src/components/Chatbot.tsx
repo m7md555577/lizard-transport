@@ -140,7 +140,7 @@ interface Message {
 // ═══════════════════════════════════════════════════════════════════════════
 const NAV_ACTIONS: NavAction[] = [
   { emoji: "🚛", label_en: "Transport",          label_fr: "Transport",            label_ar: "النقل",            path: "/transport"                },
-  { emoji: "📍", label_en: "Track Shipment",     label_fr: "Suivre un envoi",      label_ar: "تتبع الشحنة",      path: "/transport?section=pro&module=suivi"      },
+  { emoji: "📍", label_en: "Track Shipment",     label_fr: "Suivre un envoi",      label_ar: "تتبع الشحنة",      path: "/transport?section=suivi"      },
   { emoji: "🧑‍✈️", label_en: "Driver Rules",       label_fr: "Règles chauffeur",     label_ar: "قواعد السائق",     path: "/transport?section=chauffeur"  },
   { emoji: "📦", label_en: "Logistics",          label_fr: "Logistique",           label_ar: "اللوجستيك",        path: "/logistique"               },
   { emoji: "🔧", label_en: "Logistics Tools",    label_fr: "Outils logistiques",   label_ar: "أدوات لوجستية",    path: "/logistique?section=outils"    },

@@ -4,7 +4,7 @@ import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
   AlertCircle, ArrowRight, BedDouble, Calculator, CheckCircle2, Clock3,
-  Coffee, Copy, FileText, LayoutDashboard, FolderOpen, Forklift, Loader2, MapPin, Package, Printer, Route, Save, Scale, Ship, Trash2, Truck,
+  Coffee, Copy, FileText, FolderOpen, Forklift, Loader2, MapPin, Package, Printer, Route, Save, Scale, Ship, Trash2, Truck,
 } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
 import Incoterms from "@/pages/Incoterms";
@@ -12,7 +12,12 @@ import { SectionBar, SectionHub, triText, type HubSection } from "@/components/S
 import { resolveTransportSection, type TransportSection } from "@/lib/sections";
 import TripSimulation from "@/components/TripSimulation";
 const WorldShippingMap = lazy(() => import("@/components/WorldShippingMap"));
-const ProModules = lazy(() => import("@/pages/Pro").then(m => ({ default: m.ProModules })));
+const DashboardModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.DashboardModule })));
+const SuiviModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.SuiviModule })));
+const TourneesModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.TourneesModule })));
+const FlotteModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.FlotteModule })));
+const RentabiliteModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.RentabiliteModule })));
+const DocumentsModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.DocumentsModule })));
 import { compareTrips, downsamplePolyline, estimateCo2Kg, loadSavedTrips, persistSavedTrips, type SavedTrip } from "@/lib/trips";
 import { buildSchedule, type Block, type BlockType, type Schedule } from "@/lib/driverPlan";
 import { pointAlongPolyline, routeStops } from "@/lib/visuals";
@@ -97,27 +102,22 @@ const SECTIONS: HubSection<TransportSection>[] = [
   {
     id: "incoterms", icon: FileText, featured: true,
     label: tri("Incoterms table", "Table des Incoterms", "جدول الإنكوترمز"),
-    description: tri("The 11 rules, who pays what, risk transfer and the simulator.", "Les 11 règles, qui paie quoi, le transfert de risque et le simulateur.", "القواعد الـ11، من يدفع ماذا، انتقال المخاطر والمحاكاة."),
+    description: tri("The 11 rules, who pays what, risk transfer, the simulator and CMR / invoice documents.", "Les 11 règles, qui paie quoi, le transfert de risque, le simulateur et les documents CMR / facture.", "القواعد الـ11، من يدفع ماذا، انتقال المخاطر، المحاكاة ووثائق CMR والفاتورة."),
   },
   {
     id: "trajet", icon: Route,
     label: tri("Trip, distance & price", "Trajet, distance et prix", "الرحلة والمسافة والسعر"),
-    description: tri("Origin, destination, pallets and departure — then distance, estimated price, route map and tracking milestones in one flow.", "Départ, destination, palettes et heure de départ — puis distance, prix estimé, carte du trajet et étapes de suivi dans un seul parcours.", "الانطلاق والوجهة والمنصات ووقت الانطلاق — ثم المسافة والسعر التقديري وخريطة المسار ومراحل التتبع في مسار واحد."),
+    description: tri("Origin, destination, pallets and departure — then distance, price, profitability, route map and tracking in one flow.", "Départ, destination, palettes et heure de départ — puis distance, prix, rentabilité, carte du trajet et suivi dans un seul parcours.", "الانطلاق والوجهة والمنصات ووقت الانطلاق — ثم المسافة والسعر والربحية وخريطة المسار والتتبع في مسار واحد."),
   },
   {
     id: "chauffeur", icon: Truck,
     label: tri("Driver schedule", "Planning chauffeur", "جدول السائق"),
-    description: tri("Driving, breaks and daily rest, day by day.", "Conduite, pauses et repos journalier, jour par jour.", "القيادة والاستراحات والراحة اليومية، يومًا بيوم."),
+    description: tri("Driving, breaks and daily rest, route optimisation and the vehicle fleet.", "Conduite, pauses et repos journalier, optimisation des tournées et flotte de véhicules.", "القيادة والاستراحات والراحة اليومية، تحسين المسارات وأسطول المركبات."),
   },
   {
     id: "monde", icon: Ship,
     label: tri("World shipping map", "Carte mondiale maritime", "خريطة الشحن العالمية"),
     description: tri("Ports, canals and sea routes — tap a point to learn.", "Ports, canaux et routes maritimes — touchez un point pour apprendre.", "الموانئ والقنوات والطرق البحرية — اضغط نقطة لتتعلم."),
-  },
-  {
-    id: "pro", icon: LayoutDashboard,
-    label: tri("Pro tools", "Outils pro", "أدوات احترافية"),
-    description: tri("Dashboard, tracking, route optimisation, fleet, profitability and documents — like a real company (demo data).", "Tableau de bord, suivi, tournées, flotte, rentabilité et documents — comme une vraie entreprise (données d'exemple).", "لوحة قيادة وتتبع ومسارات وأسطول وربحية ووثائق — مثل شركة حقيقية (بيانات تجريبية)."),
   },
   {
     id: "sauvegardes", icon: FolderOpen,
@@ -128,7 +128,16 @@ const SECTIONS: HubSection<TransportSection>[] = [
 
 function sectionFromUrl(): TransportSection | null {
   const params = new URLSearchParams(window.location.search);
-  return resolveTransportSection(params.get("section") ?? params.get("tab"));
+  const section = params.get("section") ?? params.get("tab");
+  if (section === "pro") {
+    // Old grouped links: each module now lives in its related section.
+    const byModule: Record<string, TransportSection> = {
+      suivi: "suivi", tournees: "chauffeur", flotte: "chauffeur",
+      rentabilite: "prix", documents: "incoterms",
+    };
+    return byModule[params.get("module") ?? ""] ?? null; // dashboard = overview
+  }
+  return resolveTransportSection(section);
 }
 
 function defaultDeparture(): string {
@@ -168,6 +177,7 @@ export default function Transport() {
   const [compareA, setCompareA] = useState("");
   const [compareB, setCompareB] = useState("");
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [suiviView, setSuiviView] = useState<"trajet" | "flotte">("trajet");
 
   // Direct links (?section=...) open that subsection; no section = the hub.
   useEffect(() => {
@@ -361,7 +371,7 @@ export default function Transport() {
 
   const inputCls = "w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] px-4 py-3 text-sm text-[#0f172a] outline-none placeholder:text-[#64748b] focus:border-[#1e3a8a] dark:border-[#334155] dark:bg-[#0f1117] dark:text-[#f8fafc]";
   const labelCls = "mb-1.5 block text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]";
-  const cardCls = "rounded-3xl bg-[#ffffff] p-6 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]";
+  const cardCls = "rounded-2xl bg-[#ffffff] p-6 shadow-sm ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]";
 
   // Break/rest stops at their real position along the searched route
   // (cumulative driving km -> fraction of the polyline), matching the
@@ -430,7 +440,7 @@ export default function Transport() {
             sections={SECTIONS}
             onChoose={goToSection}
             heading={triText("Transport subsections", "Sous-sections Transport", "أقسام النقل الفرعية")}
-            intro={triText("Six clear entries: Incoterms, trip + price + map, driver schedule, pro tools, world shipping map, saved trips.", "Six entrées claires : Incoterms, trajet + prix + carte, planning chauffeur, outils pro, carte maritime mondiale, trajets sauvegardés.", "ستة مداخل واضحة: الإنكوترمز، الرحلة + السعر + الخريطة، جدول السائق، الأدوات الاحترافية، خريطة الشحن العالمية، الرحلات المحفوظة.")}
+            intro={triText("Five clear entries: Incoterms & documents, trip + price + tracking, driver & fleet, world shipping map, saved trips. The operations dashboard is just below.", "Cinq entrées claires : Incoterms et documents, trajet + prix + suivi, chauffeur et flotte, carte maritime mondiale, trajets sauvegardés. Le tableau de bord d'exploitation est juste en dessous.", "خمسة مداخل واضحة: الإنكوترمز والوثائق، الرحلة + السعر + التتبع، السائق والأسطول، خريطة الشحن العالمية، الرحلات المحفوظة. لوحة قيادة العمليات أسفل مباشرة.")}
           />
         ) : (
           <SectionBar<TransportSection>
@@ -442,10 +452,10 @@ export default function Transport() {
             ariaLabel={triText("Transport subsections", "Sous-sections Transport", "أقسام النقل الفرعية")}
           />
         )}
-        {activeSection === "pro" && (
-        <section id="transport-pro" className="scroll-mt-28">
+        {activeSection === null && (
+        <section id="transport-dashboard" className="mt-10 scroll-mt-28">
           <Suspense fallback={<div className="min-h-[40vh]" aria-busy="true" />}>
-            <ProModules />
+            <DashboardModule />
           </Suspense>
         </section>
         )}
@@ -454,6 +464,11 @@ export default function Transport() {
         {activeSection === "incoterms" && (
         <section id="transport-incoterms" className="scroll-mt-28">
           <Incoterms />
+          <div className="mx-auto max-w-6xl px-4 pb-10">
+            <Suspense fallback={<div className="min-h-[30vh]" aria-busy="true" />}>
+              <DocumentsModule />
+            </Suspense>
+          </div>
         </section>
         )}
 
@@ -663,26 +678,57 @@ export default function Transport() {
                   <button onClick={() => goToSection("sauvegardes")} className="inline-flex items-center gap-2 rounded-full bg-[#1e3a8a] px-5 py-3 font-bold text-white">
                     <Save className="h-4 w-4" />{L("Save or compare this trip", "Sauvegarder ou comparer ce trajet", "حفظ هذه الرحلة أو مقارنتها")}
                   </button>
-                  <a href="/transport?section=pro&module=rentabilite" className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold text-[#162c66] ring-1 ring-[#1e3a8a] transition hover:bg-[#e6f0ff] dark:text-[#f4c06a] dark:ring-[#f4c06a] dark:hover:bg-[#1e293b]">
-                    <Calculator className="h-4 w-4" />{L("Net profit & margin: profitability calculator (Outils pro)", "Bénéfice net et marge : calculateur de rentabilité (Outils pro)", "الربح الصافي والهامش: حاسبة الربحية (أدوات احترافية)")}
-                  </a>
+                  <button onClick={() => goToSection("suivi")} className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold text-[#162c66] ring-1 ring-[#1e3a8a] transition hover:bg-[#e6f0ff] dark:text-[#f4c06a] dark:ring-[#f4c06a] dark:hover:bg-[#1e293b]">
+                    <MapPin className="h-4 w-4" />{L("Map & tracking", "Carte et suivi", "الخريطة والتتبع")}
+                  </button>
+                  <button onClick={() => goToSection("chauffeur")} className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold text-[#162c66] ring-1 ring-[#1e3a8a] transition hover:bg-[#e6f0ff] dark:text-[#f4c06a] dark:ring-[#f4c06a] dark:hover:bg-[#1e293b]">
+                    <Truck className="h-4 w-4" />{L("Driver schedule", "Planning chauffeur", "جدول السائق")}
+                  </button>
                 </div>
               </div>
             </div>
           )}
+
+          <div className="mt-8 border-t border-[#e2e8f0] pt-8 dark:border-[#334155]">
+            <Suspense fallback={<div className="min-h-[30vh]" aria-busy="true" />}>
+              <RentabiliteModule key={route ? `${totalDistanceKm}-${Math.round(totalCost)}` : "demo"}
+                initialDistanceKm={route ? totalDistanceKm : undefined}
+                initialPriceEur={route ? totalCost : undefined} />
+            </Suspense>
+            {route && <p className="mt-3 text-xs text-[#64748b] dark:text-[#cbd5e1]">{L("Distance and price above are pre-filled from your calculated trip — change them freely.", "La distance et le prix ci-dessus sont pré-remplis depuis votre trajet calculé — modifiez-les librement.", "المسافة والسعر أعلاه مملوءان من رحلتك المحسوبة — غيّرهما بحرية.")}</p>}
+          </div>
         </section>
         )}
 
         {/* ── Map & tracking ───────────────────────────────────────── */}
         {activeSection === "suivi" && (
         <section id="transport-suivi" className="scroll-mt-28">
-          <h2 className="flex items-center gap-2 text-2xl font-bold"><MapPin className="h-6 w-6 text-[#162c66]" />{L("Map & tracking milestones", "Carte et étapes de suivi", "الخريطة ومراحل التتبع")}</h2>
-          <p className="mt-2 text-sm text-[#4b5563] dark:text-[#cbd5e1]">
-            {L("This map follows your calculated trip. For a whole fleet demo, see ", "Cette carte suit votre trajet calculé. Pour la démo d'une flotte entière, voir ", "هذه الخريطة تتبع رحلتك المحسوبة. لعرض أسطول كامل، انظر ")}
-            <a href="/transport?section=pro&module=suivi" className="font-bold text-[#1e3a8a] underline dark:text-[#f4c06a]">{L("shipment tracking in Outils pro", "le suivi des transports dans les Outils pro", "تتبع الشحنات في الأدوات الاحترافية")}</a>.
+          <h2 className="flex items-center gap-2 text-2xl font-bold"><MapPin className="h-6 w-6 text-[#162c66]" />{L("Map & shipment tracking", "Carte et suivi des transports", "الخريطة وتتبع الشحنات")}</h2>
+          <p className="mt-2 max-w-3xl text-sm text-[#4b5563] dark:text-[#cbd5e1]">
+            {L("One map area, two views: your calculated trip with its milestones, or the example fleet with live-style shipment statuses.",
+               "Un seul espace carte, deux vues : votre trajet calculé avec ses étapes, ou la flotte d'exemple avec les statuts des expéditions.",
+               "مساحة خريطة واحدة بعرضين: رحلتك المحسوبة بمراحلها، أو الأسطول التجريبي بحالات الشحنات.")}
           </p>
+          <div className="mt-4 inline-flex rounded-lg bg-[#e6f0ff] p-1 ring-1 ring-[#cbd5e1] dark:bg-[#1e293b] dark:ring-[#334155]" role="tablist" aria-label={L("Tracking view", "Vue de suivi", "عرض التتبع")}>
+            {([
+              { id: "trajet" as const, label: L("My trip", "Mon trajet", "رحلتي") },
+              { id: "flotte" as const, label: L("Example fleet", "Flotte d'exemple", "الأسطول التجريبي") },
+            ]).map(v => (
+              <button key={v.id} type="button" role="tab" aria-selected={suiviView === v.id} onClick={() => setSuiviView(v.id)}
+                className={`rounded-md px-4 py-2 text-sm font-bold transition ${suiviView === v.id ? "bg-[#1e3a8a] text-white shadow-sm" : "text-[#334155] hover:bg-white dark:text-[#cbd5e1] dark:hover:bg-[#0f1117]"}`}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+          {suiviView === "flotte" ? (
+            <div className="mt-6">
+              <Suspense fallback={<div className="min-h-[30vh]" aria-busy="true" />}>
+                <SuiviModule />
+              </Suspense>
+            </div>
+          ) : (<>
           <div className="mt-4 grid gap-6 lg:grid-cols-5">
-            <div className="overflow-hidden rounded-3xl ring-1 ring-[#e2e8f0] dark:ring-[#334155] lg:col-span-3">
+            <div className="overflow-hidden rounded-2xl shadow-sm ring-1 ring-[#e2e8f0] dark:ring-[#334155] lg:col-span-3">
               <div style={{ height: 420 }}>
                 <MapContainer center={[46.8, 4.5]} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
                   <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -790,6 +836,7 @@ export default function Transport() {
               toLabel={route?.to.label}
             />
           </div>
+          </>)}
         </section>
         )}
 
@@ -1034,6 +1081,17 @@ export default function Transport() {
                 <li>{L("Split daily rest (3h + 9h) and multi-manning are not modelled. Educational tool — always check Regulation (EC) No 561/2006 and the tachograph.", "Le repos journalier fractionné (3 h + 9 h) et le double équipage ne sont pas modélisés. Outil pédagogique — vérifiez toujours le règlement (CE) n° 561/2006 et le tachygraphe.", "لا تُنمذج الراحة اليومية المقسّمة (3 + 9 ساعات) ولا الطاقم المزدوج. أداة تعليمية — تحقق دائمًا من اللائحة 561/2006 والتاكوغراف.")}</li>
               </ul>
             </article>
+          </div>
+
+          <div className="mt-10 border-t border-[#e2e8f0] pt-8 dark:border-[#334155]">
+            <Suspense fallback={<div className="min-h-[30vh]" aria-busy="true" />}>
+              <TourneesModule />
+            </Suspense>
+          </div>
+          <div className="mt-10 border-t border-[#e2e8f0] pt-8 dark:border-[#334155]">
+            <Suspense fallback={<div className="min-h-[30vh]" aria-busy="true" />}>
+              <FlotteModule />
+            </Suspense>
           </div>
         </section>
         )}

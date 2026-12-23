@@ -41,14 +41,13 @@ export function SectionHub<Id extends string>({ sections, onChoose, heading, int
             <button
               type="button"
               onClick={() => onChoose(section.id)}
-              className={`alive-card group relative flex h-full min-h-44 w-full flex-col items-start overflow-hidden rounded-[1.4rem] p-5 text-start shadow-sm ring-1 transition duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40 ${
+              className={`alive-card group relative flex h-full min-h-36 w-full flex-col items-start overflow-hidden rounded-2xl p-5 text-start shadow-sm ring-1 transition duration-300 hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40 ${
                 section.featured
                   ? "bg-[#162c66] text-white ring-[#162c66] dark:bg-[#12315e]"
                   : "bg-[#ffffff] text-[#0f172a] ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc] dark:ring-[#334155]"
               }`}
             >
-              <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${section.featured ? "bg-[#f4c06a]" : "bg-gradient-to-r from-[#1e3a8a] via-[#2f54b8] to-[#f39c12]"}`} />
-              <span className={`alive-icon flex h-12 w-12 items-center justify-center rounded-2xl ring-1 ${section.featured ? "bg-white/15 text-[#e6f0ff] ring-white/20" : "bg-[#1e3a8a]/10 text-[#162c66] ring-[#1e3a8a]/15 dark:bg-[#1e3a8a]/25 dark:text-[#e6f0ff] dark:ring-white/10"}`}>
+              <span className={`alive-icon flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${section.featured ? "bg-white/15 text-[#e6f0ff] ring-white/20" : "bg-[#1e3a8a]/10 text-[#162c66] ring-[#1e3a8a]/15 dark:bg-[#1e3a8a]/25 dark:text-[#e6f0ff] dark:ring-white/10"}`}>
                 <Icon className="h-6 w-6" />
               </span>
               <span className="mt-4 text-lg font-black leading-snug">{pickTri(lang, section.label)}</span>
@@ -85,7 +84,7 @@ export function SectionBar<Id extends string>({ sections, active, onChoose, onBa
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex w-fit items-center gap-2 rounded-full bg-[#162c66] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#1e3a8a] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40"
+        className="inline-flex w-fit items-center gap-2 rounded-lg bg-[#162c66] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#1e3a8a] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40"
       >
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         {pickTri(lang, backLabel)}
@@ -101,7 +100,7 @@ export function SectionBar<Id extends string>({ sections, active, onChoose, onBa
               role="tab"
               aria-selected={selected}
               onClick={() => onChoose(section.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1e3a8a]/40 ${
                 selected
                   ? "bg-[#1e3a8a] text-white dark:bg-[#2f54b8]"
                   : "bg-[#ffffff] text-[#0f172a] ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f8fafc] dark:ring-[#334155]"

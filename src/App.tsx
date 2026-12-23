@@ -39,10 +39,17 @@ function Router() {
       <Route path="/transport" component={Transport} />
       <Route path="/logistique" component={Logistique} />
       <Route path="/contact" component={Contact} />
-      {/* Outils pro merged into Transport; old /pro links redirect there. */}
+      {/* Old /pro links land on the section each module merged into. */}
       <Route path="/pro">{() => {
         const m = new URLSearchParams(window.location.search).get("module");
-        return <Redirect to={`/transport?section=pro${m ? `&module=${encodeURIComponent(m)}` : ""}`} />;
+        const target: Record<string, string> = {
+          suivi: "/transport?section=suivi",
+          tournees: "/transport?section=chauffeur",
+          flotte: "/transport?section=chauffeur",
+          rentabilite: "/transport?section=prix",
+          documents: "/transport?section=incoterms",
+        };
+        return <Redirect to={(m && target[m]) || "/transport"} />;
       }}</Route>
       {/* Blog: discreet, reached from the footer link, not the top navigation. */}
       <Route path="/blog" component={BlogList} />

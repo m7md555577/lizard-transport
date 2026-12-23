@@ -62,7 +62,7 @@ const MODES = [
 ];
 
 const TOOLS = [
-  { href: "/transport?section=pro", icon: LayoutDashboard, title: ["Pro tools", "Outils pro", "أدوات احترافية"], hint: ["Dashboard & tracking", "Tableau de bord, suivi", "لوحة قيادة وتتبع"] },
+  { href: "/transport", icon: LayoutDashboard, title: ["Dashboard", "Tableau de bord", "لوحة القيادة"], hint: ["Fleet & alerts (demo)", "Flotte et alertes (démo)", "أسطول وتنبيهات (تجريبي)"] },
   { href: "/transport?section=trajet", icon: Route, title: ["Trip & price", "Trajet et prix", "الرحلة والسعر"], hint: ["Route, km, price", "Itinéraire, km, prix", "مسار وكيلومترات وسعر"] },
   { href: "/logistique?section=outils", icon: Package, title: ["LDM & CO₂", "LDM et CO₂", "LDM وCO₂"], hint: ["Volume calculations", "Calculs de volume", "حسابات الحجم"] },
   { href: "/transport?section=chauffeur", icon: Truck, title: ["Driver rules", "Règles chauffeur", "قواعد السائق"], hint: ["Driving & rest", "Conduite et repos", "قيادة وراحة"] },
