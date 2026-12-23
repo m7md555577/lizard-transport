@@ -1,0 +1,697 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  LayoutDashboard, MapPin, Route, Truck, Calculator, FileText,
+  Package, Gauge, Euro, TrendingUp, Plus, Trash2, Printer, CheckCircle2,
+  AlertTriangle, Clock,
+} from "lucide-react";
+import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { useApp } from "@/context/AppContext";
+import { optimiseTour, tripProfit, dueStatus, type TourStop } from "@/lib/pro";
+
+type Lang = "en" | "fr" | "ar";
+const pick = (lang: Lang, en: string, fr: string, ar: string) =>
+  lang === "ar" ? ar : lang === "en" ? en : fr;
+const fmt = (n: number, digits = 0) =>
+  n.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/* ------------------------------------------------------------------ */
+/* Demo data — clearly labelled "exemple" everywhere on the page.     */
+/* ------------------------------------------------------------------ */
+
+type ShipStatus = "en-route" | "livree" | "chargement" | "retard";
+interface Shipment {
+  ref: string; from: string; to: string;
+  fromXY: [number, number]; toXY: [number, number]; posXY: [number, number];
+  status: ShipStatus; progress: number; pallets: number; vehicle: string; eta: string;
+}
+const SHIPMENTS: Shipment[] = [
+  { ref: "LT-1042", from: "Sarreguemines", to: "Strasbourg", fromXY: [49.11, 7.07], toXY: [48.57, 7.75], posXY: [48.85, 7.45], status: "en-route", progress: 62, pallets: 12, vehicle: "LT-01", eta: "14:30" },
+  { ref: "LT-1043", from: "Metz", to: "Luxembourg", fromXY: [49.12, 6.18], toXY: [49.61, 6.13], posXY: [49.36, 6.17], status: "en-route", progress: 45, pallets: 8, vehicle: "LT-02", eta: "15:10" },
+  { ref: "LT-1039", from: "Nancy", to: "Metz", fromXY: [48.69, 6.18], toXY: [49.12, 6.18], posXY: [49.12, 6.18], status: "livree", progress: 100, pallets: 20, vehicle: "LT-03", eta: "—" },
+  { ref: "LT-1044", from: "Forbach", to: "Saarbrücken", fromXY: [49.19, 6.9], toXY: [49.24, 7.0], posXY: [49.19, 6.9], status: "chargement", progress: 5, pallets: 6, vehicle: "LT-04", eta: "16:00" },
+  { ref: "LT-1040", from: "Sarreguemines", to: "Reims", fromXY: [49.11, 7.07], toXY: [49.26, 4.03], posXY: [49.2, 5.4], status: "retard", progress: 55, pallets: 15, vehicle: "LT-05", eta: "18:45" },
+  { ref: "LT-1041", from: "Thionville", to: "Nancy", fromXY: [49.36, 6.17], toXY: [48.69, 6.18], posXY: [48.69, 6.18], status: "livree", progress: 100, pallets: 10, vehicle: "LT-06", eta: "—" },
+];
+
+const STATUS_META: Record<ShipStatus, { en: string; fr: string; ar: string; cls: string; dot: string }> = {
+  "en-route": { en: "On the road", fr: "En route", ar: "في الطريق", cls: "bg-[#e6f0ff] text-[#1e3a8a] dark:bg-[#162c66] dark:text-[#bfdbfe]", dot: "#1e3a8a" },
+  livree: { en: "Delivered", fr: "Livrée", ar: "تم التسليم", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200", dot: "#059669" },
+  chargement: { en: "Loading", fr: "Chargement", ar: "قيد التحميل", cls: "bg-[#fef3c7] text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]", dot: "#f39c12" },
+  retard: { en: "Delayed", fr: "En retard", ar: "متأخرة", cls: "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200", dot: "#ea580c" },
+};
+
+const WEEK_KM = [1240, 1480, 1310, 1690, 1520, 940, 620]; // Mon..Sun demo
+const WEEK_COST = [890, 1040, 960, 1210, 1085, 660, 430];
+
+const CITY_STOPS: TourStop[] = [
+  { id: "metz", name: "Metz", lat: 49.12, lng: 6.18 },
+  { id: "nancy", name: "Nancy", lat: 48.69, lng: 6.18 },
+  { id: "strasbourg", name: "Strasbourg", lat: 48.57, lng: 7.75 },
+  { id: "luxembourg", name: "Luxembourg", lat: 49.61, lng: 6.13 },
+  { id: "forbach", name: "Forbach", lat: 49.19, lng: 6.9 },
+  { id: "thionville", name: "Thionville", lat: 49.36, lng: 6.17 },
+  { id: "reims", name: "Reims", lat: 49.26, lng: 4.03 },
+  { id: "dijon", name: "Dijon", lat: 47.32, lng: 5.04 },
+  { id: "saarbrucken", name: "Saarbrücken", lat: 49.24, lng: 7.0 },
+  { id: "epinal", name: "Épinal", lat: 48.17, lng: 6.45 },
+];
+const DEPOT: TourStop = { id: "depot", name: "Sarreguemines (dépôt)", lat: 49.11, lng: 7.07 };
+
+interface Vehicle {
+  id: string; model: string; km: number;
+  maintenanceInDays: number; insuranceInDays: number; inspectionInDays: number;
+}
+const FLEET: Vehicle[] = [
+  { id: "LT-01", model: "Porteur 19 t", km: 284500, maintenanceInDays: 64, insuranceInDays: 120, inspectionInDays: 45 },
+  { id: "LT-02", model: "Semi-remorque bâchée", km: 512300, maintenanceInDays: 12, insuranceInDays: 200, inspectionInDays: 90 },
+  { id: "LT-03", model: "Porteur 12 t", km: 198700, maintenanceInDays: 90, insuranceInDays: 18, inspectionInDays: 150 },
+  { id: "LT-04", model: "Fourgon 3,5 t", km: 96500, maintenanceInDays: -6, insuranceInDays: 80, inspectionInDays: 60 },
+  { id: "LT-05", model: "Semi-remorque frigo", km: 430900, maintenanceInDays: 30, insuranceInDays: 95, inspectionInDays: -14 },
+  { id: "LT-06", model: "Porteur 26 t", km: 351200, maintenanceInDays: 140, insuranceInDays: 260, inspectionInDays: 25 },
+];
+const isoInDays = (days: number) => {
+  const d = new Date(); d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+/* ------------------------- small UI pieces ------------------------- */
+
+function Card({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-2xl bg-white p-5 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155] ${className}`}>
+      {title && <h3 className="mb-4 text-base font-bold">{title}</h3>}
+      {children}
+    </section>
+  );
+}
+
+function StatusBadge({ status, lang }: { status: ShipStatus; lang: Lang }) {
+  const m = STATUS_META[status];
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${m.cls}`}>
+    <span className="h-2 w-2 rounded-full" style={{ background: m.dot }} />
+    {pick(lang, m.en, m.fr, m.ar)}
+  </span>;
+}
+
+function Progress({ value }: { value: number }) {
+  return (
+    <div className="h-2 w-full overflow-hidden rounded-full bg-[#e2e8f0] dark:bg-[#334155]" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full bg-[#f39c12] dark:bg-[#f4c06a]" style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+function NumField({ label, value, onChange, suffix, step = 1 }: {
+  label: string; value: number; onChange: (n: number) => void; suffix?: string; step?: number;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-semibold text-[#475569] dark:text-[#cbd5e1]">{label}</span>
+      <span className="flex items-center gap-2">
+        <input type="number" inputMode="decimal" step={step} value={value}
+          onChange={e => onChange(Number(e.target.value) || 0)}
+          className="w-full rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 font-semibold outline-none focus:border-[#1e3a8a] dark:border-[#334155] dark:bg-[#0f1117]" />
+        {suffix && <span className="shrink-0 text-sm text-[#64748b]">{suffix}</span>}
+      </span>
+    </label>
+  );
+}
+
+/* --------------------------- 1. Dashboard -------------------------- */
+
+function Dashboard({ lang }: { lang: Lang }) {
+  const maxKm = Math.max(...WEEK_KM);
+  const dayNames = pick(lang, "Mon,Tue,Wed,Thu,Fri,Sat,Sun", "Lun,Mar,Mer,Jeu,Ven,Sam,Dim", "اثنين,ثلاثاء,أربعاء,خميس,جمعة,سبت,أحد").split(",");
+  const kpis = [
+    { icon: Package, label: pick(lang, "Shipments this week", "Expéditions cette semaine", "شحنات هذا الأسبوع"), value: "128", delta: "+9 %" },
+    { icon: Route, label: pick(lang, "Kilometres driven", "Kilomètres parcourus", "كيلومترات مقطوعة"), value: `${fmt(WEEK_KM.reduce((a, b) => a + b, 0))} km`, delta: "+4 %" },
+    { icon: Euro, label: pick(lang, "Transport costs", "Coûts de transport", "تكاليف النقل"), value: `${fmt(WEEK_COST.reduce((a, b) => a + b, 0))} €`, delta: "−3 %" },
+    { icon: Truck, label: pick(lang, "Vehicles on the road", "Véhicules en circulation", "مركبات على الطريق"), value: "6 / 6", delta: pick(lang, "fleet", "parc", "الأسطول") },
+    { icon: Gauge, label: pick(lang, "On-time deliveries", "Livraisons à l'heure", "تسليمات في الوقت"), value: "94 %", delta: "+2 pts" },
+    { icon: TrendingUp, label: pick(lang, "Fill rate", "Taux de remplissage", "نسبة الامتلاء"), value: "87 %", delta: "+5 pts" },
+  ];
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {kpis.map(k => (
+          <div key={k.label} className="rounded-2xl bg-white p-5 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
+            <div className="flex items-center justify-between">
+              <span className="rounded-lg bg-[#e6f0ff] p-2.5 text-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f4c06a]"><k.icon className="h-5 w-5" /></span>
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">{k.delta}</span>
+            </div>
+            <p className="mt-3 text-3xl font-bold">{k.value}</p>
+            <p className="mt-1 text-sm text-[#64748b] dark:text-[#94a3b8]">{k.label}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-5">
+        <Card className="lg:col-span-3" title={pick(lang, "Kilometres per day", "Kilomètres par jour", "الكيلومترات في اليوم")}>
+          <div className="flex h-44 items-end gap-2 sm:gap-3" role="img" aria-label={pick(lang, "Bar chart of kilometres per day", "Graphique des kilomètres par jour", "رسم الكيلومترات اليومية")}>
+            {WEEK_KM.map((km, i) => (
+              <div key={i} className="flex flex-1 flex-col items-center gap-2">
+                <span className="text-xs font-bold text-[#475569] dark:text-[#cbd5e1]">{fmt(km)}</span>
+                <div className="w-full rounded-t-md bg-[#1e3a8a] dark:bg-[#f4c06a]" style={{ height: `${(km / maxKm) * 120}px` }} />
+                <span className="text-xs text-[#64748b]">{dayNames[i]}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Card className="lg:col-span-2" title={pick(lang, "Shipment statuses", "État des expéditions", "حالة الشحنات")}>
+          <ul className="space-y-3">
+            {(Object.keys(STATUS_META) as ShipStatus[]).map(s => {
+              const count = SHIPMENTS.filter(x => x.status === s).length;
+              return (
+                <li key={s} className="flex items-center gap-3">
+                  <StatusBadge status={s} lang={lang} />
+                  <span className="flex-1"><Progress value={(count / SHIPMENTS.length) * 100} /></span>
+                  <strong>{count}</strong>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-4 text-sm text-[#64748b] dark:text-[#94a3b8]">
+            {pick(lang, "Performance: 94% on time, 87% fill rate, 0.62 €/km average cost.",
+              "Performance : 94 % à l'heure, 87 % de remplissage, 0,62 €/km de coût moyen.",
+              "الأداء: 94٪ في الوقت، 87٪ امتلاء، 0,62 €/كم تكلفة متوسطة.")}
+          </p>
+        </Card>
+      </div>
+
+      <Card title={pick(lang, "Recent shipments", "Expéditions récentes", "الشحنات الأخيرة")}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm rtl:text-right">
+            <thead><tr className="border-b border-[#e2e8f0] text-[#64748b] dark:border-[#334155]">
+              <th className="py-2 pr-3">Réf.</th><th className="py-2 pr-3">{pick(lang, "Route", "Trajet", "المسار")}</th>
+              <th className="py-2 pr-3">{pick(lang, "Pallets", "Palettes", "منصات")}</th>
+              <th className="py-2 pr-3">{pick(lang, "Progress", "Avancement", "التقدم")}</th>
+              <th className="py-2">{pick(lang, "Status", "Statut", "الحالة")}</th>
+            </tr></thead>
+            <tbody>
+              {SHIPMENTS.map(s => (
+                <tr key={s.ref} className="border-b border-[#f1f5f9] last:border-0 dark:border-[#334155]/60">
+                  <td className="py-2.5 pr-3 font-bold text-[#1e3a8a] dark:text-[#f4c06a]">{s.ref}</td>
+                  <td className="py-2.5 pr-3">{s.from} → {s.to}</td>
+                  <td className="py-2.5 pr-3">{s.pallets}</td>
+                  <td className="w-36 py-2.5 pr-3"><Progress value={s.progress} /></td>
+                  <td className="py-2.5"><StatusBadge status={s.status} lang={lang} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ---------------------------- 2. Suivi ----------------------------- */
+
+function PanTo({ pos }: { pos: [number, number] }) {
+  const map = useMap();
+  useEffect(() => { map.panTo(pos); }, [map, pos]);
+  return null;
+}
+
+function Suivi({ lang }: { lang: Lang }) {
+  const [selected, setSelected] = useState(SHIPMENTS[0].ref);
+  const current = SHIPMENTS.find(s => s.ref === selected) ?? SHIPMENTS[0];
+  return (
+    <div className="grid gap-5 lg:grid-cols-5">
+      <Card className="lg:col-span-3" title={pick(lang, "Live map (demo positions)", "Carte en direct (positions d'exemple)", "خريطة مباشرة (مواقع تجريبية)")}>
+        <div className="overflow-hidden rounded-xl ring-1 ring-[#e2e8f0] dark:ring-[#334155]">
+          <MapContainer center={[49.05, 6.6]} zoom={8} scrollWheelZoom={false} style={{ height: 380, width: "100%" }}>
+            <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            <PanTo pos={current.posXY} />
+            {SHIPMENTS.map(s => (
+              <span key={s.ref}>
+                <Polyline positions={[s.fromXY, s.toXY]}
+                  pathOptions={{ color: s.ref === selected ? "#f39c12" : "#1e3a8a", weight: s.ref === selected ? 4 : 2, opacity: s.ref === selected ? 0.95 : 0.45 }} />
+                <CircleMarker center={s.posXY} radius={s.ref === selected ? 11 : 8}
+                  pathOptions={{ color: "#ffffff", weight: 2, fillColor: STATUS_META[s.status].dot, fillOpacity: 1 }}
+                  eventHandlers={{ click: () => setSelected(s.ref) }}>
+                  <Popup>{s.ref} — {s.from} → {s.to}<br />{pick(lang, STATUS_META[s.status].en, STATUS_META[s.status].fr, STATUS_META[s.status].ar)} · ETA {s.eta}</Popup>
+                </CircleMarker>
+              </span>
+            ))}
+          </MapContainer>
+        </div>
+        <p className="mt-3 text-sm text-[#64748b] dark:text-[#94a3b8]">
+          {pick(lang, "Tap a shipment in the list or on the map to highlight its route.",
+            "Touchez une expédition dans la liste ou sur la carte pour mettre son trajet en avant.",
+            "اضغط شحنة في القائمة أو على الخريطة لإبراز مسارها.")}
+        </p>
+      </Card>
+      <div className="space-y-3 lg:col-span-2">
+        {SHIPMENTS.map(s => (
+          <button key={s.ref} onClick={() => setSelected(s.ref)}
+            className={`block w-full rounded-2xl bg-white p-4 text-left ring-1 transition rtl:text-right dark:bg-[#1e293b] ${s.ref === selected ? "ring-2 ring-[#f39c12]" : "ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:ring-[#334155]"}`}>
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-[#1e3a8a] dark:text-[#f4c06a]">{s.ref}</strong>
+              <StatusBadge status={s.status} lang={lang} />
+            </span>
+            <span className="mt-1 block font-semibold">{s.from} → {s.to}</span>
+            <span className="mt-2 block"><Progress value={s.progress} /></span>
+            <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#64748b] dark:text-[#94a3b8]">
+              <span>{s.pallets} {pick(lang, "pallets", "palettes", "منصة")}</span>
+              <span>{pick(lang, "Vehicle", "Véhicule", "المركبة")} {s.vehicle}</span>
+              <span>ETA {s.eta}</span>
+              <span>{s.progress} %</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------- 3. Tournées ----------------------------- */
+
+function Tournees({ lang }: { lang: Lang }) {
+  const [stopIds, setStopIds] = useState<string[]>(["forbach", "metz", "thionville", "luxembourg", "nancy"]);
+  const [toAdd, setToAdd] = useState("");
+  const stops = stopIds.map(id => CITY_STOPS.find(c => c.id === id)!).filter(Boolean);
+  const tour = useMemo(() => optimiseTour(DEPOT, stops), [stopIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const naiveKm = useMemo(() => {
+    // Same stops in the order they were added, for comparison.
+    let total = 0; let prev: TourStop = DEPOT;
+    for (const s of [...stops, DEPOT]) {
+      const dLat = (s.lat - prev.lat) * 111;
+      const dLng = (s.lng - prev.lng) * 111 * Math.cos((prev.lat * Math.PI) / 180);
+      total += Math.hypot(dLat, dLng) * 1.25; prev = s;
+    }
+    return total;
+  }, [stopIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saved = Math.max(0, naiveKm - tour.totalKm);
+  const hours = Math.floor(tour.drivingMin / 60);
+  const minutes = Math.round(tour.drivingMin % 60);
+  const available = CITY_STOPS.filter(c => !stopIds.includes(c.id));
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-5">
+      <Card className="lg:col-span-2" title={pick(lang, "Delivery stops", "Points de livraison", "نقاط التسليم")}>
+        <p className="mb-3 text-sm text-[#64748b] dark:text-[#94a3b8]">
+          {pick(lang, "Departure and return: Sarreguemines depot. Add or remove stops, the order is recalculated instantly.",
+            "Départ et retour : dépôt de Sarreguemines. Ajoutez ou retirez des arrêts, l'ordre est recalculé aussitôt.",
+            "الانطلاق والعودة: مستودع سارغومين. أضف أو احذف نقاطًا، ويُعاد حساب الترتيب فورًا.")}
+        </p>
+        <ul className="space-y-2">
+          {stops.map(s => (
+            <li key={s.id} className="flex items-center justify-between rounded-lg bg-[#f8fafc] px-3 py-2 ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:ring-[#334155]">
+              <span className="flex items-center gap-2 font-semibold"><MapPin className="h-4 w-4 text-[#f39c12]" />{s.name}</span>
+              <button onClick={() => setStopIds(stopIds.filter(id => id !== s.id))}
+                aria-label={`${pick(lang, "Remove", "Retirer", "احذف")} ${s.name}`}
+                className="rounded-md p-1.5 text-[#64748b] hover:bg-orange-100 hover:text-orange-700 dark:hover:bg-orange-900/40">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </li>
+          ))}
+          {stops.length === 0 && <li className="text-sm text-[#64748b]">{pick(lang, "No stop yet — add one below.", "Aucun arrêt — ajoutez-en un ci-dessous.", "لا نقاط بعد — أضف واحدة بالأسفل.")}</li>}
+        </ul>
+        <div className="mt-4 flex gap-2">
+          <select value={toAdd} onChange={e => setToAdd(e.target.value)}
+            className="w-full rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 font-semibold outline-none focus:border-[#1e3a8a] dark:border-[#334155] dark:bg-[#0f1117]">
+            <option value="">{pick(lang, "Choose a city…", "Choisir une ville…", "اختر مدينة…")}</option>
+            {available.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <button disabled={!toAdd}
+            onClick={() => { setStopIds([...stopIds, toAdd]); setToAdd(""); }}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1e3a8a] px-4 py-2 font-bold text-white transition hover:bg-[#24449e] disabled:opacity-40">
+            <Plus className="h-4 w-4" />{pick(lang, "Add", "Ajouter", "أضف")}
+          </button>
+        </div>
+      </Card>
+
+      <div className="space-y-5 lg:col-span-3">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            { label: pick(lang, "Optimised distance", "Distance optimisée", "المسافة المحسّنة"), value: `${fmt(tour.totalKm)} km` },
+            { label: pick(lang, "Total time (driving + stops)", "Temps total (conduite + arrêts)", "الوقت الكلي"), value: `${hours} h ${String(minutes).padStart(2, "0")}` },
+            { label: pick(lang, "Fuel estimate", "Carburant estimé", "الوقود التقديري"), value: `${fmt(tour.fuelLitres)} L` },
+            { label: pick(lang, "Saved vs added order", "Économisé vs ordre saisi", "التوفير"), value: saved > 1 ? `−${fmt(saved)} km` : "0 km" },
+          ].map(k => (
+            <div key={k.label} className="rounded-2xl bg-white p-4 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
+              <p className="text-2xl font-bold text-[#1e3a8a] dark:text-[#f4c06a]">{k.value}</p>
+              <p className="mt-1 text-sm text-[#64748b] dark:text-[#94a3b8]">{k.label}</p>
+            </div>
+          ))}
+        </div>
+        <Card title={pick(lang, "Best order found (nearest neighbour)", "Meilleur ordre trouvé (plus proche voisin)", "أفضل ترتيب (الأقرب أولًا)")}>
+          <ol className="space-y-0">
+            {tour.order.map((s, i) => (
+              <li key={`${s.id}-${i}`} className="relative flex gap-3 pb-4 last:pb-0">
+                {i < tour.order.length - 1 && <span className="absolute left-[13px] top-7 h-[calc(100%-24px)] w-0.5 bg-[#e2e8f0] dark:bg-[#334155] rtl:left-auto rtl:right-[13px]" aria-hidden />}
+                <span className={`z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${i === 0 || i === tour.order.length - 1 ? "bg-[#f39c12]" : "bg-[#1e3a8a]"}`}>
+                  {i === 0 || i === tour.order.length - 1 ? "⌂" : i}
+                </span>
+                <span className="flex flex-1 flex-wrap items-baseline justify-between gap-2 pt-0.5">
+                  <strong>{s.name}</strong>
+                  {i < tour.legs.length && <span className="text-sm text-[#64748b]">→ {fmt(tour.legs[i].km)} km</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-sm text-[#64748b] dark:text-[#94a3b8]">
+            {pick(lang, "Teaching estimate: straight-line distance × 1.25 for roads, 55 km/h average, 28 L/100 km, 20 min per stop.",
+              "Estimation pédagogique : distance à vol d'oiseau × 1,25 pour la route, 55 km/h de moyenne, 28 L/100 km, 20 min par arrêt.",
+              "تقدير تعليمي: المسافة المستقيمة × 1,25 للطريق، 55 كم/ساعة، 28 لتر/100 كم، 20 دقيقة لكل نقطة.")}
+          </p>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------- 4. Flotte ------------------------------ */
+
+function DueBadge({ days, lang }: { days: number; lang: Lang }) {
+  const { status } = dueStatus(isoInDays(days), isoInDays(0));
+  if (status === "late")
+    return <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-bold text-orange-800 dark:bg-orange-900/50 dark:text-orange-200">
+      <AlertTriangle className="h-3.5 w-3.5" />{pick(lang, `Overdue ${-days} d`, `En retard ${-days} j`, `متأخر ${-days} يوم`)}</span>;
+  if (status === "soon")
+    return <span className="inline-flex items-center gap-1 rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-xs font-bold text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]">
+      <Clock className="h-3.5 w-3.5" />{pick(lang, `In ${days} d`, `Dans ${days} j`, `بعد ${days} يوم`)}</span>;
+  return <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+    <CheckCircle2 className="h-3.5 w-3.5" />OK</span>;
+}
+
+function Flotte({ lang }: { lang: Lang }) {
+  const alerts = FLEET.flatMap(v => [v.maintenanceInDays, v.insuranceInDays, v.inspectionInDays]).filter(d => d <= 30).length;
+  const rows: { key: keyof Vehicle; en: string; fr: string; ar: string }[] = [
+    { key: "maintenanceInDays", en: "Maintenance", fr: "Entretien", ar: "الصيانة" },
+    { key: "insuranceInDays", en: "Insurance", fr: "Assurance", ar: "التأمين" },
+    { key: "inspectionInDays", en: "Technical inspection", fr: "Contrôle technique", ar: "الفحص التقني" },
+  ];
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#162c66] p-5 text-white">
+        <Truck className="h-8 w-8 text-[#f4c06a]" />
+        <p className="text-lg font-bold">
+          {pick(lang, `${FLEET.length} vehicles · ${alerts} deadlines within 30 days or overdue`,
+            `${FLEET.length} véhicules · ${alerts} échéances sous 30 jours ou en retard`,
+            `${FLEET.length} مركبات · ${alerts} مواعيد خلال 30 يومًا أو متأخرة`)}
+        </p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {FLEET.map(v => (
+          <article key={v.id} className="rounded-2xl bg-white p-5 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-bold text-[#1e3a8a] dark:text-[#f4c06a]">{v.id}</h3>
+                <p className="text-sm text-[#64748b] dark:text-[#94a3b8]">{v.model}</p>
+              </div>
+              <span className="rounded-lg bg-[#e6f0ff] p-2 text-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f4c06a]"><Truck className="h-5 w-5" /></span>
+            </div>
+            <p className="mt-3 text-sm"><strong>{fmt(v.km)} km</strong> {pick(lang, "on the clock", "au compteur", "على العداد")}</p>
+            <ul className="mt-3 space-y-2 border-t border-[#f1f5f9] pt-3 dark:border-[#334155]/60">
+              {rows.map(r => {
+                const days = v[r.key] as number;
+                return (
+                  <li key={r.key} className="flex items-center justify-between gap-2 text-sm">
+                    <span>{pick(lang, r.en, r.fr, r.ar)}<span className="block text-xs text-[#94a3b8]">{new Date(isoInDays(days)).toLocaleDateString("fr-FR")}</span></span>
+                    <DueBadge days={days} lang={lang} />
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------- 5. Rentabilité ---------------------------- */
+
+function Rentabilite({ lang }: { lang: Lang }) {
+  const [distance, setDistance] = useState(420);
+  const [consumption, setConsumption] = useState(28);
+  const [fuelPrice, setFuelPrice] = useState(1.72);
+  const [tolls, setTolls] = useState(64);
+  const [wage, setWage] = useState(16);
+  const [hours, setHours] = useState(7.5);
+  const [other, setOther] = useState(35);
+  const [price, setPrice] = useState(780);
+  const r = tripProfit({
+    distanceKm: distance, consumptionL100: consumption, fuelPriceEur: fuelPrice,
+    tollsEur: tolls, wageEurPerHour: wage, hours, otherEur: other, priceChargedEur: price,
+  });
+  const parts = [
+    { label: pick(lang, "Fuel", "Carburant", "الوقود"), value: r.fuelEur, color: "#1e3a8a" },
+    { label: pick(lang, "Driver wage", "Salaire chauffeur", "أجر السائق"), value: r.wageEur, color: "#f39c12" },
+    { label: pick(lang, "Tolls", "Péages", "رسوم الطريق"), value: tolls, color: "#64748b" },
+    { label: pick(lang, "Other costs", "Autres frais", "تكاليف أخرى"), value: other, color: "#94a3b8" },
+  ];
+  const positive = r.netEur >= 0;
+  return (
+    <div className="grid gap-5 lg:grid-cols-5">
+      <Card className="lg:col-span-2" title={pick(lang, "Trip inputs", "Données du trajet", "بيانات الرحلة")}>
+        <div className="grid grid-cols-2 gap-4">
+          <NumField label={pick(lang, "Distance", "Distance", "المسافة")} value={distance} onChange={setDistance} suffix="km" />
+          <NumField label={pick(lang, "Consumption", "Consommation", "الاستهلاك")} value={consumption} onChange={setConsumption} suffix="L/100" />
+          <NumField label={pick(lang, "Fuel price", "Prix du carburant", "سعر الوقود")} value={fuelPrice} onChange={setFuelPrice} suffix="€/L" step={0.01} />
+          <NumField label={pick(lang, "Tolls", "Péages", "رسوم الطريق")} value={tolls} onChange={setTolls} suffix="€" />
+          <NumField label={pick(lang, "Driver wage", "Salaire chauffeur", "أجر السائق")} value={wage} onChange={setWage} suffix="€/h" step={0.5} />
+          <NumField label={pick(lang, "Hours", "Heures", "الساعات")} value={hours} onChange={setHours} suffix="h" step={0.5} />
+          <NumField label={pick(lang, "Other costs", "Autres frais", "تكاليف أخرى")} value={other} onChange={setOther} suffix="€" />
+          <NumField label={pick(lang, "Price charged", "Prix facturé au client", "السعر للزبون")} value={price} onChange={setPrice} suffix="€" step={10} />
+        </div>
+      </Card>
+      <div className="space-y-5 lg:col-span-3">
+        <div className={`rounded-2xl p-5 text-white ${positive ? "bg-[#162c66]" : "bg-[#9a3412]"}`}>
+          <p className="text-sm font-semibold uppercase tracking-wide opacity-80">
+            {pick(lang, "Net profit on this trip", "Bénéfice net du trajet", "الربح الصافي للرحلة")}
+          </p>
+          <p className="mt-1 text-4xl font-bold">{positive ? "+" : ""}{fmt(r.netEur, 2)} €</p>
+          <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm opacity-90">
+            <span>{pick(lang, "Margin", "Marge", "الهامش")} : <strong>{fmt(r.marginPct, 1)} %</strong></span>
+            <span>{pick(lang, "Cost per km", "Coût au km", "التكلفة للكم")} : <strong>{fmt(r.costPerKm, 2)} €/km</strong></span>
+            <span>{pick(lang, "Break-even price", "Prix d'équilibre", "سعر التعادل")} : <strong>{fmt(r.breakEvenEur, 2)} €</strong></span>
+          </p>
+        </div>
+        <Card title={pick(lang, "Cost breakdown", "Détail des coûts", "تفاصيل التكاليف")}>
+          <div className="flex h-5 w-full overflow-hidden rounded-full" role="img" aria-label={pick(lang, "Cost breakdown bar", "Barre de répartition des coûts", "شريط توزيع التكاليف")}>
+            {parts.map(p => (
+              <div key={p.label} style={{ width: `${r.totalCostEur ? (p.value / r.totalCostEur) * 100 : 0}%`, background: p.color }} />
+            ))}
+          </div>
+          <ul className="mt-4 space-y-2 text-sm">
+            {parts.map(p => (
+              <li key={p.label} className="flex items-center justify-between">
+                <span className="flex items-center gap-2"><span className="h-3 w-3 rounded" style={{ background: p.color }} />{p.label}</span>
+                <strong>{fmt(p.value, 2)} €</strong>
+              </li>
+            ))}
+            <li className="flex items-center justify-between border-t border-[#e2e8f0] pt-2 dark:border-[#334155]">
+              <span className="font-bold">{pick(lang, "Total cost", "Coût total", "التكلفة الكلية")}</span>
+              <strong>{fmt(r.totalCostEur, 2)} €</strong>
+            </li>
+          </ul>
+          <p className="mt-3 text-sm text-[#64748b] dark:text-[#94a3b8]">
+            {positive
+              ? pick(lang, "The price covers all costs. Below the break-even price, the trip loses money.",
+                  "Le prix couvre tous les coûts. Sous le prix d'équilibre, le trajet perd de l'argent.",
+                  "السعر يغطي كل التكاليف. تحت سعر التعادل تخسر الرحلة.")
+              : pick(lang, "Warning: at this price the trip loses money. Raise the price or cut a cost.",
+                  "Attention : à ce prix, le trajet perd de l'argent. Augmentez le prix ou réduisez un coût.",
+                  "انتبه: بهذا السعر تخسر الرحلة. ارفع السعر أو قلّل تكلفة.")}
+          </p>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------ 6. Documents ----------------------------- */
+
+const DOC_TYPES = [
+  { id: "cmr", title: "Lettre de voiture CMR", desc: ["International road consignment note: proof of the transport contract.", "Contrat de transport routier international : preuve du contrat.", "عقد النقل البري الدولي: دليل عقد النقل."] },
+  { id: "bl", title: "Bon de livraison", desc: ["Delivery note signed by the receiver on arrival.", "Document signé par le destinataire à la livraison.", "وثيقة يوقّعها المستلم عند التسليم."] },
+  { id: "facture", title: "Facture de transport", desc: ["Invoice for the transport service, with VAT.", "Facture de la prestation de transport, avec TVA.", "فاتورة خدمة النقل مع الضريبة."] },
+  { id: "lv", title: "Lettre de voiture nationale", desc: ["National consignment note for domestic transport.", "Lettre de voiture pour le transport intérieur.", "وثيقة نقل للشحنات الداخلية."] },
+] as const;
+
+function DocumentsPro({ lang }: { lang: Lang }) {
+  const [docId, setDocId] = useState<(typeof DOC_TYPES)[number]["id"]>("cmr");
+  const [sender, setSender] = useState("Expéditeur (exemple)");
+  const [receiver, setReceiver] = useState("Destinataire (exemple)");
+  const [goods, setGoods] = useState("12 palettes EUR — cartons");
+  const [weight, setWeight] = useState(4800);
+  const [fromCity, setFromCity] = useState("Sarreguemines");
+  const [toCity, setToCity] = useState("Strasbourg");
+  const [amount, setAmount] = useState(780);
+  const doc = DOC_TYPES.find(d => d.id === docId)!;
+  const today = new Date().toLocaleDateString("fr-FR");
+  const tva = amount * 0.2;
+  const textField = (label: string, value: string, set: (v: string) => void) => (
+    <label className="block">
+      <span className="mb-1 block text-sm font-semibold text-[#475569] dark:text-[#cbd5e1]">{label}</span>
+      <input value={value} onChange={e => set(e.target.value)}
+        className="w-full rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 font-semibold outline-none focus:border-[#1e3a8a] dark:border-[#334155] dark:bg-[#0f1117]" />
+    </label>
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {DOC_TYPES.map(d => (
+          <button key={d.id} onClick={() => setDocId(d.id)}
+            className={`rounded-2xl bg-white p-4 text-left ring-1 transition rtl:text-right dark:bg-[#1e293b] ${docId === d.id ? "ring-2 ring-[#f39c12]" : "ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:ring-[#334155]"}`}>
+            <FileText className="mb-2 h-6 w-6 text-[#1e3a8a] dark:text-[#f4c06a]" />
+            <strong className="block">{d.title}</strong>
+            <span className="mt-1 block text-sm text-[#64748b] dark:text-[#94a3b8]">{pick(lang, d.desc[0], d.desc[1], d.desc[2])}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-5">
+        <Card className="lg:col-span-2" title={pick(lang, "Fill in the document", "Remplir le document", "املأ الوثيقة")}>
+          <div className="space-y-4">
+            {textField(pick(lang, "Sender", "Expéditeur", "المرسِل"), sender, setSender)}
+            {textField(pick(lang, "Receiver", "Destinataire", "المستلم"), receiver, setReceiver)}
+            <div className="grid grid-cols-2 gap-3">
+              {textField(pick(lang, "From", "Départ", "من"), fromCity, setFromCity)}
+              {textField(pick(lang, "To", "Arrivée", "إلى"), toCity, setToCity)}
+            </div>
+            {textField(pick(lang, "Goods", "Marchandise", "البضاعة"), goods, setGoods)}
+            <div className="grid grid-cols-2 gap-3">
+              <NumField label={pick(lang, "Weight", "Poids", "الوزن")} value={weight} onChange={setWeight} suffix="kg" step={100} />
+              <NumField label={pick(lang, "Amount excl. VAT", "Montant HT", "المبلغ بدون ضريبة")} value={amount} onChange={setAmount} suffix="€" step={10} />
+            </div>
+            <button onClick={() => window.print()}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#1e3a8a] px-5 py-3 font-bold text-white transition hover:bg-[#24449e]">
+              <Printer className="h-5 w-5" />
+              {pick(lang, "Print / save as PDF", "Imprimer / enregistrer en PDF", "اطبع / احفظ PDF")}
+            </button>
+          </div>
+        </Card>
+
+        <div className="lg:col-span-3">
+          <div className="pro-doc-print rounded-2xl bg-white p-6 text-[#0f172a] ring-1 ring-[#e2e8f0] dark:ring-[#334155] sm:p-8">
+            <header className="flex flex-wrap items-start justify-between gap-3 border-b-[3px] border-[#1e3a8a] pb-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#162c66]">Lazard Transport — Lycée Simon Lazard</p>
+                <h3 className="mt-1 text-2xl font-bold text-[#1e3a8a]">{doc.title}</h3>
+              </div>
+              <p className="rounded-md bg-[#fef3c7] px-2.5 py-1 text-xs font-bold text-[#92400e]">
+                {pick(lang, "Teaching model — not an official document", "Modèle pédagogique — document non officiel", "نموذج تعليمي — ليست وثيقة رسمية")}
+              </p>
+            </header>
+            <dl className="mt-5 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+              {[
+                [pick(lang, "Date", "Date", "التاريخ"), today],
+                [pick(lang, "Reference", "Référence", "المرجع"), "LT-2026-EXEMPLE"],
+                [pick(lang, "Sender", "Expéditeur", "المرسِل"), sender],
+                [pick(lang, "Receiver", "Destinataire", "المستلم"), receiver],
+                [pick(lang, "Loading place", "Lieu de chargement", "مكان التحميل"), fromCity],
+                [pick(lang, "Delivery place", "Lieu de livraison", "مكان التسليم"), toCity],
+                [pick(lang, "Goods", "Marchandise", "البضاعة"), goods],
+                [pick(lang, "Gross weight", "Poids brut", "الوزن الإجمالي"), `${fmt(weight)} kg`],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 border-b border-[#f1f5f9] pb-2">
+                  <dt className="font-semibold text-[#64748b]">{k}</dt><dd className="text-right font-bold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {docId === "facture" && (
+              <table className="mt-5 w-full text-sm">
+                <tbody>
+                  <tr className="border-b border-[#e2e8f0]"><td className="py-2">{pick(lang, "Transport service excl. VAT", "Prestation de transport HT", "خدمة النقل بدون ضريبة")}</td><td className="py-2 text-right font-bold">{fmt(amount, 2)} €</td></tr>
+                  <tr className="border-b border-[#e2e8f0]"><td className="py-2">TVA 20 %</td><td className="py-2 text-right font-bold">{fmt(tva, 2)} €</td></tr>
+                  <tr><td className="py-2 font-bold">Total TTC</td><td className="py-2 text-right text-lg font-bold text-[#1e3a8a]">{fmt(amount + tva, 2)} €</td></tr>
+                </tbody>
+              </table>
+            )}
+            <div className="mt-8 grid grid-cols-2 gap-8 text-sm">
+              <div><p className="font-semibold text-[#64748b]">{pick(lang, "Sender signature", "Signature expéditeur", "توقيع المرسِل")}</p>
+                <div className="mt-10 border-t border-[#cbd5e1]" /></div>
+              <div><p className="font-semibold text-[#64748b]">{pick(lang, "Receiver signature", "Signature destinataire", "توقيع المستلم")}</p>
+                <div className="mt-10 border-t border-[#cbd5e1]" /></div>
+            </div>
+            <footer className="mt-8 border-t-2 border-[#162c66] pt-3 text-xs text-[#64748b]">
+              {pick(lang, "School project example generated on Lazard Transport. Real CMR / invoices follow official forms.",
+                "Exemple de projet scolaire généré sur Lazard Transport. Les vrais CMR et factures suivent les formulaires officiels.",
+                "مثال مشروع مدرسي من موقع Lazard Transport. الوثائق الرسمية تتبع نماذج رسمية.")}
+            </footer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------- Page shell ---------------------------- */
+
+const MODULES = [
+  { id: "dashboard", icon: LayoutDashboard, title: ["Dashboard", "Tableau de bord", "لوحة القيادة"], sub: ["KPIs, charts, recent shipments", "Indicateurs, graphiques, expéditions", "مؤشرات ورسوم وشحنات"] },
+  { id: "suivi", icon: MapPin, title: ["Shipment tracking", "Suivi des transports", "تتبع الشحنات"], sub: ["Interactive map + statuses", "Carte interactive et statuts", "خريطة تفاعلية وحالات"] },
+  { id: "tournees", icon: Route, title: ["Route optimisation", "Optimisation des tournées", "تحسين المسارات"], sub: ["Best order, km, time, fuel", "Meilleur ordre, km, temps, carburant", "أفضل ترتيب ومسافة ووقت ووقود"] },
+  { id: "flotte", icon: Truck, title: ["Fleet management", "Gestion de flotte", "إدارة الأسطول"], sub: ["Maintenance, insurance, inspection", "Entretien, assurance, contrôle technique", "صيانة وتأمين وفحص تقني"] },
+  { id: "rentabilite", icon: Calculator, title: ["Profitability calculator", "Calculateur de rentabilité", "حاسبة الربحية"], sub: ["Costs, net profit, margin", "Coûts, bénéfice net, marge", "تكاليف وربح صافٍ وهامش"] },
+  { id: "documents", icon: FileText, title: ["Document centre", "Espace documentaire", "قسم الوثائق"], sub: ["CMR, delivery note, invoice", "CMR, bon de livraison, facture", "CMR ووثيقة تسليم وفاتورة"] },
+] as const;
+type ModuleId = (typeof MODULES)[number]["id"];
+
+export default function Pro() {
+  const { lang } = useApp();
+  const [active, setActive] = useState<ModuleId>(() => {
+    const m = new URLSearchParams(window.location.search).get("module");
+    return (MODULES.some(x => x.id === m) ? m : "dashboard") as ModuleId;
+  });
+  const choose = (id: ModuleId) => {
+    setActive(id);
+    const url = new URL(window.location.href);
+    url.searchParams.set("module", id);
+    window.history.replaceState(null, "", url);
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
+        Lazard Transport · {pick(lang, "Professional tools", "Outils pro", "أدوات احترافية")}
+      </p>
+      <h1 className="mt-2 text-3xl font-bold md:text-4xl">
+        {pick(lang, "Like a real transport company", "Comme une vraie entreprise de transport", "مثل شركة نقل حقيقية")}
+      </h1>
+      <p className="mt-3 max-w-3xl text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+        {pick(lang,
+          "Dashboard, tracking, route optimisation, fleet, profitability and documents — the six tools transport companies use every day, rebuilt for the classroom.",
+          "Tableau de bord, suivi, optimisation des tournées, flotte, rentabilité et documents : les six outils que les entreprises de transport utilisent chaque jour, refaits pour la classe.",
+          "لوحة قيادة وتتبع وتحسين مسارات وأسطول وربحية ووثائق: الأدوات الست التي تستخدمها شركات النقل كل يوم، معاد بناؤها للصف.")}
+      </p>
+      <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#fef3c7] px-3.5 py-1.5 text-sm font-bold text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]">
+        <AlertTriangle className="h-4 w-4" />
+        {pick(lang, "Demo data (example) — school project, no real company, no login.",
+          "Données d'exemple — projet scolaire, aucune vraie entreprise, aucune connexion.",
+          "بيانات تجريبية (مثال) — مشروع مدرسي، لا شركة حقيقية ولا تسجيل دخول.")}
+      </p>
+
+      <nav className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label={pick(lang, "Pro modules", "Modules pro", "الوحدات")}>
+        {MODULES.map(m => (
+          <button key={m.id} onClick={() => choose(m.id)} aria-pressed={active === m.id}
+            className={`rounded-2xl p-4 text-left ring-1 transition rtl:text-right ${active === m.id
+              ? "bg-[#162c66] text-white ring-[#162c66]"
+              : "bg-white ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]"}`}>
+            <m.icon className={`h-6 w-6 ${active === m.id ? "text-[#f4c06a]" : "text-[#1e3a8a] dark:text-[#f4c06a]"}`} />
+            <strong className="mt-2 block leading-snug">{pick(lang, m.title[0], m.title[1], m.title[2])}</strong>
+            <span className={`mt-1 block text-xs leading-snug ${active === m.id ? "text-white/75" : "text-[#64748b] dark:text-[#94a3b8]"}`}>
+              {pick(lang, m.sub[0], m.sub[1], m.sub[2])}
+            </span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="mt-6">
+        {active === "dashboard" && <Dashboard lang={lang} />}
+        {active === "suivi" && <Suivi lang={lang} />}
+        {active === "tournees" && <Tournees lang={lang} />}
+        {active === "flotte" && <Flotte lang={lang} />}
+        {active === "rentabilite" && <Rentabilite lang={lang} />}
+        {active === "documents" && <DocumentsPro lang={lang} />}
+      </div>
+    </div>
+  );
+}

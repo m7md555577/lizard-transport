@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowRight, Calculator, FileText, MapPin, Package, Route,
-  MessageCircle, Search, Ship, Plane, TrainFront, Truck, Warehouse,
+  MessageCircle, Search, Ship, Plane, TrainFront, Truck, Warehouse, LayoutDashboard,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { Counter, HeroTruck, Reveal } from "@/components/Alive";
@@ -62,6 +62,7 @@ const MODES = [
 ];
 
 const TOOLS = [
+  { href: "/pro", icon: LayoutDashboard, title: ["Pro tools — like a real company", "Outils pro — comme une vraie entreprise", "أدوات احترافية — مثل شركة حقيقية"], text: ["Dashboard, tracking, routes, fleet, profit, documents.", "Tableau de bord, suivi, tournées, flotte, rentabilité, documents.", "لوحة قيادة وتتبع ومسارات وأسطول وربحية ووثائق."], keywords: "dashboard tableau de bord suivi tracking tournees flotte rentabilite documents pro" },
   { href: "/transport?section=prix", icon: Calculator, title: ["Transport price", "Prix du transport", "سعر النقل"], text: ["Estimate a pallet shipment.", "Estimer un envoi de palettes.", "تقدير شحنة منصات."], keywords: "prix price cost devis palette" },
   { href: "/transport?section=distance", icon: Route, title: ["Distance & route", "Distance et itinéraire", "المسافة والمسار"], text: ["Check the journey before pricing it.", "Vérifier le trajet avant le prix.", "التحقق من الرحلة قبل السعر."], keywords: "distance route km itineraire trajet" },
   { href: "/logistique?section=outils", icon: Package, title: ["LDM, volume & CO₂", "LDM, volume et CO₂", "LDM والحجم وCO₂"], text: ["The calculations used every day in logistics.", "Les calculs utilisés chaque jour en logistique.", "الحسابات اليومية في اللوجستيك."], keywords: "ldm volume co2 poids taxable palette" },

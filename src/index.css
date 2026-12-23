@@ -304,6 +304,8 @@ h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.0
   @page{size:A4;margin:14mm}
   body *{visibility:hidden!important}
   .trip-print,.trip-print *{visibility:visible!important}
+  .pro-doc-print,.pro-doc-print *{visibility:visible!important}
+  .pro-doc-print{position:absolute!important;inset:0 auto auto 0!important;width:100%!important;box-shadow:none!important}
   .trip-print{display:block!important;position:absolute;inset:0 auto auto 0;width:100%;color:#0f172a;background:#fff;font-family:Georgia,serif}
   .trip-print header{border-bottom:3px solid #1e3a8a;padding-bottom:12px;margin-bottom:18px}
   .trip-print-kicker{color:#162c66;font:700 11px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase}

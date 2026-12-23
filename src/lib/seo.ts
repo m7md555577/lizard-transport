@@ -33,6 +33,11 @@ const ROUTES: Record<string, RouteSeo> = {
     description:
       "Contacter l'équipe du projet scolaire Lazard Transport du Lycée Simon Lazard à Sarreguemines, Bac Pro Organisation du transport de marchandises.",
   },
+  "/pro": {
+    title: "Outils pro transport : tableau de bord, suivi, tournées, flotte, rentabilité | Lazard Transport",
+    description:
+      "Six outils comme dans une vraie entreprise de transport : tableau de bord avec indicateurs, suivi des expéditions sur carte, optimisation des tournées, gestion de flotte, calculateur de rentabilité et modèles CMR, bon de livraison et facture.",
+  },
   "/blog": {
     title: "Blog transport et logistique — révisions Bac Pro | Lazard Transport",
     description:
