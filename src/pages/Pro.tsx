@@ -4,7 +4,8 @@ import {
   Package, Gauge, Euro, TrendingUp, Plus, Trash2, Printer, CheckCircle2,
   AlertTriangle, Clock,
 } from "lucide-react";
-import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from "react-leaflet";
+import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useApp } from "@/context/AppContext";
 import { optimiseTour, tripProfit, dueStatus, type TourStop } from "@/lib/pro";
@@ -124,6 +125,19 @@ function PanTo({ pos }: { pos: [number, number] }) {
   return null;
 }
 
+
+/* Truck badge marker (icon + vehicle id), coloured by status — replaces plain dots. */
+const TRUCK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18h-5"/><path d="M15 8h4l3 5v4a1 1 0 0 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>`;
+function truckIcon(vehicle: string, color: string, selected: boolean) {
+  return Leaflet.divIcon({
+    className: "truck-marker-wrap",
+    html: `<div class="truck-marker${selected ? " selected" : ""}" style="--tm:${color}">${TRUCK_SVG}<span>${vehicle}</span></div>`,
+    iconSize: [0, 0],
+  });
+}
+const statusColor = (st: ShipStatus) =>
+  st === "retard" ? "#f39c12" : st === "en-route" ? "#22c55e" : st === "chargement" ? "#f4c06a" : "#94a3b8";
+
 /* --------------------------- 1. Dashboard -------------------------- */
 /* Layout modelled on a professional TMS: left module sidebar (page
    shell), large central map with trucks + coloured routes, right
@@ -183,16 +197,15 @@ function Dashboard({ lang }: { lang: Lang }) {
               url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" className="osm-tiles-dark" />
             <PanTo pos={current.posXY} />
             {SHIPMENTS.map(s => {
-              const color = s.status === "retard" ? "#f39c12" : s.status === "livree" ? "#34d399" : s.status === "chargement" ? "#f4c06a" : "#22c55e";
+              const color = statusColor(s.status);
               return (
                 <span key={s.ref}>
                   <Polyline positions={[s.fromXY, s.toXY]}
-                    pathOptions={{ color, weight: s.ref === selected ? 5 : 3, opacity: s.ref === selected ? 1 : 0.65 }} />
-                  <CircleMarker center={s.posXY} radius={s.ref === selected ? 12 : 9}
-                    pathOptions={{ color: "#0f1117", weight: 2, fillColor: color, fillOpacity: 1 }}
+                    pathOptions={{ color, weight: s.ref === selected ? 3.5 : 2, opacity: s.ref === selected ? 0.95 : 0.55 }} />
+                  <Marker position={s.posXY} icon={truckIcon(s.vehicle, color, s.ref === selected)}
                     eventHandlers={{ click: () => setSelected(s.ref) }}>
-                    <Popup>{s.ref} — {s.from} → {s.to}<br />{pick(lang, STATUS_META[s.status].en, STATUS_META[s.status].fr, STATUS_META[s.status].ar)} · ETA {s.eta}</Popup>
-                  </CircleMarker>
+                    <Popup>{s.ref} · {s.vehicle} — {s.from} → {s.to}<br />{pick(lang, STATUS_META[s.status].en, STATUS_META[s.status].fr, STATUS_META[s.status].ar)} · ETA {s.eta}</Popup>
+                  </Marker>
                 </span>
               );
             })}
@@ -306,12 +319,11 @@ function Suivi({ lang }: { lang: Lang }) {
             {SHIPMENTS.map(s => (
               <span key={s.ref}>
                 <Polyline positions={[s.fromXY, s.toXY]}
-                  pathOptions={{ color: s.ref === selected ? "#f39c12" : "#1e3a8a", weight: s.ref === selected ? 4 : 2, opacity: s.ref === selected ? 0.95 : 0.45 }} />
-                <CircleMarker center={s.posXY} radius={s.ref === selected ? 11 : 8}
-                  pathOptions={{ color: "#ffffff", weight: 2, fillColor: STATUS_META[s.status].dot, fillOpacity: 1 }}
+                  pathOptions={{ color: s.ref === selected ? "#f39c12" : "#1e3a8a", weight: s.ref === selected ? 3.5 : 2, opacity: s.ref === selected ? 0.95 : 0.45 }} />
+                <Marker position={s.posXY} icon={truckIcon(s.vehicle, statusColor(s.status), s.ref === selected)}
                   eventHandlers={{ click: () => setSelected(s.ref) }}>
-                  <Popup>{s.ref} — {s.from} → {s.to}<br />{pick(lang, STATUS_META[s.status].en, STATUS_META[s.status].fr, STATUS_META[s.status].ar)} · ETA {s.eta}</Popup>
-                </CircleMarker>
+                  <Popup>{s.ref} · {s.vehicle} — {s.from} → {s.to}<br />{pick(lang, STATUS_META[s.status].en, STATUS_META[s.status].fr, STATUS_META[s.status].ar)} · ETA {s.eta}</Popup>
+                </Marker>
               </span>
             ))}
           </MapContainer>
@@ -749,16 +761,16 @@ export default function Pro() {
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[230px_1fr]">
         {/* Left sidebar nav (TMS style); horizontal scroll on mobile */}
-        <nav className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
+        <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-col"
           aria-label={pick(lang, "Pro modules", "Modules pro", "الوحدات")}>
           {MODULES.map(m => (
             <button key={m.id} onClick={() => choose(m.id)} aria-pressed={active === m.id}
-              className={`flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-left ring-1 transition rtl:text-right lg:w-full ${active === m.id
+              className={`flex items-center gap-2.5 rounded-xl px-3.5 py-3 text-left ring-1 transition rtl:text-right lg:w-full lg:gap-3 lg:px-4 ${active === m.id
                 ? "bg-[#162c66] text-white ring-[#162c66]"
-                : "bg-white ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]"}`}>
+                : "bg-[#f1f5f9] text-[#0f172a] ring-[#cbd5e1] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc] dark:ring-[#334155]"}`}>
               <m.icon className={`h-5 w-5 shrink-0 ${active === m.id ? "text-[#f4c06a]" : "text-[#1e3a8a] dark:text-[#f4c06a]"}`} />
               <span>
-                <strong className="block leading-snug">{pick(lang, m.title[0], m.title[1], m.title[2])}</strong>
+                <strong className="block text-sm leading-snug lg:text-base">{pick(lang, m.title[0], m.title[1], m.title[2])}</strong>
                 <span className={`hidden text-xs leading-snug lg:block ${active === m.id ? "text-white/70" : "text-[#64748b] dark:text-[#94a3b8]"}`}>
                   {pick(lang, m.sub[0], m.sub[1], m.sub[2])}
                 </span>

@@ -100,23 +100,13 @@ const SECTIONS: HubSection<TransportSection>[] = [
   },
   {
     id: "trajet", icon: Route,
-    label: tri("Calculate a trip", "Calculer un trajet", "حساب رحلة"),
-    description: tri("Origin, destination, pallets, departure, speed and loading times.", "Départ, destination, palettes, heure de départ, vitesse et temps de chargement.", "الانطلاق والوجهة والمنصات ووقت الانطلاق والسرعة وأوقات التحميل."),
-  },
-  {
-    id: "prix", icon: Calculator,
-    label: tri("Distance & cost", "Distance et prix", "المسافة والسعر"),
-    description: tri("Road distance, estimated price and PDF export.", "Distance routière, prix estimé et export PDF.", "المسافة البرية والسعر التقديري وتصدير PDF."),
+    label: tri("Trip, distance & price", "Trajet, distance et prix", "الرحلة والمسافة والسعر"),
+    description: tri("Origin, destination, pallets and departure — then distance, estimated price, route map and tracking milestones in one flow.", "Départ, destination, palettes et heure de départ — puis distance, prix estimé, carte du trajet et étapes de suivi dans un seul parcours.", "الانطلاق والوجهة والمنصات ووقت الانطلاق — ثم المسافة والسعر التقديري وخريطة المسار ومراحل التتبع في مسار واحد."),
   },
   {
     id: "chauffeur", icon: Truck,
     label: tri("Driver schedule", "Planning chauffeur", "جدول السائق"),
     description: tri("Driving, breaks and daily rest, day by day.", "Conduite, pauses et repos journalier, jour par jour.", "القيادة والاستراحات والراحة اليومية، يومًا بيوم."),
-  },
-  {
-    id: "suivi", icon: MapPin,
-    label: tri("Map & tracking", "Carte et suivi", "الخريطة والتتبع"),
-    description: tri("Route map and planned tracking milestones.", "Carte de l'itinéraire et étapes de suivi prévisionnelles.", "خريطة المسار ومراحل التتبع المخططة."),
   },
   {
     id: "monde", icon: Ship,
@@ -434,12 +424,12 @@ export default function Transport() {
             sections={SECTIONS}
             onChoose={goToSection}
             heading={triText("Transport subsections", "Sous-sections Transport", "أقسام النقل الفرعية")}
-            intro={triText("Tap a card to open only that part. Start with the Incoterms table or calculate a trip.", "Touchez une carte pour ouvrir uniquement cette partie. Commencez par la table des Incoterms ou calculez un trajet.", "اضغط بطاقة لفتح ذلك الجزء فقط. ابدأ بجدول الإنكوترمز أو احسب رحلة.")}
+            intro={triText("Five clear entries: Incoterms, trip + price + map in one flow, driver schedule, world shipping map, saved trips.", "Cinq entrées claires : Incoterms, trajet + prix + carte en un seul parcours, planning chauffeur, carte maritime mondiale, trajets sauvegardés.", "خمسة مداخل واضحة: الإنكوترمز، الرحلة + السعر + الخريطة في مسار واحد، جدول السائق، خريطة الشحن العالمية، الرحلات المحفوظة.")}
           />
         ) : (
           <SectionBar<TransportSection>
             sections={SECTIONS}
-            active={activeSection}
+            active={activeSection === "prix" || activeSection === "suivi" ? "trajet" : activeSection}
             onChoose={goToSection}
             onBack={() => goToSection(null)}
             backLabel={triText("All Transport subsections", "Toutes les sous-sections Transport", "كل أقسام النقل الفرعية")}
@@ -659,6 +649,9 @@ export default function Transport() {
                   <button onClick={() => goToSection("sauvegardes")} className="inline-flex items-center gap-2 rounded-full bg-[#1e3a8a] px-5 py-3 font-bold text-white">
                     <Save className="h-4 w-4" />{L("Save or compare this trip", "Sauvegarder ou comparer ce trajet", "حفظ هذه الرحلة أو مقارنتها")}
                   </button>
+                  <a href="/pro?module=rentabilite" className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold text-[#162c66] ring-1 ring-[#1e3a8a] transition hover:bg-[#e6f0ff] dark:text-[#f4c06a] dark:ring-[#f4c06a] dark:hover:bg-[#1e293b]">
+                    <Calculator className="h-4 w-4" />{L("Net profit & margin: profitability calculator (Outils pro)", "Bénéfice net et marge : calculateur de rentabilité (Outils pro)", "الربح الصافي والهامش: حاسبة الربحية (أدوات احترافية)")}
+                  </a>
                 </div>
               </div>
             </div>
@@ -670,6 +663,10 @@ export default function Transport() {
         {activeSection === "suivi" && (
         <section id="transport-suivi" className="scroll-mt-28">
           <h2 className="flex items-center gap-2 text-2xl font-bold"><MapPin className="h-6 w-6 text-[#162c66]" />{L("Map & tracking milestones", "Carte et étapes de suivi", "الخريطة ومراحل التتبع")}</h2>
+          <p className="mt-2 text-sm text-[#4b5563] dark:text-[#cbd5e1]">
+            {L("This map follows your calculated trip. For a whole fleet demo, see ", "Cette carte suit votre trajet calculé. Pour la démo d'une flotte entière, voir ", "هذه الخريطة تتبع رحلتك المحسوبة. لعرض أسطول كامل، انظر ")}
+            <a href="/pro?module=suivi" className="font-bold text-[#1e3a8a] underline dark:text-[#f4c06a]">{L("shipment tracking in Outils pro", "le suivi des transports dans Outils pro", "تتبع الشحنات في الأدوات الاحترافية")}</a>.
+          </p>
           <div className="mt-4 grid gap-6 lg:grid-cols-5">
             <div className="overflow-hidden rounded-3xl ring-1 ring-[#e2e8f0] dark:ring-[#334155] lg:col-span-3">
               <div style={{ height: 420 }}>

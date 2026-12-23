@@ -109,8 +109,8 @@
   --chart-4: 215 20% 71%;
   --chart-5: 226 64% 45%;
 
-  --app-font-sans: 'Source Sans 3', 'Cairo', sans-serif;
-  --app-font-serif: 'Fraunces', Georgia, serif;
+  --app-font-sans: 'Inter', 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --app-font-serif: 'Inter', 'Cairo', system-ui, sans-serif; /* headings: clean sans, no serif (Che 2026-12-23) */
   --app-font-mono: Menlo, monospace;
   --radius: .85rem;
   --shadow-2xs: 0px 1px 2px 0px rgba(0,0,0,0.05);
@@ -284,8 +284,9 @@
 }
 body { background: var(--lazard-paper); color: var(--lazard-ink); }
 .dark body { background: #0f1117; color: #f8fafc; }
-h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.015em; }
-[dir="rtl"] body, [dir="rtl"] h1, [dir="rtl"] h2 { font-family: 'Cairo', 'Source Sans 3', sans-serif; }
+h1, h2, h3, .font-display { font-family: var(--app-font-sans); font-weight: 800; letter-spacing: -0.02em; }
+body { font-family: var(--app-font-sans); }
+[dir="rtl"] body, [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 { font-family: 'Cairo', 'Inter', sans-serif; }
 ::selection { background: var(--lazard-navy); color: white; }
 /* Editorial flat colour instead of generic blue/violet gradients. */
 [class*="bg-gradient-to-"] { background-image: none !important; background-color: var(--lazard-blue); }
@@ -306,7 +307,7 @@ h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.0
   .trip-print,.trip-print *{visibility:visible!important}
   .pro-doc-print,.pro-doc-print *{visibility:visible!important}
   .pro-doc-print{position:absolute!important;inset:0 auto auto 0!important;width:100%!important;box-shadow:none!important}
-  .trip-print{display:block!important;position:absolute;inset:0 auto auto 0;width:100%;color:#0f172a;background:#fff;font-family:Georgia,serif}
+  .trip-print{display:block!important;position:absolute;inset:0 auto auto 0;width:100%;color:#0f172a;background:#fff;font-family:Inter,Arial,sans-serif}
   .trip-print header{border-bottom:3px solid #1e3a8a;padding-bottom:12px;margin-bottom:18px}
   .trip-print-kicker{color:#162c66;font:700 11px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase}
   .trip-print h1{font-size:28px;margin:4px 0;color:#1e3a8a}
@@ -325,6 +326,16 @@ h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.0
   .trip-print-day{font-weight:700;color:#162c66;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px!important}
 }
 
+
+/* Truck markers on pro maps: icon badge + vehicle label, not plain dots */
+.truck-marker-wrap { background: transparent; border: none; }
+.truck-marker { display:flex; align-items:center; gap:4px; padding:3px 7px 3px 4px; border-radius:9999px;
+  background:#0f1117; color:#fff; border:2px solid var(--tm,#22c55e); box-shadow:0 2px 8px rgba(0,0,0,.45);
+  font:700 11px/1 'Inter',system-ui,sans-serif; white-space:nowrap; transform:translate(-50%,-50%); width:max-content; }
+.truck-marker svg { width:18px; height:18px; flex:none; color:var(--tm,#22c55e); }
+.truck-marker.selected { background:var(--tm,#22c55e); color:#0f1117; }
+.truck-marker.selected svg { color:#0f1117; }
+
 /* World shipping map: dark mode darkens the free OSM tiles only
    (markers, routes and popups keep their own colours) */
 .osm-tiles-dark {
@@ -340,6 +351,16 @@ h1, h2, .font-display { font-family: var(--app-font-serif); letter-spacing: -0.0
   box-shadow: 0 1px 4px rgb(15 17 23 / 0.35);
 }
 .ship-point-label::before { display: none; }
+
+
+/* Truck markers on pro maps: icon badge + vehicle label, not plain dots */
+.truck-marker-wrap { background: transparent; border: none; }
+.truck-marker { display:flex; align-items:center; gap:4px; padding:3px 7px 3px 4px; border-radius:9999px;
+  background:#0f1117; color:#fff; border:2px solid var(--tm,#22c55e); box-shadow:0 2px 8px rgba(0,0,0,.45);
+  font:700 11px/1 'Inter',system-ui,sans-serif; white-space:nowrap; transform:translate(-50%,-50%); width:max-content; }
+.truck-marker svg { width:18px; height:18px; flex:none; color:var(--tm,#22c55e); }
+.truck-marker.selected { background:var(--tm,#22c55e); color:#0f1117; }
+.truck-marker.selected svg { color:#0f1117; }
 
 /* World shipping map: gently flowing sea routes */
 @keyframes sea-route-flow {

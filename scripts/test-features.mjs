@@ -188,5 +188,15 @@ check("home links pro tools",readFileSync(new URL("../src/pages/Home.tsx",import
 check("sitemap has pro",readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8").includes("lizard-transport.vercel.app/pro"));
 check("footer links pro",readFileSync(new URL("../src/components/Footer.tsx",import.meta.url),"utf8").includes('href="/pro"'));
 check("home tools deduped (no suivi card)",!readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('section=suivi'));
+check("pro truck markers not dots",pro.includes("truckIcon")&&pro.includes("truck-marker")&&!pro.includes("CircleMarker"));
+check("pro tabs readable grid",pro.includes("grid-cols-2")&&pro.includes('text-[#0f172a]'));
+{const css=readFileSync(new URL("../src/index.css",import.meta.url),"utf8");
+ const idx=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ check("clean sans font, no serif display",css.includes("'Inter'")&&!css.includes("Fraunces")&&idx.includes("family=Inter")&&!idx.includes("Fraunces"));
+ check("truck marker css",css.includes(".truck-marker"));}
+{const tr=readFileSync(new URL("../src/pages/Transport.tsx",import.meta.url),"utf8");
+ const hub=tr.split("function sectionFromUrl")[0];
+ check("transport hub merged to 5 entries",!hub.includes('id: "prix"')&&!hub.includes('id: "suivi"')&&hub.includes("Trajet, distance et prix"));
+ check("transport cross-links pro",tr.includes("/pro?module=rentabilite")&&tr.includes("/pro?module=suivi"));}
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);
