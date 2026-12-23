@@ -92,7 +92,7 @@ function App() {
             <Navbar />
             <ScrollToTop />
             <SchoolNotice />
-            <main id="contenu" tabIndex={-1} className="flex-1 scroll-mt-24 outline-none">
+            <main id="contenu" tabIndex={-1} className="flex-1 scroll-mt-24 pb-16 outline-none sm:pb-0">
               <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
                 <Router />
               </Suspense>

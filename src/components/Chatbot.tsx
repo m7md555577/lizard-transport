@@ -1402,40 +1402,40 @@ export default function Chatbot() {
 
   return (
     <>
-      {/* Floating button */}
+      {/* Floating button (hidden while the panel is open so it never
+          covers the footer or page controls underneath) */}
+      {!open && (
       <button
         onClick={() => setOpen(o => !o)}
-        className="fixed bottom-5 right-5 z-50 h-14 w-14 rounded-full bg-[#ffffff] p-0.5 shadow-lg ring-2 ring-[#162c66] transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#f39c12]"
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-4 z-50 h-12 w-12 sm:bottom-5 sm:right-5 sm:h-14 sm:w-14 rounded-full bg-[#ffffff] p-0.5 shadow-lg ring-2 ring-[#162c66] transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#f39c12]"
         title={lang === "ar" ? "اسأل billemax" : lang === "en" ? "Ask billemax" : "Demander à billemax"}
         aria-label={lang === "ar" ? "اسأل billemax، المساعد الافتراضي" : lang === "en" ? "Ask billemax, the virtual assistant" : "Demander à billemax, l'assistant virtuel"}
       >
         <BillemaxAvatar />
-        {open && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-[#101f4d]/55 text-white"><X className="h-7 w-7" /></span>}
-        {!open && (
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#f39c12] rounded-full border-2 border-white animate-pulse" />
-        )}
+        <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#f39c12] rounded-full border-2 border-white animate-pulse" />
       </button>
+      )}
 
       {/* Chat window */}
       {open && (
         <div
-          className="fixed bottom-24 right-6 z-50 flex max-h-[calc(100dvh-7.5rem)] w-[390px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-800"
-          style={{ height: "min(600px, calc(100dvh - 7.5rem))" }}
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-4 z-50 flex max-h-[calc(100dvh-2rem)] w-[390px] max-w-[calc(100vw-2rem)] sm:bottom-6 sm:right-6 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-800"
+          style={{ height: "min(600px, calc(100dvh - 2rem))" }}
         >
           {/* Header */}
           <div className="bg-[#162c66] dark:bg-[#0f1117] px-4 py-3 flex items-center gap-3 shrink-0">
-            <div className="h-12 w-12 shrink-0 rounded-full bg-[#ffffff] p-0.5 ring-2 ring-[#f39c12]">
+            <div className="h-10 w-10 shrink-0 rounded-full bg-[#ffffff] p-0.5 ring-2 ring-[#f39c12] sm:h-12 sm:w-12">
               <BillemaxAvatar />
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-white text-sm">billemax</p>
-              <p className="text-blue-200 text-xs truncate">
+              <p className="text-blue-200 text-[11px] leading-tight sm:text-xs">
                 {lang === "ar" ? "المدير هنا · المساعد الافتراضي للازار للنقل" : lang === "en" ? "The boss here · Lazard Transport virtual assistant" : "Le chef ici · Assistant virtuel Lazard Transport"}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="w-2 h-2 bg-[#f39c12] rounded-full animate-pulse" />
-              <span className="text-[#f4c06a] text-xs">{lang === "ar" ? "متصل" : lang === "en" ? "Online" : "En ligne"}</span>
+              <span className="hidden text-[#f4c06a] text-xs sm:inline">{lang === "ar" ? "متصل" : lang === "en" ? "Online" : "En ligne"}</span>
             </div>
             <button onClick={() => setOpen(false)} aria-label={lang === "ar" ? "إغلاق billemax" : lang === "en" ? "Close billemax" : "Fermer billemax"} className="text-white/60 hover:text-white transition ml-1">
               <X className="w-4 h-4" />
@@ -1602,8 +1602,8 @@ export default function Chatbot() {
           </div>
 
           {/* Persistent topic chips: one tap, instant answer or navigation */}
-          <div className="shrink-0 overflow-x-auto bg-white dark:bg-slate-800 px-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex gap-1.5 pb-1">
+          <div className="shrink-0 bg-white dark:bg-slate-800 px-3 pt-2">
+            <div className="flex flex-wrap gap-1.5 pb-1">
               {TOPIC_CHIPS.map((chip) => {
                 const label = lang === "ar" ? chip.label_ar : lang === "fr" ? chip.label_fr : chip.label_en;
                 return (
@@ -1651,7 +1651,7 @@ export default function Chatbot() {
           </div>
 
           {/* Footer */}
-          <div className="text-center pb-1.5 pt-0.5 text-[9px] text-slate-300 dark:text-slate-600 shrink-0 bg-white dark:bg-slate-800">
+          <div className="text-center pb-2.5 pt-1 text-[10px] font-medium text-slate-500 dark:text-slate-400 shrink-0 bg-white dark:bg-slate-800">
              billemax · {lang === "en" ? "virtual assistant" : lang === "fr" ? "assistant virtuel Bac Pro Transport" : "مساعد افتراضي"} · {KB.length + BAC_PRO_KB.length + GLOSSARY.length + BILLEMAX_PERSONALITY.length}{" "}{lang === "en" ? "topics & glossary terms" : lang === "fr" ? "thèmes et termes du glossaire" : "موضوع ومصطلح"}
           </div>
         </div>

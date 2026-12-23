@@ -31,7 +31,7 @@ export default function Footer() {
           </ul>
         </nav>
       </div>
-      <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-[#94a3b8]">
+      <div className="border-t border-white/10 px-4 pb-24 pt-4 text-center text-xs text-[#94a3b8] sm:pb-4">
         <p><bdi>© {new Date().getFullYear()}</bdi>{" "}{ft.copyright}</p>
         <p className="mt-1">
           {lang === "ar" ? "صور حقيقية من Wikimedia Commons — " : lang === "en" ? "Real photographs from Wikimedia Commons — " : "Photographies réelles de Wikimedia Commons — "}

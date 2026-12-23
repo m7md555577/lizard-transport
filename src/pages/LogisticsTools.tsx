@@ -537,17 +537,18 @@ export default function LogisticsTools({ tool, initialTab }: { tool?: ToolTab; i
       )}
 
       {/* Standards reference */}
-      {(!tool || tool === "pallet" || tool === "volume") && <div className="mt-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 transition-colors">
+      {(!tool || tool === "pallet" || tool === "volume") && <div className="mt-6 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3 transition-colors sm:p-5">
         <h3 className="font-bold text-slate-700 dark:text-slate-300 mb-4">
           <span className="inline-flex items-center gap-2"><Package className="w-5 h-5 text-[#f39c12]" />{L("European Pallet Standards Reference", "Référence standards palettes européennes")}</span>
         </h3>
+        <p className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400 sm:hidden">← {L("Swipe to see all columns", "Faites défiler pour tout voir")} →</p>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-xs sm:text-sm">
             <thead><tr className="bg-slate-50 dark:bg-slate-700/50 text-left">
-              <th className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">{L("Type", "Type")}</th>
-              <th className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">{L("Dimensions (L×W cm)", "Dimensions (L×l cm)")}</th>
-              <th className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">{L("Max load (kg)", "Charge max (kg)")}</th>
-              <th className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">{L("Use", "Usage")}</th>
+              <th className="px-2 py-2.5 text-xs font-semibold sm:px-4 text-slate-600 dark:text-slate-300">{L("Type", "Type")}</th>
+              <th className="px-2 py-2.5 text-xs font-semibold sm:px-4 text-slate-600 dark:text-slate-300">{L("Dimensions (L×W cm)", "Dimensions (L×l cm)")}</th>
+              <th className="px-2 py-2.5 text-xs font-semibold sm:px-4 text-slate-600 dark:text-slate-300">{L("Max load (kg)", "Charge max (kg)")}</th>
+              <th className="px-2 py-2.5 text-xs font-semibold sm:px-4 text-slate-600 dark:text-slate-300">{L("Use", "Usage")}</th>
             </tr></thead>
             <tbody>
               {[
@@ -557,10 +558,10 @@ export default function LogisticsTools({ tool, initialTab }: { tool?: ToolTab; i
                 { type: "ISO (UK pallet)", dim: "120 × 100", max: "1 000", use: L("United Kingdom transport", "Transport Royaume-Uni") },
               ].map(row => (
                 <tr key={row.type} className="border-t border-slate-100 dark:border-slate-700">
-                  <td className="px-4 py-2.5 font-semibold text-[#1e3a8a] dark:text-blue-300">{row.type}</td>
-                  <td className="px-4 py-2.5 font-mono text-slate-700 dark:text-slate-300">{row.dim}</td>
-                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300">{row.max} kg</td>
-                  <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">{row.use}</td>
+                  <td className="px-2 py-2.5 font-semibold sm:px-4 text-[#1e3a8a] dark:text-blue-300">{row.type}</td>
+                  <td className="whitespace-nowrap px-2 py-2.5 font-mono sm:px-4 text-slate-700 dark:text-slate-300">{row.dim}</td>
+                  <td className="whitespace-nowrap px-2 py-2.5 text-slate-700 dark:text-slate-300 sm:px-4">{row.max}&nbsp;kg</td>
+                  <td className="min-w-[7.5rem] px-2 py-2.5 text-slate-500 sm:px-4 dark:text-slate-400">{row.use}</td>
                 </tr>
               ))}
             </tbody>

@@ -147,7 +147,7 @@ export default function Globe() {
         ctx.font = `${bold ? "800 12px" : "600 11px"} system-ui, sans-serif`;
         const w = ctx.measureText(text).width;
         const lx = Math.min(x, size - w - 4);
-        if (placed.some((b) => Math.abs(b.y - y) < 13 && lx < b.x + b.w + 4 && b.x < lx + w + 4)) return;
+        if (placed.some((b) => Math.abs(b.y - y) < 16 && lx < b.x + b.w + 4 && b.x < lx + w + 4)) return;
         placed.push({ x: lx, y, w });
         ctx.lineWidth = 3.5;
         ctx.strokeStyle = dark ? "rgba(15,17,23,0.85)" : "rgba(255,255,255,0.9)";
@@ -169,7 +169,8 @@ export default function Globe() {
         ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
         ctx.fillStyle = "#f39c12"; ctx.fill();
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.stroke();
-        label(city.name, p.x + 6, p.y - 5);
+        if (city.name === "Rotterdam") label(city.name, p.x - 74, p.y + 16);
+        else label(city.name, p.x + 6, p.y - 5);
       }
     };
 

@@ -11,7 +11,7 @@ const PALLET_TYPES = [
   { key: "half",  label: "Demi-EUR (80×60 cm)",      lM: 0.8, wM: 0.6, weightKg: 13 },
   { key: "eur2",  label: "EUR 2 (120×100 cm)",       lM: 1.2, wM: 1.0, weightKg: 30 },
   { key: "us",    label: "US (120×100 cm)",          lM: 1.2, wM: 1.0, weightKg: 28 },
-  { key: "custom",label: "Personnalisé",             lM: 1.2, wM: 0.8, weightKg: 25 },
+  { key: "custom",label: "Mes dimensions",           lM: 1.2, wM: 0.8, weightKg: 0 },
 ];
 
 const TRAILER_W = 2.4; // standard trailer width
@@ -25,20 +25,33 @@ export default function LdmCalc() {
 
   const [palletKey, setPalletKey] = useState("eur");
   const [pallets, setPallets] = useState("16");
-  const [layers, setLayers] = useState("1");
-  const [height, setHeight] = useState("1.45");
   const [cargoWeightPerPallet, setCargoWeightPerPallet] = useState("500");
-  const [customL, setCustomL] = useState("1.2");
-  const [customW, setCustomW] = useState("0.8");
+  // Dimensions are always editable, in centimetres: presets only fill
+  // them in. Any cargo works — a pallet, a crate, a 6 m tube…
+  const [dimL, setDimL] = useState("120");
+  const [dimW, setDimW] = useState("80");
+  const [dimH, setDimH] = useState("145");
 
   const palletType = PALLET_TYPES.find(p => p.key === palletKey)!;
-  const pL = palletKey === "custom" ? parseFloat(customL) || 1.2 : palletType.lM;
-  const pW = palletKey === "custom" ? parseFloat(customW) || 0.8 : palletType.wM;
+  const cm = (v: string, fallback: number) => {
+    const n = parseFloat(v.replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+  const lCm = cm(dimL, 120), wCm = cm(dimW, 80), hCm = cm(dimH, 145);
+  const pL = Math.min(lCm, 1360) / 100;
+  const pW = Math.min(wCm, 240) / 100;
+  const pH = hCm / 100;
+  const tooLong = lCm > 1360, tooWide = wCm > 240, tooHigh = hCm > 270;
+  const stackLevels = tooHigh ? 0 : Math.max(1, Math.floor(270 / hCm + 1e-9));
+  const choosePreset = (key: string) => {
+    setPalletKey(key);
+    const preset = PALLET_TYPES.find(p => p.key === key)!;
+    if (key !== "custom") { setDimL(String(preset.lM * 100)); setDimW(String(preset.wM * 100)); }
+  };
+  const editDim = (set: (v: string) => void) => (v: string) => { set(v); setPalletKey("custom"); };
 
   const result = useMemo(() => {
     const n = parseInt(pallets) || 0;
-    const ly = parseInt(layers) || 1;
-    const palH = parseFloat(height) || 1.45;
     const wPerPallet = parseFloat(cargoWeightPerPallet) || 0;
 
     // Pallets per row (across trailer width)
@@ -51,7 +64,7 @@ export default function LdmCalc() {
     const ldmTotal = n * ldmPerPallet;
 
     // Volume
-    const volPerPallet = pL * pW * (palH * ly);
+    const volPerPallet = pL * pW * pH;
     const volTotal = n * volPerPallet;
 
     // Weight
@@ -60,7 +73,7 @@ export default function LdmCalc() {
     const totalKg = emptyPalletKg + cargoKg;
 
     // Max pallets in trailer
-    const maxPallets = Math.floor(TRAILER_L / pL + 1e-9) * perRow;
+    const maxPallets = Math.floor(TRAILER_L / pL + 1e-9) * perRow * Math.max(stackLevels, 0);
     const maxLdm = TRAILER_L;
     const maxVol = TRAILER_L * TRAILER_W * TRAILER_H;
 
@@ -69,7 +82,7 @@ export default function LdmCalc() {
     const weightPct = Math.min(100, Math.round((totalKg / TRAILER_MAX_KG) * 100));
     const volPct = Math.min(100, Math.round((volTotal / maxVol) * 100));
 
-    const fits = ldmTotal <= maxLdm && totalKg <= TRAILER_MAX_KG;
+    const fits = !tooLong && !tooWide && !tooHigh && n <= maxPallets && totalKg <= TRAILER_MAX_KG;
 
     // Freight class (LDM-based pricing indicator)
     let freightClass = "";
@@ -79,14 +92,15 @@ export default function LdmCalc() {
     else freightClass = L("Multi-truck required", "Plusieurs camions requis");
 
     return { n, ldmTotal, ldmPerPallet, perRow, volTotal, totalKg, cargoKg, emptyPalletKg, maxPallets, maxLdm, maxVol, ldmPct, weightPct, volPct, fits, freightClass };
-  }, [palletKey, pallets, layers, height, cargoWeightPerPallet, pL, pW, palletType]);
+  }, [palletKey, pallets, cargoWeightPerPallet, pL, pW, pH, stackLevels, tooLong, tooWide, tooHigh, palletType]);
 
   // Top-down trailer plan (vue dessus): floor places, filled / empty.
   const layout = palletLayout(pL, pW, result.n);
   const fmtL = (v: number, d = 2) => fmtNum(v, lang === "fr" ? "fr" : "en", d);
   const report = [
     L("Pallet / LDM report — Lazard Transport", "Rapport palettes / ML — Lazard Transport"),
-    `${L("Pallets", "Palettes")} : ${result.n} × ${palletType.label}`,
+    `${L("Units", "Unités")} : ${result.n} × ${fmtL(lCm, 0)} × ${fmtL(wCm, 0)} × ${fmtL(hCm, 0)} cm (${palletType.label})`,
+    `${L("Stacking", "Gerbage")} : ${stackLevels} ${L("level(s)", "niveau(x)")} (${fmtL(hCm, 0)} cm × ${stackLevels} ≤ 270 cm) · ${L("max in trailer", "max en remorque")} : ${result.maxPallets}`,
     `LDM : ${fmtL(result.ldmTotal)} ML (${fmtL(result.ldmPerPallet)} ML/${L("pallet", "palette")}, ${result.perRow} ${L("per row", "par rangée")})`,
     `${L("Trailer fill", "Remplissage remorque")} : ${layout.placed}/${layout.capacity} ${L("places", "places")} (${fmtL(layout.fillPlacesPct, 0)} %) · ${fmtL(layout.ldmUsed)} / 13,6 ML (${fmtL(layout.fillLdmPct, 0)} %)`,
     ...(layout.unplaced > 0 ? [`${L("Not placed (over capacity)", "Non placées (dépassement)")} : ${layout.unplaced}`] : []),
@@ -125,37 +139,60 @@ export default function LdmCalc() {
           <h3 className="font-bold text-[#1e3a8a] dark:text-blue-300">{L("Cargo Details", "Détails de la marchandise")}</h3>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Pallet type", "Type de palette")}</label>
-            <select value={palletKey} onChange={e => setPalletKey(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40">
-              {PALLET_TYPES.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
-            </select>
+            <p className="mb-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">{L("Quick sizes, or enter your own dimensions below", "Tailles rapides, ou saisissez vos propres dimensions ci-dessous")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {PALLET_TYPES.map(p => (
+                <button key={p.key} type="button" onClick={() => choosePreset(p.key)} aria-pressed={palletKey === p.key}
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${palletKey === p.key ? "bg-[#1e3a8a] text-white dark:bg-[#f39c12] dark:text-[#0f172a]" : "bg-slate-100 text-slate-700 ring-1 ring-slate-200 hover:ring-[#1e3a8a] dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-600"}`}>
+                  {p.key === "custom" ? L("My dimensions", "Mes dimensions") : p.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {palletKey === "custom" && (
-            <div className="grid grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-              <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Length (m)", "Longueur (m)")}</label>
-                <input type="number" step="0.01" min="0.4" max="2.4" value={customL} onChange={e => setCustomL(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{L("Width (m)", "Largeur (m)")}</label>
-                <input type="number" step="0.01" min="0.4" max="2.4" value={customW} onChange={e => setCustomW(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40" />
-              </div>
+          <div className="rounded-xl border border-[#f39c12]/50 bg-[#f39c12]/5 p-3 dark:bg-[#f39c12]/10">
+            <p className="mb-2 text-xs font-bold text-[#162c66] dark:text-[#f4c06a]">
+              {L("Dimensions of one unit (cm) — pallet, crate, tube…", "Dimensions d'une unité (cm) — palette, caisse, tube…")}
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: L("Length (cm)", "Longueur (cm)"), val: dimL, set: setDimL, max: "1360" },
+                { label: L("Width (cm)", "Largeur (cm)"), val: dimW, set: setDimW, max: "240" },
+                { label: L("Height (cm)", "Hauteur (cm)"), val: dimH, set: setDimH, max: "270" },
+              ].map(({ label, val, set, max }) => (
+                <div key={label}>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">{label}</label>
+                  <input type="number" inputMode="decimal" min="5" max={max} step="1" value={val}
+                    onChange={e => editDim(set)(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40 dark:border-slate-600 dark:bg-slate-700 dark:text-white" />
+                </div>
+              ))}
             </div>
-          )}
+            <button type="button"
+              onClick={() => { setDimL("600"); setDimW("30"); setDimH("30"); setPalletKey("custom"); }}
+              className="mt-2 text-xs font-bold text-[#1e3a8a] underline decoration-[#f39c12] decoration-2 underline-offset-2 dark:text-[#f4c06a]">
+              {L("Example: a 6 m tube (600 × 30 × 30 cm)", "Exemple : un tube de 6 m (600 × 30 × 30 cm)")}
+            </button>
+            {(tooLong || tooWide || tooHigh) && (
+              <p className="mt-2 rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                {tooLong && L("Longer than the trailer interior (13,60 m). ", "Plus long que l'intérieur de la remorque (13,60 m). ")}
+                {tooWide && L("Wider than the trailer interior (2,40 m). ", "Plus large que l'intérieur de la remorque (2,40 m). ")}
+                {tooHigh && L("Higher than the trailer interior (2,70 m).", "Plus haut que l'intérieur de la remorque (2,70 m).")}
+              </p>
+            )}
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              {L(`Stacking possible: ${stackLevels} level(s) — ${fmtL(hCm, 0)} cm × ${stackLevels} ≤ 270 cm interior height. Max in one trailer: ${result.maxPallets} unit(s).`,
+                 `Gerbage possible : ${stackLevels} niveau(x) — ${fmtL(hCm, 0)} cm × ${stackLevels} ≤ 270 cm de hauteur intérieure. Max dans une remorque : ${result.maxPallets} unité(s).`)}
+            </p>
+          </div>
 
           {[
-            { label: L("Number of pallets", "Nombre de palettes"), val: pallets, set: setPallets, min: "1", max: "80", step: "1" },
-            { label: L("Layers per pallet", "Couches par palette"), val: layers, set: setLayers, min: "1", max: "4", step: "1" },
-            { label: L("Height per layer (m)", "Hauteur par couche (m)"), val: height, set: setHeight, min: "0.5", max: "2.7", step: "0.05" },
-            { label: L("Cargo weight per pallet (kg)", "Poids marchandise par palette (kg)"), val: cargoWeightPerPallet, set: setCargoWeightPerPallet, min: "0", max: "2000", step: "10" },
+            { label: L("Number of units / pallets", "Nombre d'unités / palettes"), val: pallets, set: setPallets, min: "1", max: "999", step: "1" },
+            { label: L("Weight per unit (kg)", "Poids par unité (kg)"), val: cargoWeightPerPallet, set: setCargoWeightPerPallet, min: "0", max: "24000", step: "10" },
           ].map(({ label, val, set, min, max, step }) => (
             <div key={label}>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{label}</label>
-              <input type="number" min={min} max={max} step={step} value={val} onChange={e => set(e.target.value)}
+              <input type="number" inputMode="decimal" min={min} max={max} step={step} value={val} onChange={e => set(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40" />
             </div>
           ))}
@@ -233,7 +270,7 @@ export default function LdmCalc() {
             </div>
             <div className="grid flex-1 gap-1" style={{ gridTemplateColumns: `repeat(${layout.rows}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${layout.perRow}, minmax(0, 1fr))`, gridAutoFlow: "column" }}
               role="img" aria-label={L(`${layout.placed} of ${layout.capacity} places filled`, `${layout.placed} places remplies sur ${layout.capacity}`)}>
-              {Array.from({ length: layout.capacity }, (_, i) => {
+              {Array.from({ length: Math.min(layout.capacity, 240) }, (_, i) => {
                 const filled = i < layout.placed;
                 return (
                   <div key={i}
@@ -262,8 +299,11 @@ export default function LdmCalc() {
           </p>
         )}
         <p className="mt-2 text-xs text-slate-400">
-          {L("Floor plan only: stacking (gerbage) and weight distribution are not shown. EUR pallet stays 0.40 LDM.",
-             "Plan au sol uniquement : le gerbage et la répartition des masses ne sont pas représentés. La palette EUR reste à 0,40 ML.")}
+          {layout.capacity > 240
+            ? L(`Simplified plan: only the first 240 of ${layout.capacity} floor places are drawn. Stacking: ${stackLevels} level(s). EUR pallet stays 0.40 LDM.`,
+                `Plan simplifié : seules les 240 premières places au sol sur ${layout.capacity} sont dessinées. Gerbage : ${stackLevels} niveau(x). La palette EUR reste à 0,40 ML.`)
+            : L(`Floor plan; stacking adds ${stackLevels} level(s) in height. Weight distribution is not shown. EUR pallet stays 0.40 LDM.`,
+                `Plan au sol ; le gerbage ajoute ${stackLevels} niveau(x) en hauteur. La répartition des masses n'est pas représentée. La palette EUR reste à 0,40 ML.`)}
         </p>
       </div>
 

@@ -80,7 +80,7 @@ interface SectionBarProps<Id extends string> {
 export function SectionBar<Id extends string>({ sections, active, onChoose, onBack, backLabel, ariaLabel }: SectionBarProps<Id>) {
   const { lang } = useApp();
   return (
-    <div className="mb-6 flex flex-col gap-3">
+    <div className="mb-6 flex scroll-mt-24 flex-col gap-3">
       <button
         type="button"
         onClick={onBack}

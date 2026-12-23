@@ -117,21 +117,21 @@ export default function Flashcards() {
             )}
           </button>
 
-          <div className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-3">
+          <div className="mx-auto mt-5 grid w-full max-w-2xl grid-cols-2 gap-3">
             <button type="button" onClick={() => mark("known")}
-              className="inline-flex items-center gap-2 rounded-full bg-[#1e3a8a] px-6 py-3 font-bold text-white transition hover:bg-[#162c66]">
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1e3a8a] px-3 py-3 text-sm font-bold text-white transition hover:bg-[#162c66] sm:px-6 sm:text-base">
               <Check className="h-4 w-4" />✓ {L("Je sais", "I know it", "أعرفها")}
             </button>
             <button type="button" onClick={() => mark("review")}
-              className="inline-flex items-center gap-2 rounded-full bg-[#9a3412] px-6 py-3 font-bold text-white transition hover:bg-[#7c2d12]">
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#9a3412] px-3 py-3 text-sm font-bold text-white transition hover:bg-[#7c2d12] sm:px-6 sm:text-base">
               <X className="h-4 w-4" />✕ {L("À revoir", "Review again", "للمراجعة")}
             </button>
             <button type="button" onClick={() => { setFlipped(false); setIndex(i => (i - 1 + deck.length) % deck.length); }}
-              className="rounded-full bg-[#e6f0ff] px-5 py-3 font-bold text-[#162c66] dark:bg-[#334155] dark:text-[#f8fafc]">
+              className="w-full rounded-full bg-[#e6f0ff] px-3 py-3 text-sm font-bold sm:px-5 sm:text-base text-[#162c66] dark:bg-[#334155] dark:text-[#f8fafc]">
               {L("Précédente", "Previous", "السابقة")}
             </button>
             <button type="button" onClick={() => { setFlipped(false); setIndex(i => (i + 1) % deck.length); }}
-              className="rounded-full bg-[#e6f0ff] px-5 py-3 font-bold text-[#162c66] dark:bg-[#334155] dark:text-[#f8fafc]">
+              className="w-full rounded-full bg-[#e6f0ff] px-3 py-3 text-sm font-bold sm:px-5 sm:text-base text-[#162c66] dark:bg-[#334155] dark:text-[#f8fafc]">
               {L("Suivante", "Next", "التالية")}
             </button>
           </div>

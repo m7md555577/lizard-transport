@@ -17,7 +17,7 @@ const pick = (lang: Lang, en: string, fr: string, ar: string) =>
 const MODES = [
   {
     image: "/photos/road.jpg",
-    pos: "10% 88%",
+    pos: "18% 92%", zoom: "scale-[1.7] origin-[18%_92%]",
     alt: "Trucks crossing a European motorway bridge in the mountains",
     icon: Truck,
     title: ["Road", "Route", "الطريق"],
@@ -29,7 +29,7 @@ const MODES = [
   },
   {
     image: "/photos/port.jpg",
-    pos: "50% 18%",
+    pos: "30% 8%", zoom: "scale-[1.8] origin-[30%_8%]",
     alt: "Container ship berthed at a European port",
     icon: Ship,
     title: ["Sea", "Mer", "البحر"],
@@ -41,7 +41,7 @@ const MODES = [
   },
   {
     image: "/photos/air-cargo.jpg",
-    pos: "50% 45%",
+    pos: "28% 62%", zoom: "scale-[1.5] origin-[28%_62%]",
     alt: "Cargo loader beside an aircraft at Zurich Airport",
     icon: Plane,
     title: ["Air", "Aérien", "الجوي"],
@@ -53,7 +53,7 @@ const MODES = [
   },
   {
     image: "/photos/rail.jpg",
-    pos: "50% 72%",
+    pos: "22% 38%", zoom: "scale-[1.8] origin-[22%_38%]",
     alt: "Intermodal freight train carrying containers",
     icon: TrainFront,
     title: ["Rail", "Ferroviaire", "السكك الحديدية"],
@@ -259,7 +259,7 @@ export default function Home() {
                 <Reveal key={mode.title[1]} delay={i * 110} className="h-full">
                 <article className="alive-card h-full overflow-hidden rounded-xl bg-[#ffffff] shadow-sm ring-1 ring-[#e2e8f0] transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-[#0f1117] dark:ring-[#334155]">
                   <div className="overflow-hidden">
-                    <img src={mode.image} alt={mode.alt} loading="lazy" className="alive-zoom aspect-[4/3] w-full object-cover" style={{ objectPosition: mode.pos }} />
+                    <img src={mode.image} alt={mode.alt} loading="lazy" className={`aspect-[4/3] w-full object-cover ${mode.zoom}`} style={{ objectPosition: mode.pos }} />
                   </div>
                   <div className="p-3">
                     <h3 className="flex items-center gap-1.5 text-base font-bold">
@@ -352,10 +352,10 @@ export default function Home() {
                 <article className="alive-card flex h-full overflow-hidden rounded-xl bg-[#ffffff] ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]">
                   <Link href={`/blog/${article.slug}`} className="shrink-0">
                     <img src={article.image.src} alt={article.image.alt} loading="lazy"
-                      className="h-full w-24 object-cover object-center sm:w-28" />
+                      className="h-full w-20 object-cover object-center sm:w-28" />
                   </Link>
                   <div className="min-w-0 p-3">
-                    <h3 className="line-clamp-2 text-[15px] font-bold leading-snug">
+                    <h3 className="line-clamp-3 text-[14px] font-bold leading-snug sm:text-[15px]">
                       <Link href={`/blog/${article.slug}`} className="hover:underline">
                         {article.title}
                       </Link>

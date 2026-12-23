@@ -233,7 +233,7 @@ check("CO2 car equivalent ~4216 km for 620 kg", Math.round(620*6.8)===4216);
  check("geo hormuz question straits options",geo.includes("golfe Persique au golfe d'Oman")&&geo.includes('"Bab-el-Mandeb", "Strait of Malacca", "Strait of Gibraltar"'));
  check("geo map quiz keyed on quiz state",geo.includes("quizMode}-${quizTarget"));}
 {const chat=readFileSync(new URL("../src/components/Chatbot.tsx",import.meta.url),"utf8");
- check("billemax panel max-height dvh",chat.includes("calc(100dvh - 7.5rem)"));
+ check("billemax panel max-height dvh",chat.includes("calc(100dvh - 2rem)"));
  check("billemax quit quiz button",chat.includes("Quitter le quiz")&&chat.includes("quitQuiz"));
  check("billemax no claque chip",!chat.includes("Tu veux une claque ?"));}
 {const sm=readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8");
@@ -319,6 +319,9 @@ check("blog categories + reading time",BLOG_ARTICLES.every(a=>["Révision","Mond
  const half=palletLayout(0.8,0.6,68);
  check("layout demi-EUR 68 places",half.capacity===68&&half.placed===68);
  check("layout zero pallets",palletLayout(1.2,0.8,0).placed===0);}
+{const tube=palletLayout(6,0.3,10);check("custom tube 600x30 layout",tube.perRow===8&&tube.rows===2&&tube.capacity===16&&Math.abs(tube.ldmPerPallet-0.75)<1e-9);
+ const ldm4=readFileSync(new URL("../src/components/LdmCalc.tsx",import.meta.url),"utf8");
+ check("custom dimensions cm inputs",ldm4.includes("Longueur (cm)")&&ldm4.includes("Largeur (cm)")&&ldm4.includes("Hauteur (cm)")&&ldm4.includes("Mes dimensions")&&ldm4.includes("tube de 6 m")&&ldm4.includes("stackLevels"));}
 {const ldm3=readFileSync(new URL("../src/components/LdmCalc.tsx",import.meta.url),"utf8");
  check("layout ui vue dessus + non placées + copy",ldm3.includes("vue dessus")&&ldm3.includes("non placée")&&ldm3.includes("Copier le rapport")&&ldm3.includes("palletLayout"));
  const co23=readFileSync(new URL("../src/components/Co2Calc.tsx",import.meta.url),"utf8");

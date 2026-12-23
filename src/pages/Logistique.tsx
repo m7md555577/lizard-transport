@@ -55,7 +55,7 @@ export default function Logistique() {
     // Deep link to a tool section: scroll to it, clearing the header.
     if (!active) return;
     const timers = [60, 300, 700].map(ms => window.setTimeout(() => {
-      document.getElementById(`logistique-${active}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("logistique-section-top")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, ms));
     return () => timers.forEach(clearTimeout);
   }, [active]);
@@ -99,7 +99,7 @@ export default function Logistique() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 py-10">
+      <div id="logistique-section-top" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-10">
         {active === null ? (
           <SectionHub<LogistiqueSection>
             sections={SECTIONS}
