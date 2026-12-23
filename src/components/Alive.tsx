@@ -112,9 +112,9 @@ export function Counter({ value, suffix = "" }: { value: number; suffix?: string
 /* ------------------------------------------------------------ Hero truck */
 
 /**
- * Hero photo: real truck on a motorway with the site logo printed on the
- * trailer wrap and LAZARD on the sun visor, baked into the image itself
- * (public/photos/hero-truck.svg, derived from road.jpg — see CREDITS.md).
+ * Hero photo: clean white truck on a motorway (Picjumbo) with the site
+ * logo printed on the plain trailer, baked into the image itself
+ * (public/photos/hero-truck.svg — see CREDITS.md).
  * No overlays, so nothing can drift or stretch at any size.
  */
 export function HeroTruck() {

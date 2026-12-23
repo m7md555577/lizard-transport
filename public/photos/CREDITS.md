@@ -13,4 +13,4 @@ Real photographs from Wikimedia Commons. See each source page for full license t
 - blog photo (Wikimedia-hosted) — Truck cab.JPG; author: ErgoSum88; license: public domain; source: https://commons.wikimedia.org/wiki/File:Truck_cab.JPG
 - blog photo (Wikimedia-hosted) — Ever Given in Suez Canal viewed from ISS.jpg; author: NASA JSC ISS image library; license: public domain; source: https://commons.wikimedia.org/wiki/File:Ever_Given_in_Suez_Canal_viewed_from_ISS.jpg
 
-- `hero-truck.svg` — derived from `road.jpg` (same author/license/source as above): carrier branding removed, Lazard Transport logo printed on the trailer wrap.
+- `hero-truck.svg` — White TIR truck in motion driving on highway; source: Picjumbo (free stock photo, CC0-style free licence, no attribution required); Lazard Transport logo composited onto the plain white trailer.
