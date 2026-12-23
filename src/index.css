@@ -286,7 +286,10 @@ body { background: var(--lazard-paper); color: var(--lazard-ink); }
 .dark body { background: #0f1117; color: #f8fafc; }
 h1, h2, h3, .font-display { font-family: var(--app-font-serif); }
 body { font-family: var(--app-font-sans); }
-[dir="rtl"] body, [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 { font-family: 'Cairo', 'Source Sans 3', sans-serif; }
+[dir="rtl"] body, [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] .font-display { font-family: 'Cairo', 'Source Sans 3', sans-serif; }
+/* Arabic script must never be letter-spaced (breaks letter joining) */
+[dir="rtl"] [class*="tracking-"] { letter-spacing: normal !important; }
+[dir="rtl"] body { line-height: 1.7; }
 ::selection { background: var(--lazard-navy); color: white; }
 /* Editorial flat colour instead of generic blue/violet gradients. */
 [class*="bg-gradient-to-"] { background-image: none !important; background-color: var(--lazard-blue); }
@@ -330,10 +333,10 @@ body { font-family: var(--app-font-sans); }
 /* Truck markers on pro maps: icon badge + vehicle label, not plain dots */
 .truck-marker-wrap { background: transparent; border: none; }
 .truck-marker { display:flex; align-items:center; gap:4px; padding:3px 7px 3px 4px; border-radius:9999px;
-  background:#0f1117; color:#fff; border:2px solid var(--tm,#22c55e); box-shadow:0 2px 8px rgba(0,0,0,.45);
+  background:#0f1117; color:#fff; border:2px solid var(--tm,#f39c12); box-shadow:0 2px 8px rgba(0,0,0,.45);
   font:700 11px/1 'Source Sans 3',system-ui,sans-serif; white-space:nowrap; transform:translate(-50%,-50%); width:max-content; }
-.truck-marker svg { width:18px; height:18px; flex:none; color:var(--tm,#22c55e); }
-.truck-marker.selected { background:var(--tm,#22c55e); color:#0f1117; }
+.truck-marker svg { width:18px; height:18px; flex:none; color:var(--tm,#f39c12); }
+.truck-marker.selected { background:var(--tm,#f39c12); color:#0f1117; }
 .truck-marker.selected svg { color:#0f1117; }
 
 /* World shipping map: dark mode darkens the free OSM tiles only
@@ -356,10 +359,10 @@ body { font-family: var(--app-font-sans); }
 /* Truck markers on pro maps: icon badge + vehicle label, not plain dots */
 .truck-marker-wrap { background: transparent; border: none; }
 .truck-marker { display:flex; align-items:center; gap:4px; padding:3px 7px 3px 4px; border-radius:9999px;
-  background:#0f1117; color:#fff; border:2px solid var(--tm,#22c55e); box-shadow:0 2px 8px rgba(0,0,0,.45);
+  background:#0f1117; color:#fff; border:2px solid var(--tm,#f39c12); box-shadow:0 2px 8px rgba(0,0,0,.45);
   font:700 11px/1 'Source Sans 3',system-ui,sans-serif; white-space:nowrap; transform:translate(-50%,-50%); width:max-content; }
-.truck-marker svg { width:18px; height:18px; flex:none; color:var(--tm,#22c55e); }
-.truck-marker.selected { background:var(--tm,#22c55e); color:#0f1117; }
+.truck-marker svg { width:18px; height:18px; flex:none; color:var(--tm,#f39c12); }
+.truck-marker.selected { background:var(--tm,#f39c12); color:#0f1117; }
 .truck-marker.selected svg { color:#0f1117; }
 
 /* World shipping map: gently flowing sea routes */

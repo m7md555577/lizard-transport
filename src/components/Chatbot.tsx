@@ -7,7 +7,7 @@ import { BAC_PRO_KB, findBacProKnowledgeWithScore, getBacProCalculation } from "
 import { GLOSSARY, findGlossaryEntry, glossaryAnswer } from "@/lib/glossary";
 import { bestMatch, matchesAny, tokenize } from "@/lib/chatMatch";
 import { BILLEMAX_PERSONALITY, billemaxGreeting, findBillemaxPersonality } from "@/lib/billemaxPersonality";
-import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests } from "@/lib/billemaxIntents";
+import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests, preciseIntent, toolReferralSuggests } from "@/lib/billemaxIntents";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FUTURE PROVIDER HOOK (not connected, not advertised in the UI)
@@ -61,12 +61,13 @@ function randomGreeting(lang: Lang): string {
   return billemaxGreeting(lang) + WELCOMES[lang];
 }
 
+// Welcome chips only: the six topic chips (Incoterms, trajet, ADR,
+// documents, quiz, contact) live permanently above the input, so they are
+// not repeated here.
 const WELCOME_SUGGESTS: SuggestItem[] = [
   { label_en: "👑 Who is the boss?", label_fr: "👑 Qui est le chef ?", label_ar: "👑 منو المدير؟", query: "qui est le chef" },
-  { label_en: "👋 Want a slap?", label_fr: "👋 Tu veux une claque ?", label_ar: "👋 هل تريد كف؟", query: "هل تريد كف" },
   { label_en: "😄 Tell a joke", label_fr: "😄 Une blague", label_ar: "😄 نكتة", query: "encore une blague" },
-  { label_en: "📋 Incoterms", label_fr: "📋 Incoterms", label_ar: "📋 إنكوترمز", query: "incoterms 2020" },
-  { label_en: "🎓 Quiz", label_fr: "🎓 Quiz", label_ar: "🎓 اختبار", query: "quiz" },
+  { label_en: "⚖️ What is PTAC?", label_fr: "⚖️ C'est quoi le PTAC ?", label_ar: "⚖️ شنو PTAC؟", query: "c'est quoi le ptac" },
 ];
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -987,6 +988,11 @@ const DEFINITION_INTENT = [
 ];
 
 function getBotResponse(message: string, lang: Lang): { text: string; suggests?: SuggestItem[] } {
+  // Precise comparisons/lookups (CFR vs CIF, UN 1203, LDM per pallet)
+  // must beat generic keyword cards.
+  const precise = preciseIntent(message, lang);
+  if (precise) return precise;
+
   // "Où est le quiz ?" / "وين الكويز؟" -> answer + navigation button.
   const nav = navigationIntent(message, lang);
   if (nav) return nav;
@@ -1051,10 +1057,13 @@ function getBotResponse(message: string, lang: Lang): { text: string; suggests?:
   }
   candidates.sort((a, b) => b.adjusted - a.adjusted || b.priority - a.priority);
   const best = candidates[0];
-  return {
-    text: best.text,
-    suggests: best.suggests ?? followUpSuggests(message, best.text),
-  };
+  // Merge follow-ups with real buttons for any tool named in the answer,
+  // de-duplicated, so referrals are always tappable.
+  const merged: SuggestItem[] = [];
+  for (const item of [...(best.suggests ?? followUpSuggests(message, best.text) ?? []), ...toolReferralSuggests(best.text)]) {
+    if (!merged.some((m) => m.label_fr === item.label_fr && m.path === item.path)) merged.push(item);
+  }
+  return { text: best.text, suggests: merged.slice(0, 4) };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1074,14 +1083,14 @@ function BillemaxAvatar({ className = "h-full w-full" }: { className?: string })
 
 export default function Chatbot() {
   const { lang, setLang } = useApp();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [typing, setTyping] = useState(false);
   const [idCounter, setIdCounter] = useState(1);
-  const [showActions, setShowActions] = useState(true);
+  const [showActions, setShowActions] = useState(false);
 
   // Quiz state
   const [quizActive, setQuizActive] = useState(false);
@@ -1107,7 +1116,21 @@ export default function Chatbot() {
       const welcome = randomGreeting(lang);
       setMessages([{ role: "bot", text: welcome, id: 0, suggests: WELCOME_SUGGESTS }]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Welcome message follows the site language when it is switched.
+  useEffect(() => {
+    setMessages(prev => prev.map(m => (m.id === 0 ? { ...m, text: randomGreeting(lang), suggests: WELCOME_SUGGESTS } : m)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+
+  // Navigating anywhere unlocks the input: a quiz/doc flow never traps it.
+  useEffect(() => {
+    setQuizActive(false);
+    setAwaitingQuizAnswer(false);
+    setDocActive(false);
+  }, [location]);
 
   const nextId = useCallback(() => {
     setIdCounter(c => c + 1);
@@ -1135,6 +1158,16 @@ export default function Chatbot() {
       quizOptions: { en: q.options_en, fr: q.options_fr },
     });
     setAwaitingQuizAnswer(true);
+  }, [lang, addMsg]);
+
+  const quitQuiz = useCallback(() => {
+    setQuizActive(false);
+    setAwaitingQuizAnswer(false);
+    addMsg("bot", lang === "fr"
+      ? "Quiz arrêté, chef. Le clavier est de nouveau libre — pose ta question."
+      : lang === "ar"
+      ? "وقفنا الاختبار يا مدير. الكيبورد حر من جديد — اسأل سؤالك."
+      : "Quiz stopped, boss. The keyboard is free again — ask your question.");
   }, [lang, addMsg]);
 
   const handleQuizAnswer = useCallback((answerIndex: number) => {
@@ -1333,21 +1366,21 @@ export default function Chatbot() {
       <button
         onClick={() => setOpen(o => !o)}
         className="fixed bottom-5 right-5 z-50 h-14 w-14 rounded-full bg-[#ffffff] p-0.5 shadow-lg ring-2 ring-[#162c66] transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#f39c12]"
-        title="Ask billemax"
-        aria-label="Ask billemax"
+        title={lang === "ar" ? "اسأل billemax" : lang === "en" ? "Ask billemax" : "Demander à billemax"}
+        aria-label={lang === "ar" ? "اسأل billemax، المساعد الافتراضي" : lang === "en" ? "Ask billemax, the virtual assistant" : "Demander à billemax, l'assistant virtuel"}
       >
         <BillemaxAvatar />
         {open && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-[#101f4d]/55 text-white"><X className="h-7 w-7" /></span>}
         {!open && (
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-white animate-pulse" />
+          <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#f39c12] rounded-full border-2 border-white animate-pulse" />
         )}
       </button>
 
       {/* Chat window */}
       {open && (
         <div
-          className="fixed bottom-24 right-6 z-50 w-[390px] max-w-[calc(100vw-16px)] bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden"
-          style={{ height: "600px" }}
+          className="fixed bottom-24 right-6 z-50 flex max-h-[calc(100dvh-7.5rem)] w-[390px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-800"
+          style={{ height: "min(600px, calc(100dvh - 7.5rem))" }}
         >
           {/* Header */}
           <div className="bg-[#162c66] dark:bg-[#0f1117] px-4 py-3 flex items-center gap-3 shrink-0">
@@ -1361,16 +1394,16 @@ export default function Chatbot() {
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-              <span className="text-green-300 text-xs">{lang === "ar" ? "متصل" : lang === "en" ? "Online" : "En ligne"}</span>
+              <span className="w-2 h-2 bg-[#f39c12] rounded-full animate-pulse" />
+              <span className="text-[#f4c06a] text-xs">{lang === "ar" ? "متصل" : lang === "en" ? "Online" : "En ligne"}</span>
             </div>
-            <button onClick={() => setOpen(false)} className="text-white/60 hover:text-white transition ml-1">
+            <button onClick={() => setOpen(false)} aria-label={lang === "ar" ? "إغلاق billemax" : lang === "en" ? "Close billemax" : "Fermer billemax"} className="text-white/60 hover:text-white transition ml-1">
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3 bg-slate-50 dark:bg-slate-900/50">
+          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-3 space-y-3 bg-slate-50 dark:bg-slate-900/50">
             {messages.map(msg => (
               <div key={msg.id}>
                 <div className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -1400,6 +1433,13 @@ export default function Chatbot() {
                         {String.fromCharCode(65 + i)}. {opt}
                       </button>
                     ))}
+                    <button
+                      type="button"
+                      onClick={quitQuiz}
+                      className="mt-1 px-3 py-2 text-xs font-bold text-[#9a6206] underline decoration-[#f39c12] decoration-2 underline-offset-2 transition hover:text-[#162c66] dark:text-[#f4c06a] dark:hover:text-white"
+                    >
+                      ✕ {lang === "fr" ? "Quitter le quiz" : lang === "ar" ? "إنهاء الاختبار" : "Quit the quiz"}
+                    </button>
                   </div>
                 )}
 
@@ -1408,7 +1448,7 @@ export default function Chatbot() {
                   <div className="mt-2 pl-11 flex gap-2">
                     <button
                       onClick={() => handleDocAnswer(true)}
-                      className="flex-1 px-3 py-2 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-xs rounded-xl border border-green-200 dark:border-green-700 hover:bg-green-100 dark:hover:bg-green-900/50 transition font-medium"
+                      className="flex-1 px-3 py-2 bg-[#e6f0ff] dark:bg-[#162c66] text-[#162c66] dark:text-[#e6f0ff] text-xs rounded-xl border border-[#1e3a8a]/40 hover:bg-[#dbeafe] dark:hover:bg-[#1e3a8a] transition font-medium"
                     >
                       ✅ {lang === "fr" ? currentDocStep.yes_fr : lang === "ar" ? (currentDocStep.yes_ar ?? currentDocStep.yes_en) : currentDocStep.yes_en}
                     </button>
@@ -1424,7 +1464,7 @@ export default function Chatbot() {
                 {/* Smart suggestions */}
                 {msg.role === "bot" && msg.suggests && msg.suggests.length > 0 && msg.id === messages[messages.length - 1]?.id && (
                   <div className="mt-1.5 pl-11 flex flex-wrap gap-1.5">
-                    {msg.suggests.map((s, i) => {
+                    {msg.suggests.filter((s) => !TOPIC_CHIPS.some((c) => c.label_fr === s.label_fr.replace(/^[^\p{L}\p{N}]+/u, "").trim())).map((s, i) => {
                       const label = lang === "ar" ? (s.label_ar ?? s.label_en) : lang === "fr" ? s.label_fr : s.label_en;
                       return (
                         <button
@@ -1496,10 +1536,10 @@ export default function Chatbot() {
                 </button>
                 <button
                   onClick={() => handleQuick("document assistant", lang === "fr" ? "📄 Assistant docs" : lang === "ar" ? "📄 مساعد الوثائق" : "📄 Doc assistant")}
-                  className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30 transition text-center"
+                  className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-[#f39c12]/10 hover:bg-[#f39c12]/20 transition text-center"
                 >
                   <span className="text-lg leading-none">📋</span>
-                  <span className="text-[9px] text-green-700 dark:text-green-300 font-medium leading-tight line-clamp-2">
+                  <span className="text-[9px] text-[#9a6206] dark:text-[#f4c06a] font-medium leading-tight line-clamp-2">
                     {lang === "fr" ? "Asst. docs" : lang === "ar" ? "الوثائق" : "Doc asst."}
                   </span>
                 </button>
@@ -1547,6 +1587,7 @@ export default function Chatbot() {
               className="flex-1 px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/30 dark:focus:ring-blue-500/40 transition disabled:opacity-50"
             />
             <button
+              aria-label={lang === "ar" ? "إرسال" : lang === "en" ? "Send" : "Envoyer"}
               onClick={() => handleSend()}
               disabled={!input.trim() || quizActive || docActive}
               className="w-9 h-9 bg-[#1e3a8a] dark:bg-blue-700 hover:bg-[#24449e] dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-600 text-white rounded-xl flex items-center justify-center transition shrink-0"
@@ -1557,7 +1598,7 @@ export default function Chatbot() {
 
           {/* Footer */}
           <div className="text-center pb-1.5 pt-0.5 text-[9px] text-slate-300 dark:text-slate-600 shrink-0 bg-white dark:bg-slate-800">
-             billemax · {lang === "en" ? "virtual assistant" : lang === "fr" ? "assistant virtuel Bac Pro Transport" : "مساعد افتراضي"} · {KB.length + BAC_PRO_KB.length + GLOSSARY.length + BILLEMAX_PERSONALITY.length} {lang === "en" ? "topics & glossary terms" : lang === "fr" ? "thèmes et termes du glossaire" : "موضوع ومصطلح"}
+             billemax · {lang === "en" ? "virtual assistant" : lang === "fr" ? "assistant virtuel Bac Pro Transport" : "مساعد افتراضي"} · {KB.length + BAC_PRO_KB.length + GLOSSARY.length + BILLEMAX_PERSONALITY.length}{" "}{lang === "en" ? "topics & glossary terms" : lang === "fr" ? "thèmes et termes du glossaire" : "موضوع ومصطلح"}
           </div>
         </div>
       )}

@@ -25,7 +25,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return (["en", "fr", "ar"] as Lang[]).includes(stored) ? stored : "fr";
   });
   const [theme, setTheme] = useState<Theme>(() =>
-    (localStorage.getItem("theme") as Theme) ?? "light"
+    localStorage.getItem("theme") === "dark" ? "dark" : "light"
   );
 
   useEffect(() => {

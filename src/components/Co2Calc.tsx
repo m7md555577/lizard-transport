@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useApp } from "@/context/AppContext";
 import { Leaf, TrendingDown, Info } from "lucide-react";
+import { fmtNum, fmtEur } from "@/lib/format";
 
 interface Mode {
   key: string;
@@ -18,7 +19,7 @@ const MODES: Mode[] = [
   { key: "road_euro6", label_en: "Euro VI Truck", label_fr: "Camion Euro VI", emoji: "🚛", co2PerTKm: 0.062, color: "text-blue-600 dark:text-blue-400", bar: "bg-blue-500", note_en: "Best available diesel truck (EU standard since 2014)", note_fr: "Meilleur camion diesel disponible (norme UE depuis 2014)" },
   { key: "road_old",   label_en: "Old Truck (Euro III)", label_fr: "Vieux camion (Euro III)", emoji: "🚚", co2PerTKm: 0.105, color: "text-orange-600 dark:text-orange-400", bar: "bg-orange-500", note_en: "Pre-2005 trucks. Much higher emissions.", note_fr: "Camions avant 2005. Émissions beaucoup plus élevées." },
   { key: "van",        label_en: "Diesel Van (3.5t)", label_fr: "Camionnette diesel (3,5t)", emoji: "🚐", co2PerTKm: 0.150, color: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500", note_en: "Urban delivery vans. High per-tonne emissions due to small payload.", note_fr: "Camionnettes urbaines. Émissions élevées par tonne vu la faible charge." },
-  { key: "rail",       label_en: "Electric Train (rail)", label_fr: "Train électrique (ferroviaire)", emoji: "🚂", co2PerTKm: 0.006, color: "text-green-600 dark:text-green-400", bar: "bg-green-500", note_en: "Electric rail freight — the greenest land transport mode.", note_fr: "Fret ferroviaire électrique — le mode terrestre le plus écologique." },
+  { key: "rail",       label_en: "Electric Train (rail)", label_fr: "Train électrique (ferroviaire)", emoji: "🚂", co2PerTKm: 0.006, color: "text-[#9a6206] dark:text-[#f4c06a]", bar: "bg-[#f39c12]", note_en: "Electric rail freight — the greenest land transport mode.", note_fr: "Fret ferroviaire électrique — le mode terrestre le plus écologique." },
   { key: "sea",        label_en: "Deep-Sea Container Ship", label_fr: "Navire porte-conteneurs", emoji: "🚢", co2PerTKm: 0.010, color: "text-blue-600 dark:text-blue-400", bar: "bg-blue-500", note_en: "Very efficient per tonne-km over long distances.", note_fr: "Très efficace par tonne-km sur les longues distances." },
   { key: "air",        label_en: "Air Freight", label_fr: "Fret aérien", emoji: "✈️", co2PerTKm: 0.673, color: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500", note_en: "Highest emission mode. ~68× more than sea freight.", note_fr: "Mode le plus polluant. ~68× plus que le fret maritime." },
 ];
@@ -58,11 +59,11 @@ export default function Co2Calc() {
   return (
     <div className="space-y-6">
       {/* Info */}
-      <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4 flex gap-3">
-        <Leaf size={18} className="text-green-600 shrink-0 mt-0.5" />
+      <div className="bg-[#e6f0ff] dark:bg-[#162c66]/40 border border-[#1e3a8a]/30 dark:border-[#334155] rounded-xl p-4 flex gap-3">
+        <Leaf size={18} className="text-[#1e3a8a] dark:text-[#f4c06a] shrink-0 mt-0.5" />
         <div>
-          <p className="font-semibold text-green-700 dark:text-green-300 text-sm">{L("Carbon Footprint Calculator", "Calculateur d'empreinte carbone")}</p>
-          <p className="text-green-600 dark:text-green-400 text-xs mt-0.5">
+          <p className="font-semibold text-[#162c66] dark:text-[#f4c06a] text-sm">{L("Carbon Footprint Calculator", "Calculateur d'empreinte carbone")}</p>
+          <p className="text-[#334155] dark:text-[#cbd5e1] text-xs mt-0.5">
             {L("Based on ADEME (France) and IPCC emission factors. Results are indicative estimates for educational purposes.", "Basé sur les facteurs d'émission de l'ADEME et du GIEC. Résultats estimatifs à titre indicatif et éducatif.")}
           </p>
         </div>
@@ -100,10 +101,10 @@ export default function Co2Calc() {
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { label: L("CO₂ emitted", "CO₂ émis"), val: primary.co2Kg >= 1000 ? `${primary.co2T.toFixed(2)} t` : `${primary.co2Kg.toFixed(1)} kg`, sub: "CO₂" },
-            { label: L("Carbon offset cost", "Coût de compensation"), val: `€${primary.offsetEur.toFixed(0)}`, sub: L("at €25/tonne CO₂", "à 25€/tonne CO₂") },
-            { label: L("Trees needed (1 year)", "Arbres requis (1 an)"), val: primary.trees < 1 ? `${primary.trees.toFixed(2)}` : `${Math.ceil(primary.trees)}`, sub: L("trees/year", "arbres/an") },
-            { label: L("Car equivalent", "Équivalent voiture"), val: `${(primary.carKm / 1000).toFixed(0)} km`, sub: L("avg. petrol car", "voiture essence moy.") },
+            { label: L("CO₂ emitted", "CO₂ émis"), val: primary.co2Kg >= 1000 ? `${fmtNum(primary.co2T, lang === "fr" ? "fr" : "en", 2)} t` : `${fmtNum(primary.co2Kg, lang === "fr" ? "fr" : "en", 1)} kg`, sub: "CO₂" },
+            { label: L("Carbon offset cost", "Coût de compensation"), val: fmtEur(primary.offsetEur, lang === "fr" ? "fr" : "en", 0), sub: L("at €25/tonne CO₂", "à 25 €/tonne CO₂") },
+            { label: L("Trees needed (1 year)", "Arbres requis (1 an)"), val: primary.trees < 1 ? `${fmtNum(primary.trees, lang === "fr" ? "fr" : "en", 2)}` : `${Math.ceil(primary.trees)}`, sub: L("trees/year", "arbres/an") },
+            { label: L("Car equivalent", "Équivalent voiture"), val: `${fmtNum(Math.round(primary.carKm), lang === "fr" ? "fr" : "en")} km`, sub: L("avg. petrol car", "voiture essence moy.") },
           ].map(({ label, val, sub }) => (
             <div key={label} className="bg-white/10 rounded-xl p-3 text-center">
               <div className="text-[10px] text-blue-200 mb-1">{label}</div>
@@ -113,11 +114,11 @@ export default function Co2Calc() {
           ))}
         </div>
         {(primaryMode !== "rail" && primaryMode !== "sea") && rail.co2Kg > 0 && (
-          <div className="mt-4 bg-green-500/20 border border-green-400/40 rounded-xl px-4 py-2.5 flex items-center gap-2">
-            <TrendingDown size={14} className="text-green-300 shrink-0" />
-            <p className="text-xs text-green-200">
-              {L(`Switching to electric rail would save ${((primary.co2Kg - rail.co2Kg) / 1000).toFixed(2)} t CO₂ (−${Math.round((primary.co2Kg - rail.co2Kg) / primary.co2Kg * 100)}%)`,
-                `Passer au train électrique économiserait ${((primary.co2Kg - rail.co2Kg) / 1000).toFixed(2)} t CO₂ (−${Math.round((primary.co2Kg - rail.co2Kg) / primary.co2Kg * 100)}%)`)}
+          <div className="mt-4 bg-[#f39c12]/15 border border-[#f39c12]/50 rounded-xl px-4 py-2.5 flex items-center gap-2">
+            <TrendingDown size={14} className="text-[#f4c06a] shrink-0" />
+            <p className="text-xs text-[#fde68a]">
+              {L(`Switching to electric rail would save ${fmtNum((primary.co2Kg - rail.co2Kg) / 1000, lang === "fr" ? "fr" : "en", 2)} t CO₂ (−${Math.round((primary.co2Kg - rail.co2Kg) / primary.co2Kg * 100)}%)`,
+                `Passer au train électrique économiserait ${fmtNum((primary.co2Kg - rail.co2Kg) / 1000, lang === "fr" ? "fr" : "en", 2)} t CO₂ (−${Math.round((primary.co2Kg - rail.co2Kg) / primary.co2Kg * 100)}%)`)}
             </p>
           </div>
         )}
@@ -138,7 +139,7 @@ export default function Co2Calc() {
                     <div className="flex items-center justify-between">
                       <span className={`text-sm font-semibold ${isPrimary ? "text-blue-700 dark:text-blue-300" : "text-slate-700 dark:text-slate-200"}`}>{L(m.label_en, m.label_fr)}</span>
                       <span className={`text-sm font-bold ${m.color}`}>
-                        {m.co2Kg >= 1000 ? `${m.co2T.toFixed(2)} t CO₂` : `${m.co2Kg.toFixed(1)} kg CO₂`}
+                        {m.co2Kg >= 1000 ? `${fmtNum(m.co2T, lang === "fr" ? "fr" : "en", 2)} t CO₂` : `${fmtNum(m.co2Kg, lang === "fr" ? "fr" : "en", 1)} kg CO₂`}
                       </span>
                     </div>
                     <div className="mt-1.5 h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
@@ -148,7 +149,7 @@ export default function Co2Calc() {
                 </div>
                 <div className="flex gap-4 text-[10px] text-slate-400 pl-8">
                   <span>{m.co2PerTKm * 1000} {L("g CO₂/t·km", "g CO₂/t·km")}</span>
-                  <span>€{m.offsetEur.toFixed(0)} {L("offset", "compensation")}</span>
+                  <span>{fmtEur(m.offsetEur, lang === "fr" ? "fr" : "en", 0)} {L("offset", "compensation")}</span>
                   <span>{Math.ceil(m.trees)} {L("trees/yr", "arbres/an")}</span>
                 </div>
               </div>

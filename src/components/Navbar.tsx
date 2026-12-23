@@ -33,16 +33,16 @@ export default function Navbar() {
         <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="Lazard Transport">
           <img src="/logo.png" alt="Logo Lazard Transport" className="h-12 w-12 rounded-full object-contain" />
           <span className="leading-tight">
-            <span className="font-display block text-base font-bold text-[#1e3a8a] dark:text-[#f8fafc] sm:text-xl">
+            <span className={`${lang === "ar" ? "font-sans" : "font-display"} block text-base font-bold text-[#1e3a8a] dark:text-[#f8fafc] sm:text-xl`}>
               {lang === "ar" ? "لازار للنقل" : "Lazard Transport"}
             </span>
-            <span className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-[#4b5563] dark:text-[#a7b3c6] sm:text-[10px]">
+            <span className={`block text-[9px] font-semibold text-[#4b5563] dark:text-[#a7b3c6] sm:text-[10px] ${lang === "ar" ? "font-sans normal-case tracking-normal" : "uppercase tracking-[0.14em]"}`}>
               {lang === "ar" ? "مشروع مدرسي · ثانوية سيمون لازار" : lang === "en" ? "School project · Lycée Simon Lazard" : "Projet scolaire · Lycée Simon Lazard"}
             </span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigation principale">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label={L("Main navigation", "Navigation principale", "التنقل الرئيسي")}>
           {links.map(link => (
             <Link key={link.href} href={link.href} className={linkClass(link.active)}>{link.label}</Link>
           ))}
@@ -63,14 +63,14 @@ export default function Navbar() {
           </button>
         </div>
 
-        <button className="p-2 text-[#0f172a] dark:text-[#f8fafc] lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
+        <button className="p-2 text-[#0f172a] dark:text-[#f8fafc] lg:hidden" onClick={() => setOpen(!open)} aria-label={L("Menu", "Menu", "القائمة")}>
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
 
       {open && (
         <div className="border-t border-[#e2e8f0] px-4 pb-5 pt-3 dark:border-[#334155] lg:hidden">
-          <nav className="grid gap-1" aria-label="Navigation mobile">
+          <nav className="grid gap-1" aria-label={L("Mobile navigation", "Navigation mobile", "تنقل الهاتف")}>
             {links.map(link => (
               <Link key={link.href} href={link.href} onClick={() => setOpen(false)}
                 className={`${linkClass(link.active)} block px-4 py-3 text-base`}>

@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useApp } from "@/context/AppContext";
 import { ArrowRight, Info } from "lucide-react";
+import { fmtNum } from "@/lib/format";
 
 const PALLET_TYPES = [
   { key: "eur",   label: "EUR / EPAL (120×80 cm)",  lM: 1.2, wM: 0.8, weightKg: 25 },
@@ -39,7 +40,7 @@ export default function LdmCalc() {
     const wPerPallet = parseFloat(cargoWeightPerPallet) || 0;
 
     // Pallets per row (across trailer width)
-    const perRow = Math.floor(TRAILER_W / pW);
+    const perRow = Math.max(1, Math.floor(TRAILER_W / pW + 1e-9)); // 2.4/0.8=2.999… in float: EUR = 3/row, 0.40 LDM
 
     // LDM per pallet = pallet length / pallets per row
     const ldmPerPallet = pL / perRow;
@@ -57,7 +58,7 @@ export default function LdmCalc() {
     const totalKg = emptyPalletKg + cargoKg;
 
     // Max pallets in trailer
-    const maxPallets = Math.floor(TRAILER_L / pL) * perRow;
+    const maxPallets = Math.floor(TRAILER_L / pL + 1e-9) * perRow;
     const maxLdm = TRAILER_L;
     const maxVol = TRAILER_L * TRAILER_W * TRAILER_H;
 
@@ -82,7 +83,7 @@ export default function LdmCalc() {
     <div>
       <div className="flex justify-between text-xs mb-1">
         <span className="text-slate-500 dark:text-slate-400">{label}</span>
-        <span className={`font-semibold ${pct > 90 ? "text-amber-500" : pct > 70 ? "text-amber-500" : "text-green-600 dark:text-green-400"}`}>{pct}%</span>
+        <span className={`font-semibold ${pct > 90 ? "text-amber-500" : pct > 70 ? "text-amber-500" : "text-[#162c66] dark:text-[#f4c06a]"}`}>{pct}%</span>
       </div>
       <div className="h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
         <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
@@ -150,27 +151,27 @@ export default function LdmCalc() {
           <h3 className="font-bold text-[#1e3a8a] dark:text-blue-300">{L("Results", "Résultats")}</h3>
 
           {/* Main result */}
-          <div className={`rounded-xl p-5 border-2 ${result.fits ? "border-green-400 bg-green-50 dark:bg-green-900/20" : "border-amber-400 bg-amber-50 dark:bg-amber-900/20"}`}>
+          <div className={`rounded-xl p-5 border-2 ${result.fits ? "border-[#1e3a8a] bg-[#e6f0ff] dark:bg-[#162c66]/40" : "border-amber-400 bg-amber-50 dark:bg-amber-900/20"}`}>
             <div className="flex items-center gap-2 mb-3">
-              <div className={`text-lg font-black ${result.fits ? "text-green-700 dark:text-green-300" : "text-amber-600 dark:text-amber-400"}`}>
-                {result.ldmTotal.toFixed(2)} LDM
+              <div className={`text-lg font-black ${result.fits ? "text-[#162c66] dark:text-[#f4c06a]" : "text-amber-600 dark:text-amber-400"}`}>
+                {fmtNum(result.ldmTotal, lang === "fr" ? "fr" : "en", 2)} LDM
               </div>
-              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${result.fits ? "bg-green-200 text-green-700 dark:bg-green-800 dark:text-green-300" : "bg-amber-200 text-amber-700 dark:bg-amber-800 dark:text-amber-300"}`}>
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${result.fits ? "bg-[#1e3a8a] text-white dark:bg-[#f39c12] dark:text-[#0f172a]" : "bg-amber-200 text-amber-700 dark:bg-amber-800 dark:text-amber-300"}`}>
                 {result.fits ? L("Fits in 1 trailer", "1 remorque suffisante") : L("Oversize", "Dépassement")}
               </span>
             </div>
-            <p className={`text-sm font-semibold ${result.fits ? "text-green-700 dark:text-green-300" : "text-amber-600 dark:text-amber-400"}`}>{result.freightClass}</p>
+            <p className={`text-sm font-semibold ${result.fits ? "text-[#162c66] dark:text-[#f4c06a]" : "text-amber-600 dark:text-amber-400"}`}>{result.freightClass}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {result.ldmPerPallet.toFixed(3)} LDM {L("per pallet", "par palette")} · {result.perRow} {L("pallets/row", "pal./rangée")}
+              {fmtNum(result.ldmPerPallet, lang === "fr" ? "fr" : "en", 2)} LDM {L("per pallet", "par palette")} · {result.perRow} {L("pallets/row", "pal./rangée")}
             </p>
           </div>
 
           {/* Detail grid */}
           <div className="grid grid-cols-3 gap-3">
             {[
-              { label: L("LDM needed", "ML nécessaires"), val: `${result.ldmTotal.toFixed(2)} m`, sub: `/ 13.6 m` },
-              { label: L("Total volume", "Volume total"), val: `${result.volTotal.toFixed(1)} m³`, sub: `/ ${(TRAILER_L * TRAILER_W * TRAILER_H).toFixed(0)} m³` },
-              { label: L("Total weight", "Poids total"), val: `${(result.totalKg / 1000).toFixed(2)} t`, sub: `/ 24 t` },
+              { label: L("LDM needed", "ML nécessaires"), val: `${fmtNum(result.ldmTotal, lang === "fr" ? "fr" : "en", 2)} m`, sub: `/ 13.6 m` },
+              { label: L("Total volume", "Volume total"), val: `${fmtNum(result.volTotal, lang === "fr" ? "fr" : "en", 1)} m³`, sub: `/ ${(TRAILER_L * TRAILER_W * TRAILER_H).toFixed(0)} m³` },
+              { label: L("Total weight", "Poids total"), val: `${fmtNum(result.totalKg / 1000, lang === "fr" ? "fr" : "en", 2)} t`, sub: `/ 24 t` },
             ].map(({ label, val, sub }) => (
               <div key={label} className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 text-center border border-slate-200 dark:border-slate-700">
                 <div className="text-[10px] text-slate-400 mb-1">{label}</div>
@@ -180,11 +181,16 @@ export default function LdmCalc() {
             ))}
           </div>
 
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {L(`Weight detail: cargo ${fmtNum(result.cargoKg, "en")} kg + empty pallets (tare) ${fmtNum(result.emptyPalletKg, "en")} kg (${result.n} × ${palletType.weightKg} kg) = ${fmtNum(result.totalKg, "en")} kg.`,
+               `Détail du poids : marchandise ${fmtNum(result.cargoKg, "fr")} kg + palettes vides (tare) ${fmtNum(result.emptyPalletKg, "fr")} kg (${result.n} × ${palletType.weightKg} kg) = ${fmtNum(result.totalKg, "fr")} kg.`)}
+          </p>
+
           {/* Progress bars */}
           <div className="space-y-3">
-            {bar(result.ldmPct, `LDM — ${result.ldmTotal.toFixed(2)} / ${TRAILER_L} m`, result.ldmPct > 90 ? "bg-amber-500" : result.ldmPct > 70 ? "bg-amber-400" : "bg-blue-500")}
-            {bar(result.weightPct, `${L("Weight", "Poids")} — ${(result.totalKg / 1000).toFixed(2)} / 24 t`, result.weightPct > 90 ? "bg-amber-500" : result.weightPct > 70 ? "bg-amber-400" : "bg-green-500")}
-            {bar(result.volPct, `${L("Volume", "Volume")} — ${result.volTotal.toFixed(1)} / ${(TRAILER_L * TRAILER_W * TRAILER_H).toFixed(0)} m³`, result.volPct > 90 ? "bg-amber-500" : "bg-amber-500")}
+            {bar(result.ldmPct, `LDM — ${fmtNum(result.ldmTotal, lang === "fr" ? "fr" : "en", 2)} / ${fmtNum(TRAILER_L, lang === "fr" ? "fr" : "en", 1)} m`, result.ldmPct > 90 ? "bg-amber-500" : result.ldmPct > 70 ? "bg-amber-400" : "bg-blue-500")}
+            {bar(result.weightPct, `${L("Weight", "Poids")} — ${fmtNum(result.totalKg / 1000, lang === "fr" ? "fr" : "en", 2)} / 24 t`, result.weightPct > 90 ? "bg-amber-500" : result.weightPct > 70 ? "bg-amber-400" : "bg-[#1e3a8a]")}
+            {bar(result.volPct, `${L("Volume", "Volume")} — ${fmtNum(result.volTotal, lang === "fr" ? "fr" : "en", 1)} / ${fmtNum(TRAILER_L * TRAILER_W * TRAILER_H, lang === "fr" ? "fr" : "en", 0)} m³`, result.volPct > 90 ? "bg-amber-500" : "bg-amber-500")}
           </div>
         </div>
       </div>
@@ -203,10 +209,10 @@ export default function LdmCalc() {
             </thead>
             <tbody>
               {[
-                { name: "EUR (120×80)", ldm: "0.40", pRow: 3, max: 33, type: L("Groupage / FTL", "Groupage / FTL") },
-                { name: "UK (120×100)", ldm: "0.60", pRow: 2, max: 22, type: L("Groupage / FTL", "Groupage / FTL") },
-                { name: "Demi-EUR (80×60)", ldm: "0.27", pRow: 4, max: 68, type: "Groupage" },
-                { name: "EUR 2 (120×100)", ldm: "0.60", pRow: 2, max: 22, type: L("Groupage / FTL", "Groupage / FTL") },
+                { name: "EUR (120×80)", ldm: lang === "fr" ? "0,40" : "0.40", pRow: 3, max: 33, type: L("Groupage / FTL", "Groupage / FTL") },
+                { name: "UK (120×100)", ldm: lang === "fr" ? "0,60" : "0.60", pRow: 2, max: 22, type: L("Groupage / FTL", "Groupage / FTL") },
+                { name: "Demi-EUR (80×60)", ldm: lang === "fr" ? "0,27" : "0.27", pRow: 4, max: 68, type: "Groupage" },
+                { name: "EUR 2 (120×100)", ldm: lang === "fr" ? "0,60" : "0.60", pRow: 2, max: 22, type: L("Groupage / FTL", "Groupage / FTL") },
               ].map(r => (
                 <tr key={r.name} className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40">
                   <td className="px-3 py-2.5 font-medium text-slate-800 dark:text-slate-200">{r.name}</td>

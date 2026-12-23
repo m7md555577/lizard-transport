@@ -165,7 +165,7 @@ export default function Home() {
       <section className="border-b border-[#e2e8f0] bg-[#f1f5f9] dark:border-[#334155] dark:bg-[#1e293b]">
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-4 px-4 py-6 lg:grid-cols-4">
           {[
-            { value: 76, label: ["definitions in French, English and Arabic", "définitions en français, anglais et arabe", "تعريفًا بالفرنسية والإنجليزية والعربية"] },
+            { value: 75, label: ["definitions in French, English and Arabic", "définitions en français, anglais et arabe", "تعريفًا بالفرنسية والإنجليزية والعربية"] },
             { value: 36, label: ["Bac Pro quiz questions", "questions de quiz Bac Pro", "سؤالًا في اختبار البكالوريا المهنية"] },
             { value: 11, label: ["Incoterms® 2020 explained", "Incoterms® 2020 expliqués", "إنكوترمز 2020 مشروحة"] },
             { value: 17, label: ["ports and passages on the world map", "ports et passages sur la carte mondiale", "ميناءً وممرًا على خريطة العالم"] },

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, Tooltip, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, Tooltip, useMap, ZoomControl } from "react-leaflet";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Anchor, Ship } from "lucide-react";
@@ -125,6 +125,7 @@ export default function WorldShippingMap() {
               maxBoundsViscosity={0.8}
               worldCopyJump
               scrollWheelZoom={false}
+              zoomControl={false}
               className="h-[70vh] min-h-[420px] w-full lg:h-[560px]"
               style={{ background: dark ? "#0f1117" : "#e6f0ff" }}
               aria-label={L("World map with sea routes", "Carte du monde avec routes maritimes", "خريطة عالم مع طرق بحرية")}
@@ -136,6 +137,7 @@ export default function WorldShippingMap() {
                 className={dark ? "osm-tiles-dark" : undefined}
               />
               <FitWorld />
+              <ZoomControl position="topleft" zoomInTitle="Zoomer" zoomOutTitle="Dézoomer" />
               <ZoomWatcher onZoom={setZoom} />
               <WheelZoomOnFocus />
               {routes.map(route => (

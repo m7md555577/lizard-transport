@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap, ZoomControl } from "react-leaflet";
+import { useSearch } from "wouter";
+import { fmtNum } from "@/lib/format";
 import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
@@ -91,10 +93,10 @@ const fmtDur = (min: number) => {
 };
 const fmtDateTime = (d: Date, lang: Lang) =>
   d.toLocaleString(lang === "ar" ? "ar" : lang === "en" ? "en-GB" : "fr-FR", {
-    weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+    weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false,
   });
 const fmtTime = (d: Date, lang: Lang) =>
-  d.toLocaleTimeString(lang === "ar" ? "ar" : lang === "en" ? "en-GB" : "fr-FR", { hour: "2-digit", minute: "2-digit" });
+  d.toLocaleTimeString(lang === "ar" ? "ar" : lang === "en" ? "en-GB" : "fr-FR", { hour: "2-digit", minute: "2-digit", hour12: false });
 const fmtDay = (d: Date, lang: Lang) =>
   d.toLocaleDateString(lang === "ar" ? "ar" : lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
@@ -180,12 +182,18 @@ export default function Transport() {
   const [suiviView, setSuiviView] = useState<"trajet" | "flotte">("trajet");
 
   // Direct links (?section=...) open that subsection; no section = the hub.
+  // Also react to in-app navigation that only changes the query string
+  // (billemax "Voir le tableau" while already on /transport).
+  const searchString = useSearch();
   useEffect(() => {
-    setActiveSection(sectionFromUrl());
-    const onPop = () => setActiveSection(sectionFromUrl());
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
+    const next = sectionFromUrl();
+    setActiveSection(next);
+    if (!next) return undefined;
+    const t = setTimeout(() => {
+      document.getElementById(`transport-${next}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [searchString]);
 
   // Trip state lives in this component, so switching subsections never loses it.
   const goToSection = (id: TransportSection | null) => {
@@ -418,6 +426,9 @@ export default function Transport() {
       { label: L("Delivered (unloading finished)", "Livré (déchargement terminé)", "تم التسليم (انتهى التفريغ)"), at: schedule.arrival, done: false },
     ]),
   ] : [];
+  // Suivi list in chronological order (breaks/rests interleave with
+  // arrival / return departure / back-at-origin on a round trip).
+  milestones.sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
 
   return (
     <div className="pb-4">
@@ -526,7 +537,10 @@ export default function Transport() {
               </div>
               <div>
                 <label className={labelCls} htmlFor="departure">{L("Departure date & time (start of loading)", "Date et heure de départ (début du chargement)", "تاريخ ووقت الانطلاق (بدء التحميل)")}</label>
-                <input id="departure" type="datetime-local" value={departure} onChange={e => setDeparture(e.target.value)} className={inputCls} />
+                <input id="departure" type="datetime-local" lang="fr-FR" value={departure} onChange={e => setDeparture(e.target.value)} className={inputCls} />
+                {departure && !Number.isNaN(new Date(departure).getTime()) && (
+                  <p className="mt-1.5 text-xs text-[#64748b] dark:text-[#cbd5e1]">{fmtDateTime(new Date(departure), lang)} · {L("24-hour format", "format 24 h", "تنسيق 24 ساعة")}</p>
+                )}
               </div>
               <div>
                 <label className={labelCls} htmlFor="speed">{L("Average driving speed (km/h)", "Vitesse moyenne de conduite (km/h)", "متوسط سرعة القيادة (كم/س)")}</label>
@@ -660,8 +674,8 @@ export default function Transport() {
                 ))}
               </div>
               <div className="mt-5 space-y-2 border-t border-[#e2e8f0] pt-4 text-sm dark:border-[#334155]">
-                <p className="flex justify-between"><span>{L("Distance", "Distance", "المسافة")} ({totalDistanceKm} km{roundTrip ? ` = ${route.distanceKm} km × 2` : ""} × {RATE_PER_KM.toFixed(2)} €/km)</span><strong>{money(distanceCost)}</strong></p>
-                <p className="flex justify-between"><span>{L("Pallets", "Palettes", "المنصات")} ({palletCount} × {RATE_PER_PALLET.toFixed(2)} €{roundTrip ? ` × 2 ${L("legs", "trajets", "رحلتين")}` : ""})</span><strong>{money(palletCost)}</strong></p>
+                <p className="flex justify-between"><span>{L("Distance", "Distance", "المسافة")} ({totalDistanceKm} km{roundTrip ? ` = ${route.distanceKm} km × 2` : ""} × {fmtNum(RATE_PER_KM, lang === "fr" ? "fr" : "en", 2)} €/km)</span><strong>{money(distanceCost)}</strong></p>
+                <p className="flex justify-between"><span>{L("Pallets", "Palettes", "المنصات")} ({palletCount} × {fmtNum(RATE_PER_PALLET, lang === "fr" ? "fr" : "en", 2)} €{roundTrip ? ` × 2 ${L("legs", "trajets", "رحلتين")}` : ""})</span><strong>{money(palletCost)}</strong></p>
                 <p className="flex justify-between border-t border-[#e2e8f0] pt-2 text-base font-bold dark:border-[#334155]">
                   <span className="text-[#1e3a8a] dark:text-[#e6f0ff]">{L("Estimated total (excl. tax)", "Total estimé (HT)", "المجموع التقديري (دون ضريبة)")}</span>
                   <span>{money(totalCost)}</span>
@@ -691,11 +705,13 @@ export default function Transport() {
 
           <div className="mt-8 border-t border-[#e2e8f0] pt-8 dark:border-[#334155]">
             <Suspense fallback={<div className="min-h-[30vh]" aria-busy="true" />}>
-              <RentabiliteModule key={route ? `${totalDistanceKm}-${Math.round(totalCost)}` : "demo"}
+              <RentabiliteModule key={route ? `${totalDistanceKm}-${Math.round(totalCost)}-${schedule ? Math.round((schedule.drivingMin + schedule.otherWorkMin) / 6) : 0}` : "demo"}
                 initialDistanceKm={route ? totalDistanceKm : undefined}
-                initialPriceEur={route ? totalCost : undefined} />
+                initialPriceEur={route ? totalCost : undefined}
+                initialHours={route && schedule ? Math.round(((schedule.drivingMin + schedule.otherWorkMin) / 60) * 10) / 10 : undefined}
+                initialTollsEur={route ? Math.round(totalDistanceKm * 0.12) : undefined} />
             </Suspense>
-            {route && <p className="mt-3 text-xs text-[#64748b] dark:text-[#cbd5e1]">{L("Distance and price above are pre-filled from your calculated trip — change them freely.", "La distance et le prix ci-dessus sont pré-remplis depuis votre trajet calculé — modifiez-les librement.", "المسافة والسعر أعلاه مملوءان من رحلتك المحسوبة — غيّرهما بحرية.")}</p>}
+            {route && <p className="mt-3 text-xs text-[#64748b] dark:text-[#cbd5e1]">{L("Distance, price, driver hours (driving + loading/unloading) and tolls (estimated at 0.12 €/km, to adjust) are pre-filled from your calculated trip — change them freely.", "Distance, prix, heures chauffeur (conduite + chargement/déchargement) et péages (estimés à 0,12 €/km, à ajuster) sont pré-remplis depuis votre trajet calculé — modifiez-les librement.", "المسافة والسعر وساعات السائق (قيادة + تحميل/تفريغ) ورسوم الطريق (تقدير 0,12 €/كم، قابلة للتعديل) مملوءة من رحلتك المحسوبة — غيّرها بحرية.")}</p>}
           </div>
         </section>
         )}
@@ -730,7 +746,8 @@ export default function Transport() {
           <div className="mt-4 grid gap-6 lg:grid-cols-5">
             <div className="overflow-hidden rounded-2xl shadow-sm ring-1 ring-[#e2e8f0] dark:ring-[#334155] lg:col-span-3">
               <div style={{ height: 420 }}>
-                <MapContainer center={[46.8, 4.5]} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
+                <MapContainer center={[46.8, 4.5]} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom zoomControl={false}>
+                  <ZoomControl position="topleft" zoomInTitle="Zoomer" zoomOutTitle="Dézoomer" />
                   <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                   {route && (
                     <>
@@ -873,7 +890,7 @@ export default function Transport() {
                   <li key={t.id} className="rounded-2xl bg-[#ffffff] p-4 ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:ring-[#334155]">
                     <strong className="block">{t.name}{t.summary.roundTrip || t.inputs.roundTrip ? <span className="ml-2 rounded-full bg-[#1e3a8a] px-2.5 py-0.5 align-middle text-xs font-bold text-white">{L("Round trip", "Aller-retour", "ذهاب وعودة")}</span> : null}</strong>
                     <span className="mt-1 block text-sm text-[#4b5563] dark:text-[#cbd5e1]">{t.summary.distanceKm} km · {money(t.summary.costEur)} · {fmtDur(t.summary.durationMin)} · {t.summary.pallets} {L("pallets","palettes","منصة")}</span>
-                    <span className="block text-xs text-[#64748b] dark:text-[#cbd5e1]">{L("Arrival","Arrivée","الوصول")} {fmtDateTime(new Date(t.summary.arrivalIso),lang)} · CO₂ ≈ {t.summary.co2Kg.toFixed(1)} kg</span>
+                    <span className="block text-xs text-[#64748b] dark:text-[#cbd5e1]">{L("Arrival","Arrivée","الوصول")} {fmtDateTime(new Date(t.summary.arrivalIso),lang)} · CO₂ ≈ {fmtNum(t.summary.co2Kg, lang === "fr" ? "fr" : "en", 1)} kg</span>
                     <span className="mt-3 flex flex-wrap gap-2">
                       <button onClick={()=>loadTrip(t)} className="inline-flex items-center gap-1.5 rounded-full bg-[#1e3a8a] px-4 py-2 text-sm font-bold text-white"><FolderOpen className="h-4 w-4"/>{L("Load","Charger","تحميل")}</button>
                       <button onClick={()=>duplicateTrip(t)} className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f0ff] px-4 py-2 text-sm font-bold text-[#0f172a] ring-1 ring-[#e2e8f0]"><Copy className="h-4 w-4"/>{L("Duplicate","Dupliquer","نسخ")}</button>
@@ -909,7 +926,7 @@ export default function Transport() {
                         [L("Daily rests","Repos journaliers","الراحة اليومية"),fmtDur(comparedA.summary.restMin),fmtDur(comparedB.summary.restMin),comparison.winners.restMin],
                         [L("Arrival","Arrivée","الوصول"),fmtDateTime(new Date(comparedA.summary.arrivalIso),lang),fmtDateTime(new Date(comparedB.summary.arrivalIso),lang),comparison.arrivalWinner],
                         [L("Load","Chargement","الحمولة"),`${comparedA.summary.pallets} ${L("pallets","palettes","منصة")}${comparedA.summary.cartons?` · ${comparedA.summary.cartons} ${L("cartons","cartons","كرتون")}`:""}`,`${comparedB.summary.pallets} ${L("pallets","palettes","منصة")}${comparedB.summary.cartons?` · ${comparedB.summary.cartons} ${L("cartons","cartons","كرتون")}`:""}`,"tie"],
-                        ["CO₂ ≈",`${comparedA.summary.co2Kg.toFixed(1)} kg`,`${comparedB.summary.co2Kg.toFixed(1)} kg`,comparison.winners.co2Kg],
+                        ["CO₂ ≈",`${fmtNum(comparedA.summary.co2Kg, lang === "fr" ? "fr" : "en", 1)} kg`,`${fmtNum(comparedB.summary.co2Kg, lang === "fr" ? "fr" : "en", 1)} kg`,comparison.winners.co2Kg],
                       ].map(([label,a,b,winner])=>(
                         <tr key={label as string} className="border-b border-[#e2e8f0]/70 dark:border-[#334155]/70">
                           <th className="p-3 text-left font-semibold">{label}</th>
@@ -1111,7 +1128,7 @@ export default function Transport() {
               <tr><th>{L("Load", "Chargement", "الحمولة")}</th><td>{palletCount} {L("pallets", "palettes", "منصة")}{cartons ? ` · ${palletCount * cartons} ${L("cartons", "cartons", "كرتون")}` : ""}</td><th>CO₂ ≈</th><td>{co2Kg.toFixed(1)} kg</td></tr>
               <tr><th>{L("Driving / breaks / rests / other work", "Conduite / pauses / repos / autre tâche", "قيادة / استراحات / راحة / عمل آخر")}</th><td colSpan={3}>{fmtDur(schedule.drivingMin)} / {fmtDur(schedule.breakMin)} / {fmtDur(schedule.restMin)} / {fmtDur(schedule.otherWorkMin)}</td></tr>
             </tbody></table>
-            <p>{L("Cost assumptions", "Hypothèses de prix", "افتراضات السعر")} : {totalDistanceKm} km × {RATE_PER_KM.toFixed(2)} €/km + {palletCount} × {RATE_PER_PALLET.toFixed(2)} €{roundTrip ? ` × 2 ${L("legs (same load assumed on return)", "trajets (même chargement supposé au retour)", "رحلتين (نفس الحمولة مفترضة في العودة)")}` : ""} = {money(totalCost)}. {L("Average speed", "Vitesse moyenne", "السرعة المتوسطة")} {num(avgSpeed)} km/h · {L("loading", "chargement", "تحميل")} {fmtDur(num(loadingMin))} · {L("unloading", "déchargement", "تفريغ")} {fmtDur(num(unloadingMin))}.</p>
+            <p>{L("Cost assumptions", "Hypothèses de prix", "افتراضات السعر")} : {totalDistanceKm} km × {fmtNum(RATE_PER_KM, lang === "fr" ? "fr" : "en", 2)} €/km + {palletCount} × {fmtNum(RATE_PER_PALLET, lang === "fr" ? "fr" : "en", 2)} €{roundTrip ? ` × 2 ${L("legs (same load assumed on return)", "trajets (même chargement supposé au retour)", "رحلتين (نفس الحمولة مفترضة في العودة)")}` : ""} = {money(totalCost)}. {L("Average speed", "Vitesse moyenne", "السرعة المتوسطة")} {num(avgSpeed)} km/h · {L("loading", "chargement", "تحميل")} {fmtDur(num(loadingMin))} · {L("unloading", "déchargement", "تفريغ")} {fmtDur(num(unloadingMin))}.</p>
           </section>
           <section>
             <h2>{L("Written timeline of the whole plan", "Planning écrit complet", "الجدول المكتوب الكامل")}</h2>

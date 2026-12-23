@@ -6,6 +6,8 @@ import DispatchSim from "@/components/DispatchSim";
 import LdmCalc from "@/components/LdmCalc";
 import Co2Calc from "@/components/Co2Calc";
 import AdrRef from "@/components/AdrRef";
+import { fmtNum, fmtEur } from "@/lib/format";
+import { useApp as useAppLang } from "@/context/AppContext";
 
 export type ToolTab = "pallet" | "volume" | "costsim" | "geography" | "dispatch" | "ldm" | "co2" | "adr";
 
@@ -33,8 +35,8 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
   const pallet = PALLET_TYPES.find(p => p.key === palletKey)!;
 
   const result = useMemo(() => {
-    const perRow = Math.floor(truck.widthM / pallet.wM);
-    const rows = Math.floor(truck.lengthM / pallet.lM);
+    const perRow = Math.max(1, Math.floor(truck.widthM / pallet.wM + 1e-9)); // float-safe: EUR 3 across
+    const rows = Math.max(1, Math.floor(truck.lengthM / pallet.lM + 1e-9));
     const maxBySpace = perRow * rows;
     const reqCount = parseInt(palletCount) || 0;
     const totalWeight = reqCount * (parseFloat(weightPerPallet) || 0);
@@ -82,14 +84,14 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
       </div>
 
       {/* Results */}
-      <div className={`rounded-xl border-2 p-5 ${result.fits ? "border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20" : "border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20"}`}>
+      <div className={`rounded-xl border-2 p-5 ${result.fits ? "border-[#1e3a8a] dark:border-[#f39c12]/60 bg-[#e6f0ff] dark:bg-[#162c66]/40" : "border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20"}`}>
         <div className="flex items-center gap-3 mb-4">
           <span className="text-2xl">
             {result.fits
-              ? <CheckCircle2 className="w-7 h-7 text-green-600" />
+              ? <CheckCircle2 className="w-7 h-7 text-[#1e3a8a] dark:text-[#f4c06a]" />
               : <AlertTriangle className="w-7 h-7 text-amber-600" />}
           </span>
-          <p className={`font-bold ${result.fits ? "text-green-700 dark:text-green-300" : "text-amber-700 dark:text-amber-300"}`}>
+          <p className={`font-bold ${result.fits ? "text-[#162c66] dark:text-[#f4c06a]" : "text-amber-700 dark:text-amber-300"}`}>
             {result.fits
               ? L("Your load fits in this vehicle!", "Votre chargement rentre dans ce véhicule !")
                : `${!result.fitsSpace ? L("Too many pallets for this truck's space!", "Trop de palettes pour l'espace de ce camion !") : ""} ${!result.fitsWeight ? L("Weight exceeds truck limit!", "Le poids dépasse la limite du camion !") : ""}`}
@@ -105,7 +107,7 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
         <div className="mb-2">
           <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1"><span>{L("Space", "Espace")}</span><span>{result.spaceUsedPct}% / 100%</span></div>
           <div className="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-            <div className={`h-3 rounded-full transition-all ${result.spaceUsedPct > 100 ? "bg-amber-500" : result.spaceUsedPct > 85 ? "bg-amber-500" : "bg-green-500"}`} style={{ width: `${Math.min(result.spaceUsedPct, 100)}%` }} />
+            <div className={`h-3 rounded-full transition-all ${result.spaceUsedPct > 100 ? "bg-amber-500" : result.spaceUsedPct > 85 ? "bg-amber-500" : "bg-[#1e3a8a]"}`} style={{ width: `${Math.min(result.spaceUsedPct, 100)}%` }} />
           </div>
         </div>
         {/* Weight bar */}
@@ -202,6 +204,8 @@ function PalletTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
 
 // ─── Volume Calculator ─────────────────────────────────────────────────────
 function VolumeTool({ L }: { L: (en: string, fr: string, ar?: string) => string }) {
+  const { lang } = useAppLang();
+  const fl = lang === "fr" ? "fr" : "en";
   const [unit, setUnit] = useState<"cm" | "m">("cm");
   const [length, setLength] = useState("");
   const [width, setWidth] = useState("");
@@ -272,15 +276,15 @@ function VolumeTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
             <div className="text-center">
-              <p className="text-3xl font-black text-[#1e3a8a] dark:text-blue-300">{result.vol.toFixed(3)}</p>
+              <p className="text-3xl font-black text-[#1e3a8a] dark:text-blue-300">{fmtNum(result.vol, fl, 3)}</p>
               <p className="text-sm text-slate-500 dark:text-slate-400">m³</p>
             </div>
             <div className="text-center">
-              <p className="text-3xl font-black text-[#1e3a8a] dark:text-blue-300">{result.ldm.toFixed(2)}</p>
+              <p className="text-3xl font-black text-[#1e3a8a] dark:text-blue-300">{fmtNum(result.ldm, fl, 2)}</p>
               <p className="text-sm text-slate-500 dark:text-slate-400">ldm ({L("loading metres", "mètres linéaires")})</p>
             </div>
             <div className="text-center">
-              <p className="text-3xl font-black text-[#1e3a8a] dark:text-blue-300">{Math.round(result.vol * 1000)}</p>
+              <p className="text-3xl font-black text-[#1e3a8a] dark:text-blue-300">{fmtNum(Math.round(result.vol * 1000), fl)}</p>
               <p className="text-sm text-slate-500 dark:text-slate-400">litres</p>
             </div>
           </div>
@@ -295,6 +299,8 @@ function VolumeTool({ L }: { L: (en: string, fr: string, ar?: string) => string 
 
 // ─── Cost Simulator ────────────────────────────────────────────────────────
 function CostSimTool({ L }: { L: (en: string, fr: string, ar?: string) => string }) {
+  const { lang } = useAppLang();
+  const fl = lang === "fr" ? "fr" : "en";
   const [distKm, setDistKm] = useState("");
   const [pallets, setPallets] = useState("");
   const [fuelPrice, setFuelPrice] = useState("1.65");
@@ -330,7 +336,7 @@ function CostSimTool({ L }: { L: (en: string, fr: string, ar?: string) => string
             {TRUCK_TYPES.map(t => <option key={t.key} value={t.key}>{L(t.label_en, t.label_fr)}</option>)}
           </select>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-            {L("Fuel consumption", "Consommation")} : ~{FUEL_CONSUMPTION[vehicleKey]}L/100km
+            {L("Fuel consumption", "Consommation")} : ~{FUEL_CONSUMPTION[vehicleKey]} L/100 km
           </p>
         </div>
         <div><label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{L("Distance (km)", "Distance (km)")}</label><input type="number" value={distKm} onChange={e => setDistKm(e.target.value)} placeholder="500" className={inputCls} /></div>
@@ -346,23 +352,23 @@ function CostSimTool({ L }: { L: (en: string, fr: string, ar?: string) => string
               { label: L("Fuel cost", "Carburant"), val: result.fuelCost, sub: `${FUEL_CONSUMPTION[vehicleKey]}L/100km × ${result.km}km` },
               { label: L("Toll estimate", "Péages estimés"), val: result.tollCost, sub: `${TOLL_RATE[vehicleKey]}€/km` },
               { label: L("Driver cost", "Coût chauffeur"), val: result.driverCost, sub: `${result.km}km ÷ 80km/h × 15€/h` },
-              { label: L("Pallet surcharge", "Supplément palette"), val: result.palletSurcharge, sub: `${parseInt(pallets) || 0} × 5.00€` },
+              { label: L("Pallet surcharge", "Supplément palette"), val: result.palletSurcharge, sub: `${parseInt(pallets) || 0} × ${fmtEur(5, fl)}` },
             ].map(row => (
               <div key={row.label} className="flex justify-between items-start">
                 <div>
                   <span className="text-slate-700 dark:text-slate-300">{row.label}</span>
                   <span className="text-xs text-slate-400 dark:text-slate-500 ml-2">({row.sub})</span>
                 </div>
-                <span className="font-semibold text-slate-800 dark:text-slate-200 ml-4">{row.val.toFixed(2)} €</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200 ml-4">{fmtEur(row.val, fl)}</span>
               </div>
             ))}
             <div className="border-t border-slate-200 dark:border-slate-600 pt-2 flex justify-between font-black text-lg">
               <span className="text-[#1e3a8a] dark:text-blue-300">{L("Total estimate", "Total estimé")}</span>
-              <span className="text-[#1e3a8a] dark:text-blue-300">{result.total.toFixed(2)} €</span>
+              <span className="text-[#1e3a8a] dark:text-blue-300">{fmtEur(result.total, fl)}</span>
             </div>
           </div>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-4">
-            * {L("Indicative estimates only. Standard rate: 1.20€/km + 5€/pallet. Actual costs vary by route and conditions.", "Estimations indicatives uniquement. Tarif standard : 1,20€/km + 5€/palette. Les coûts réels varient selon l'itinéraire et les conditions.")}
+            * {L("Indicative estimates only. Standard rate: 1.20 €/km + 5 €/pallet. Actual costs vary by route and conditions.", "Estimations indicatives uniquement. Tarif standard : 1,20 €/km + 5 €/palette. Les coûts réels varient selon l'itinéraire et les conditions.")}
           </p>
         </div>
       )}

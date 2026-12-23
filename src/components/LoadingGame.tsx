@@ -21,7 +21,7 @@ export default function LoadingGame() {
   const [pallets, setPallets] = useState<Pallet[]>(() =>
     Array.from({ length: START }, (_, i) => ({ id: i + 1, slot: null })));
   const [selected, setSelected] = useState<number | null>(null);
-  const [drag, setDrag] = useState<{ id: number; x: number; y: number } | null>(null);
+  const [drag, setDrag] = useState<{ id: number; x: number; y: number; startX: number; startY: number; fromSlot: number | null } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(START + 1);
@@ -57,7 +57,7 @@ export default function LoadingGame() {
 
   const onPointerDown = (e: React.PointerEvent, pallet: Pallet) => {
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-    setDrag({ id: pallet.id, x: e.clientX, y: e.clientY });
+    setDrag({ id: pallet.id, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, fromSlot: pallet.slot });
     setSelected(pallet.id);
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -65,8 +65,22 @@ export default function LoadingGame() {
   };
   const onPointerUp = (e: React.PointerEvent) => {
     if (!drag) return;
-    const slot = slotFromPoint(e.clientX, e.clientY);
-    if (slot !== null) place(drag.id, slot);
+    const moved = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 8;
+    if (!moved) {
+      // Simple tap: dock pallet stays selected (highlighted) ready for a tap
+      // on a place; a placed pallet returns to the dock.
+      if (drag.fromSlot !== null) {
+        setPallets(ps => ps.map(pl => (pl.id === drag.id ? { ...pl, slot: null } : pl)));
+        setSelected(null);
+        setMessage(L("Pallet back on the dock. Tap a pallet, then tap a place to load it.", "Palette revenue au quai. Touchez une palette, puis touchez une place pour la charger.", "رجعت المنصة إلى الرصيف. اضغط منصة ثم اضغط مكانًا لتحميلها."));
+      } else {
+        setSelected(drag.id);
+        setMessage(L("Pallet selected — now tap an empty place in the trailer.", "Palette sélectionnée — touchez maintenant une place vide dans la remorque.", "تم اختيار المنصة — اضغط الآن مكانًا فارغًا في المقطورة."));
+      }
+    } else {
+      const slot = slotFromPoint(e.clientX, e.clientY);
+      if (slot !== null) place(drag.id, slot);
+    }
     setDrag(null);
   };
 
@@ -94,8 +108,9 @@ export default function LoadingGame() {
       onPointerDown={e => onPointerDown(e, p)}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onClick={() => setSelected(selected === p.id ? null : p.id)}
-      aria-label={`${L("Pallet", "Palette", "منصة")} ${p.id}`}
+      onClick={e => { if (e.detail === 0) { if (p.slot !== null) { setPallets(ps => ps.map(pl => (pl.id === p.id ? { ...pl, slot: null } : pl))); setSelected(null); } else setSelected(selected === p.id ? null : p.id); } }}
+      aria-label={`${L("Pallet", "Palette", "منصة")} ${p.id}${selected === p.id ? ` — ${L("selected", "sélectionnée", "مختارة")}` : ""}${p.slot !== null ? ` — ${L("tap to remove", "toucher pour retirer", "اضغط للإزالة")}` : ""}`}
+      aria-pressed={selected === p.id}
       className={`flex touch-none select-none items-center justify-center rounded-lg text-[11px] font-black shadow-sm transition ${
         inGrid ? "absolute inset-0.5" : "h-12 w-14 shrink-0"
       } ${selected === p.id ? "bg-[#f39c12] text-[#0f172a] ring-2 ring-[#9a6206]" : "bg-[#f4c06a] text-[#334155] ring-1 ring-[#a7b3c6]"} ${
@@ -133,18 +148,6 @@ export default function LoadingGame() {
         <div className="h-full rounded-full bg-[#1e3a8a] transition-all" style={{ width: `${score.fillPct}%` }} />
       </div>
 
-      {won && (
-        <p className="mt-4 flex items-center gap-2 rounded-2xl bg-[#64748b]/15 p-4 font-bold text-[#475569] ring-1 ring-[#64748b]/50 dark:text-[#bfdbfe]" role="status">
-          <Trophy className="h-6 w-6" />
-          {placed >= GAME_SLOTS
-            ? L("Perfect load! The trailer is completely full: 33 pallets, 13.2 LDM.", "Chargement parfait ! La remorque est pleine : 33 palettes, 13,2 ML.", "تحميل مثالي! المقطورة ممتلئة تمامًا: 33 منصة و13.2 متر طولي.")
-            : L(`All ${placed} pallets loaded — well done, driver! Add more pallets to fill the trailer further.`,
-                `Les ${placed} palettes sont chargées — bravo, chauffeur ! Ajoutez des palettes pour remplir davantage la remorque.`,
-                `تم تحميل المنصات الـ${placed} كلها — أحسنت أيها السائق! أضف منصات لملء المقطورة أكثر.`)}
-        </p>
-      )}
-      {message && <p className="mt-4 rounded-2xl bg-[#f39c12]/10 p-3 text-sm font-semibold text-[#9a6206] ring-1 ring-[#f39c12]/40" role="status">{message}</p>}
-
       {/* Trailer */}
       <div className="mt-5 rounded-3xl bg-[#ffffff] p-4 ring-1 ring-[#e2e8f0] dark:bg-[#1e293b] dark:ring-[#334155] sm:p-5">
         <div className="flex items-center justify-between text-xs font-bold text-[#64748b] dark:text-[#cbd5e1]">
@@ -167,6 +170,18 @@ export default function LoadingGame() {
             );
           })}
         </div>
+
+      {won && (
+        <p className="mt-4 flex items-center gap-2 rounded-2xl bg-[#64748b]/15 p-4 font-bold text-[#475569] ring-1 ring-[#64748b]/50 dark:text-[#bfdbfe]" role="status">
+          <Trophy className="h-6 w-6" />
+          {placed >= GAME_SLOTS
+            ? L("Perfect load! The trailer is completely full: 33 pallets, 13.2 LDM.", "Chargement parfait ! La remorque est pleine : 33 palettes, 13,2 ML.", "تحميل مثالي! المقطورة ممتلئة تمامًا: 33 منصة و13.2 متر طولي.")
+            : L(`All ${placed} pallets loaded — well done, driver! Add more pallets to fill the trailer further.`,
+                `Les ${placed} palettes sont chargées — bravo, chauffeur ! Ajoutez des palettes pour remplir davantage la remorque.`,
+                `تم تحميل المنصات الـ${placed} كلها — أحسنت أيها السائق! أضف منصات لملء المقطورة أكثر.`)}
+        </p>
+      )}
+      {message && <p className="mt-4 rounded-2xl bg-[#f39c12]/10 p-3 text-sm font-semibold text-[#9a6206] ring-1 ring-[#f39c12]/40" role="status">{message}</p>}
 
         {/* Dock */}
         <h3 className="mt-5 text-sm font-bold text-[#4b5563] dark:text-[#cbd5e1]">

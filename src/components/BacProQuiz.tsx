@@ -35,18 +35,18 @@ export default function BacProQuiz(){
      <p className="mt-2">{score===deck.length?L("Parfait, sans faute !","Perfect, no mistakes!","ممتاز، دون أخطاء!"):score>=deck.length*0.7?L("Très bien. Relis les explications des erreurs.","Very good. Review explanations for mistakes.","جيد جدًا. راجع شرح الأخطاء."):L("Continue : refais le quiz et lis chaque explication.","Keep going: retry and read each explanation.","تابع: أعد الاختبار واقرأ كل شرح.")}</p>
      <button onClick={()=>restart()} className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#1e3a8a] px-6 py-3 font-bold text-white"><RotateCcw className="h-4 w-4"/>{L("Recommencer","Restart","إعادة")}</button>
     </div>:current&&<div className="mt-8">
-     <p className="text-xs font-bold uppercase tracking-widest text-[#162c66]">{pickTri(lang,QUIZ_CATEGORIES.find(c=>c.id===current.category)!.label)}</p>
+     <p className="text-xs font-bold uppercase tracking-widest text-[#162c66] dark:text-[#f4c06a]">{pickTri(lang,QUIZ_CATEGORIES.find(c=>c.id===current.category)!.label)}</p>
      <h3 className="mt-2 text-2xl font-bold leading-snug">{pickTri(lang,current.question)}</h3>
      <div className="mt-5 grid gap-3 sm:grid-cols-2">
       {current.options.map((o,i)=>{const isCorrect=i===current.correct;const isSelected=i===selected;return <button key={i} onClick={()=>choose(i)} disabled={selected!==null} aria-pressed={isSelected}
-       className={`flex min-h-16 items-center gap-3 rounded-2xl p-4 text-left font-semibold ring-1 transition disabled:cursor-default ${selected!==null&&isCorrect?"bg-green-100 text-green-900 ring-green-500 dark:bg-green-950 dark:text-green-100":selected!==null&&isSelected?"bg-[#162c66]/15 text-[#9a6206] ring-[#162c66] dark:text-[#f9d9a0]":"bg-[#ffffff] ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#0f1117] dark:ring-[#334155]"}`}>
+       className={`flex min-h-16 items-center gap-3 rounded-2xl p-4 text-left font-semibold ring-1 transition disabled:cursor-default ${selected!==null&&isCorrect?"bg-[#e6f0ff] text-[#162c66] ring-[#1e3a8a] dark:bg-[#162c66] dark:text-[#f8fafc]":selected!==null&&isSelected?"bg-[#f39c12]/15 text-[#9a6206] ring-[#f39c12] dark:bg-[#431407] dark:text-[#fdba74]":"bg-[#ffffff] ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#0f1117] dark:ring-[#334155]"}`}>
        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1e3a8a] font-black text-white">{String.fromCharCode(65+i)}</span>
        <span className="flex-1">{pickTri(lang,o)}</span>
-       {selected!==null&&isCorrect&&<CheckCircle2 className="h-5 w-5 text-green-700"/>}
-       {selected!==null&&isSelected&&!isCorrect&&<XCircle className="h-5 w-5 text-[#162c66]"/>}
+       {selected!==null&&isCorrect&&<span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1e3a8a] px-2 py-0.5 text-xs font-bold text-white"><CheckCircle2 className="h-4 w-4"/>✓ {L("Correct","Correct","صحيح")}</span>}
+       {selected!==null&&isSelected&&!isCorrect&&<span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#9a3412] px-2 py-0.5 text-xs font-bold text-white"><XCircle className="h-4 w-4"/>✕ {L("Faux","Wrong","خطأ")}</span>}
       </button>})}
      </div>
-     {selected!==null&&<div className={`mt-5 rounded-2xl p-5 ring-1 ${selected===current.correct?"bg-green-50 ring-green-300 dark:bg-green-950/40":"bg-[#162c66]/10 ring-[#162c66]/40"}`} role="status">
+     {selected!==null&&<div className={`mt-5 rounded-2xl p-5 ring-1 ${selected===current.correct?"bg-[#e6f0ff] ring-[#1e3a8a]/50 dark:bg-[#162c66]/60":"bg-[#f39c12]/10 ring-[#f39c12]/50 dark:bg-[#431407]/60"}`} role="status">
        <p className="font-black">{selected===current.correct?L("Bonne réponse","Correct","إجابة صحيحة"):L("Pas tout à fait","Not quite","ليست صحيحة تمامًا")}</p>
        <p className="mt-1 leading-relaxed">{pickTri(lang,current.explanation)}</p>
        <button onClick={next} className="mt-4 rounded-full bg-[#1e3a8a] px-6 py-3 font-bold text-white">{index+1>=deck.length?L("Voir le résultat","See result","عرض النتيجة"):L("Question suivante","Next question","السؤال التالي")}</button>

@@ -101,8 +101,8 @@ function GlossaryCard({ entry, lang }: { entry: GlossaryEntry; lang: Lang }) {
         </p>
       )}
       {entry.mistake && (
-        <p className="mt-2 border-s-2 border-[#162c66] ps-2 text-xs leading-relaxed text-[#64748b] dark:text-[#cbd5e1]">
-          <span className="font-bold text-[#162c66]">{t.mistake} : </span>
+        <p className="mt-2 border-s-2 border-[#f39c12] ps-2 text-xs leading-relaxed text-[#64748b] dark:text-[#cbd5e1]">
+          <span className="font-bold text-[#9a6206] dark:text-[#f4c06a]">⚠ {t.mistake} : </span>
           {entry.mistake[lang]}
         </p>
       )}
@@ -151,7 +151,7 @@ export default function Glossary() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t.search}
-            className="w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] py-2.5 pe-3 ps-9 text-sm text-[#0f172a] placeholder:text-[#64748b] focus:outline-none focus:ring-2 focus:ring-[#162c66]/60"
+            className="w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] py-2.5 pe-3 ps-9 text-sm text-[#0f172a] placeholder:text-[#64748b] focus:outline-none focus:ring-2 focus:ring-[#162c66]/60 dark:border-[#334155] dark:bg-[#0f1117] dark:text-[#f8fafc] dark:placeholder:text-[#94a3b8] dark:focus:ring-[#f39c12]/60"
           />
         </label>
       </div>

@@ -83,7 +83,7 @@ export default function Contact() {
         <div className="md:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 md:p-8 transition-colors">
           {status === "sent" ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-12 gap-4">
-              <CheckCircle className="w-14 h-14 text-green-500" />
+              <CheckCircle className="w-14 h-14 text-[#1e3a8a] dark:text-[#f4c06a]" />
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">{tx.sentTitle}</h3>
               <p className="text-slate-500 dark:text-slate-400 max-w-sm">{tx.sentDesc}</p>
               <button onClick={() => { setStatus("idle"); setForm({ name: "", email: "", subject: "", message: "", honey: "" }); }}

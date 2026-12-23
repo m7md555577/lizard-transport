@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { MapContainer, TileLayer, GeoJSON, CircleMarker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, GeoJSON, CircleMarker, Popup, useMap, ZoomControl } from "react-leaflet";
 import type { Layer, PathOptions, GeoJSONOptions } from "leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -288,13 +288,15 @@ function buildQuizQuestions(): QuizQuestion[] {
     ["Which port handles the most container traffic in the world?", "Quel port traite le plus de conteneurs au monde ?", "Shanghai", "Shanghai handled 47.3 million TEU in 2023, the highest of any port worldwide, driven by the Yangshan deepwater terminal."],
     ["Which African port has the largest container capacity?", "Quel port africain a la plus grande capacité conteneurs ?", "Tanger Med", "Tanger Med (Morocco) has a capacity of 9 million TEU and is the largest port on the African continent."],
     ["Which port is France's main container port?", "Quel est le principal port conteneurs de France ?", "Le Havre", "Le Havre (Port 2000) is France's largest container port with 2.9 million TEU and serves the Paris hinterland."],
-    ["Through which port does 20% of the world's oil supply pass?", "Par quel détroit transitent 20% des approvisionnements pétroliers mondiaux ?", "Jebel Ali (Dubai)", "The Strait of Hormuz near Jebel Ali controls 20% of world oil. Jebel Ali is the main transshipment hub for the Gulf region."],
+    ["Which strait links the Persian Gulf to the Gulf of Oman and carries about 20% of the world's oil?", "Quel détroit relie le golfe Persique au golfe d'Oman et voit transiter environ 20% du pétrole mondial ?", "Strait of Hormuz", "The Strait of Hormuz (Iran/Oman) links the Persian Gulf to the Gulf of Oman and the Arabian Sea; about 20% of world oil transits there."],
     ["Which port is called the 'Gateway to Latin America'?", "Quel port est appelé 'Porte de l'Amérique latine' ?", "Santos", "Santos (Brazil) is the largest port in Latin America handling 5 million TEU and 30% of Brazil's foreign trade."],
     ["Which European port is operated by Chinese company COSCO?", "Quel port européen est opéré par la société chinoise COSCO ?", "Piraeus", "The Port of Piraeus (Greece) has been majority-operated by China's COSCO since 2016, making it a key New Silk Road node."],
   ];
 
   for (const [q, qf, answer, exp] of portQs) {
-    const portNames = WORLD_PORTS.map(p => p.name);
+    const portNames = answer === "Strait of Hormuz"
+      ? ["Strait of Hormuz", "Bab-el-Mandeb", "Strait of Malacca", "Strait of Gibraltar"]
+      : WORLD_PORTS.map(p => p.name);
     const wrongOptions = portNames.filter(n => n !== answer).sort(() => Math.random() - 0.5).slice(0, 3);
     qs.push({ question: q, question_fr: qf, answer, options: [...wrongOptions, answer].sort(() => Math.random() - 0.5), explanation: exp, explanation_fr: exp, category: "ports" });
   }
@@ -340,7 +342,12 @@ const SCORE_KEY = "geo_score_v3";
 
 function useScore() {
   const [s, setS] = useState<ScoreState>(() => {
-    try { return JSON.parse(localStorage.getItem(SCORE_KEY) || "{}"); } catch { return { xp: 0, correct: 0, wrong: 0, streak: 0 }; }
+    const zero: ScoreState = { xp: 0, correct: 0, wrong: 0, streak: 0 };
+    try {
+      const raw = JSON.parse(localStorage.getItem(SCORE_KEY) || "{}") as Partial<ScoreState>;
+      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
+      return { xp: num(raw.xp), correct: num(raw.correct), wrong: num(raw.wrong), streak: num(raw.streak) };
+    } catch { return zero; }
   });
   const save = (ns: ScoreState) => { setS(ns); localStorage.setItem(SCORE_KEY, JSON.stringify(ns)); };
   const correct = () => save({ ...s, xp: s.xp + (s.streak >= 3 ? 20 : 10), correct: s.correct + 1, wrong: s.wrong, streak: s.streak + 1 });
@@ -368,6 +375,7 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
   const [quizMode, setQuizMode] = useState(false);
   const [quizTarget, setQuizTarget] = useState<RegionInfo | DeptInfo | null>(null);
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
+  const [wrongName, setWrongName] = useState("");
 
   const REGIONS_URL = "https://cdn.jsdelivr.net/gh/gregoiredavid/france-geojson@master/regions.geojson";
   const DEPTS_URL = "https://cdn.jsdelivr.net/gh/gregoiredavid/france-geojson@master/departements.geojson";
@@ -412,8 +420,9 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
         }, 1200);
       } else {
         setFeedback("wrong");
+        setWrongName(props.nom ?? props.code ?? "");
         addWrong();
-        setTimeout(() => setFeedback(null), 1200);
+        setTimeout(() => setFeedback(null), 2500);
       }
     } else {
       if (layer === "regions") {
@@ -428,7 +437,7 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
     const props = feature?.properties;
     if (quizMode && quizTarget) {
       const isTarget = layer === "regions" ? props?.nom === (quizTarget as RegionInfo).name : props?.code === (quizTarget as DeptInfo).code;
-      if (isTarget && feedback === "correct") return { fillColor: "#64748b", fillOpacity: 0.7, color: "#16a34a", weight: 2 };
+      if (isTarget && feedback === "correct") return { fillColor: "#64748b", fillOpacity: 0.7, color: "#f39c12", weight: 2 };
     }
     const isSelected = layer === "regions"
       ? selected && props?.nom === (selected as RegionInfo).name
@@ -468,15 +477,15 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
         <div className="flex gap-2">
           {quizMode
             ? <button onClick={() => { setQuizMode(false); setQuizTarget(null); setFeedback(null); }} className="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-semibold">{L("Stop Quiz", "Arrêter")}</button>
-            : <button onClick={startQuiz} className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-semibold transition-colors">{L("Quiz Mode", "Mode Quiz")}</button>
+            : <button onClick={startQuiz} className="px-4 py-2 bg-[#1e3a8a] hover:bg-[#24449e] text-white rounded-xl text-sm font-semibold transition-colors">{L("Quiz Mode", "Mode Quiz")}</button>
           }
         </div>
       </div>
 
       {/* Quiz prompt */}
       {quizMode && quizTarget && (
-        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-green-50 border-green-400 text-green-700 dark:bg-green-900/20 dark:text-green-400" : feedback === "wrong" ? "bg-amber-50 border-amber-400 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400" : "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-900/20 dark:border-blue-600 dark:text-blue-300"}`}>
-          {feedback === "correct" ? "✓ " + L("Correct!", "Correct !") : feedback === "wrong" ? "✗ " + L("Wrong — try again", "Incorrect — réessayez") : (
+        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-[#e6f0ff] border-[#f39c12] text-[#162c66] dark:bg-[#162c66] dark:text-[#f4c06a]" : feedback === "wrong" ? "bg-amber-50 border-amber-400 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400" : "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-900/20 dark:border-blue-600 dark:text-blue-300"}`}>
+          {feedback === "correct" ? "✓ " + L("Correct! Next one below.", "Correct ! Au suivant ci-dessous.") : feedback === "wrong" ? "✗ " + L("Wrong — that was " + wrongName + ". Find: " + (layer === "regions" ? (quizTarget as RegionInfo).name : (quizTarget as DeptInfo).name), "Incorrect — c'était " + wrongName + ". Cherchez : " + (layer === "regions" ? (quizTarget as RegionInfo).name : (quizTarget as DeptInfo).name)) : (
             <>
               {layer === "regions" ? L("Click on the region:", "Cliquez sur la région :") : L("Click on the department:", "Cliquez sur le département :")}
               {" "}<span className="font-bold text-lg">
@@ -497,10 +506,11 @@ function FranceMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =
               </div>
             </div>
           )}
-          <MapContainer center={[46.5, 2.5]} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom={false}>
+          <MapContainer center={[46.5, 2.5]} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom={false} zoomControl={false}>
+            <ZoomControl position="topleft" zoomInTitle="Zoomer" zoomOutTitle="Dézoomer" />
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap" />
             {geoData && (
-              <GeoJSON key={layer} data={geoData} style={styleFeature as GeoJSONOptions["style"]} onEachFeature={onEachFeature} />
+              <GeoJSON key={`${layer}-${quizMode}-${quizTarget ? quizTarget.code : ""}-${feedback ?? ""}`} data={geoData} style={styleFeature as GeoJSONOptions["style"]} onEachFeature={onEachFeature} />
             )}
           </MapContainer>
         </div>
@@ -646,14 +656,14 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
         <div className="flex gap-2">
           {quizMode
             ? <button onClick={() => { setQuizMode(false); setQuizTarget(null); setFeedback(null); }} className="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-semibold">{L("Stop Quiz", "Arrêter")}</button>
-            : <button onClick={startQuiz} className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-semibold transition-colors">{L("Quiz Mode", "Mode Quiz")}</button>
+            : <button onClick={startQuiz} className="px-4 py-2 bg-[#1e3a8a] hover:bg-[#24449e] text-white rounded-xl text-sm font-semibold transition-colors">{L("Quiz Mode", "Mode Quiz")}</button>
           }
         </div>
       </div>
 
       {/* Quiz prompt */}
       {quizMode && quizTarget && (
-        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-green-50 border-green-400 text-green-700 dark:bg-green-900/20 dark:text-green-400" : feedback === "wrong" ? "bg-amber-50 border-amber-400 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400" : "bg-amber-50 border-amber-300 text-amber-800 dark:bg-amber-900/20 dark:border-amber-600 dark:text-amber-300"}`}>
+        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm border-2 transition-all ${feedback === "correct" ? "bg-[#e6f0ff] border-[#f39c12] text-[#162c66] dark:bg-[#162c66] dark:text-[#f4c06a]" : feedback === "wrong" ? "bg-amber-50 border-amber-400 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400" : "bg-amber-50 border-amber-300 text-amber-800 dark:bg-amber-900/20 dark:border-amber-600 dark:text-amber-300"}`}>
           {feedback ? feedbackMsg : <>{L("Click on the map to locate:", "Cliquez sur la carte pour localiser :")} <span className="font-bold">{quizTarget.name}</span> ({quizTarget.country})</>}
         </div>
       )}
@@ -661,7 +671,8 @@ function WorldMapTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) =>
       <div className="grid lg:grid-cols-[1fr_340px] gap-4">
         {/* Map */}
         <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700" style={{ height: 480 }}>
-          <MapContainer center={viewConfig[worldLayer].center} zoom={viewConfig[worldLayer].zoom} style={{ height: "100%", width: "100%" }} scrollWheelZoom={false}>
+          <MapContainer center={viewConfig[worldLayer].center} zoom={viewConfig[worldLayer].zoom} style={{ height: "100%", width: "100%" }} scrollWheelZoom={false} zoomControl={false}>
+            <ZoomControl position="topleft" zoomInTitle="Zoomer" zoomOutTitle="Dézoomer" />
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap" />
             <MapFitter center={viewConfig[worldLayer].center} zoom={viewConfig[worldLayer].zoom} />
             {points.map(pt => {
@@ -875,14 +886,14 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
           <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
             <h4 className="font-semibold text-slate-700 dark:text-slate-300 mb-3">{L("Last Session Results", "Résultats de la dernière session")}</h4>
             <div className="flex gap-6">
-              <div className="flex items-center gap-2 text-green-600 dark:text-green-400"><CheckCircle size={16} /><span className="font-bold text-lg">{sessionCorrect}</span><span className="text-sm">{L("correct", "corrects")}</span></div>
+              <div className="flex items-center gap-2 text-[#162c66] dark:text-[#f4c06a]"><CheckCircle size={16} /><span className="font-bold text-lg">{sessionCorrect}</span><span className="text-sm">{L("correct", "corrects")}</span></div>
               <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400"><XCircle size={16} /><span className="font-bold text-lg">{sessionWrong}</span><span className="text-sm">{L("wrong", "incorrects")}</span></div>
               <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400"><Star size={16} /><span className="font-bold text-lg">{Math.round(sessionCorrect / (sessionCorrect + sessionWrong) * 100)}%</span></div>
             </div>
           </div>
         )}
 
-        <button onClick={startQuiz} className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-lg transition-all flex items-center justify-center gap-2">
+        <button onClick={startQuiz} className="w-full py-4 bg-[#1e3a8a] hover:bg-[#24449e] text-white font-bold rounded-xl text-lg transition-all flex items-center justify-center gap-2">
           <BookOpen size={20} /> {L("Start Quiz", "Démarrer le quiz")}
         </button>
       </div>
@@ -895,7 +906,7 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
         <Trophy size={40} className="text-yellow-400 mx-auto mb-3" />
         <h3 className="font-bold text-xl text-slate-700 dark:text-slate-200 mb-1">{L("Quiz Complete!", "Quiz terminé !")}</h3>
         <p className="text-slate-500 mb-4">{sessionCorrect} / {sessionCorrect + sessionWrong} {L("correct", "corrects")} — {Math.round(sessionCorrect / Math.max(1, sessionCorrect + sessionWrong) * 100)}%</p>
-        <button onClick={startQuiz} className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold transition-all">{L("Try Again", "Rejouer")}</button>
+        <button onClick={startQuiz} className="px-6 py-3 bg-[#1e3a8a] hover:bg-[#24449e] text-white rounded-xl font-semibold transition-all">{L("Try Again", "Rejouer")}</button>
       </div>
     );
   }
@@ -915,7 +926,7 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
       </div>
 
       <div className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${timePct > 60 ? "bg-green-500" : timePct > 30 ? "bg-yellow-500" : "bg-amber-500"}`} style={{ width: `${timePct}%` }} />
+        <div className={`h-full rounded-full transition-all ${timePct > 60 ? "bg-[#e6f0ff]" : timePct > 30 ? "bg-yellow-500" : "bg-amber-500"}`} style={{ width: `${timePct}%` }} />
       </div>
 
       {/* Category badge */}
@@ -936,7 +947,7 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
         {q.options.map(opt => {
           let cls = "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20";
           if (chosen !== null) {
-            if (opt === q.answer) cls = "border-green-400 bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-300";
+            if (opt === q.answer) cls = "border-[#f39c12] bg-[#e6f0ff] text-[#162c66] dark:bg-[#162c66] dark:text-[#f4c06a]";
             else if (opt === chosen && opt !== q.answer) cls = "border-amber-400 bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400";
             else cls = "border-slate-200 dark:border-slate-700 text-slate-400 opacity-60";
           }
@@ -944,7 +955,7 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
             <button key={opt} onClick={() => handleAnswer(opt)} disabled={chosen !== null}
               className={`text-left px-4 py-3 rounded-xl border-2 font-medium text-sm transition-all ${cls}`}>
               <div className="flex items-center gap-2">
-                {chosen !== null && opt === q.answer && <CheckCircle size={14} className="text-green-500 shrink-0" />}
+                {chosen !== null && opt === q.answer && <CheckCircle size={14} className="text-[#162c66] shrink-0" />}
                 {chosen !== null && opt === chosen && opt !== q.answer && <XCircle size={14} className="text-amber-500 shrink-0" />}
                 {opt}
               </div>
@@ -961,7 +972,7 @@ function QuizTab({ L, addCorrect, addWrong }: { L: (e: string, f: string) => str
             <span className="text-xs font-bold text-blue-700 dark:text-blue-400 uppercase">{L("Explanation", "Explication")}</span>
           </div>
           <p className="text-sm text-blue-800 dark:text-blue-300">{chosen === "__timeout__" ? L(`Time's up! The correct answer was: ${q.answer}`, `Temps écoulé ! La bonne réponse était : ${q.answer}`) : L(q.explanation, q.explanation_fr)}</p>
-          <button onClick={nextQuestion} className="mt-3 w-full bg-blue-600 hover:bg-blue-500 text-white rounded-lg py-2.5 text-sm font-semibold transition-all">
+          <button onClick={nextQuestion} className="mt-3 w-full bg-[#1e3a8a] hover:bg-[#24449e] text-white rounded-lg py-2.5 text-sm font-semibold transition-all">
             {idx + 1 >= questions.length ? L("See Results", "Voir les résultats") : L("Next Question →", "Question suivante →")}
           </button>
         </div>
@@ -993,7 +1004,7 @@ function ScorePanel({ s, level, reset, L }: { s: ScoreState; level: number; rese
         <div className="text-xs text-blue-200 mt-0.5">{xpInLevel}/100 → {L("Level", "Niveau")} {level + 1}</div>
       </div>
       <div className="flex gap-4 text-center">
-        <div><div className="text-lg font-bold text-green-300">{s.correct}</div><div className="text-xs text-blue-200">{L("Correct", "Corrects")}</div></div>
+        <div><div className="text-lg font-bold text-[#162c66]">{s.correct}</div><div className="text-xs text-blue-200">{L("Correct", "Corrects")}</div></div>
         <div><div className="text-lg font-bold text-amber-300">{s.wrong}</div><div className="text-xs text-blue-200">{L("Wrong", "Incorrects")}</div></div>
         <div><div className="text-lg font-bold">{total > 0 ? Math.round(s.correct / total * 100) : 0}%</div><div className="text-xs text-blue-200">{L("Rate", "Taux")}</div></div>
       </div>

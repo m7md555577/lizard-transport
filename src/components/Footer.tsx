@@ -12,9 +12,9 @@ export default function Footer() {
     <footer className="bg-[#0f172a] dark:bg-[#0f1117] text-white mt-16 transition-colors duration-200">
       <div className="max-w-6xl mx-auto px-4 py-8 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
         <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="Logo" className="h-10 w-10 object-contain rounded-full" />
+          <img src="/logo.png" alt="Logo Lazard Transport" className="h-10 w-10 object-contain rounded-full" />
           <div>
-            <p className="font-bold text-white">Lazard Transport</p>
+            <p className="font-bold text-white">{lang === "ar" ? "لازار للنقل" : "Lazard Transport"}</p>
             <p className="text-sm text-[#dbeafe]">{ft.desc}</p>
           </div>
         </div>
@@ -29,7 +29,7 @@ export default function Footer() {
         </nav>
       </div>
       <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-[#94a3b8]">
-        <p>© {new Date().getFullYear()} {ft.copyright}</p>
+        <p><bdi>© {new Date().getFullYear()}</bdi>{" "}{ft.copyright}</p>
         <p className="mt-1">
           {lang === "ar" ? "صور حقيقية من Wikimedia Commons — " : lang === "en" ? "Real photographs from Wikimedia Commons — " : "Photographies réelles de Wikimedia Commons — "}
           <a className="underline underline-offset-2 hover:text-white" href="/photos/CREDITS.md">

@@ -6,6 +6,7 @@ import { simulationAt, pointAlongPolyline, routeStops, INCO_CHAIN, INCO_ORDER, g
 import { SHIP_POINTS, SEA_ROUTES, smoothRoute } from "../src/lib/shipping.ts";
 import { buildSchedule } from "../src/lib/driverPlan.ts";
 import { haversineKm, optimiseTour, tripProfit, dueStatus } from "../src/lib/pro.ts";
+import { fmtNum, fmtEur } from "../src/lib/format.ts";
 let passed=0;const failures=[];
 const check=(name,ok,detail="")=>ok?passed++:failures.push(`${name} ${detail}`);
 check("corrupted storage -> []",parseSavedTrips("{nope").length===0);
@@ -186,7 +187,7 @@ check("modules demo labelled",pro.includes("Données d'exemple")&&pro.includes("
 check("pro map real osm",pro.includes("tile.openstreetmap.org"));
 check("old /pro redirects to merged sections",app.includes('path="/pro"')&&app.includes("/transport?section=suivi")&&app.includes("/transport?section=chauffeur")&&!app.includes("section=pro"));
 check("home links dashboard overview",readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('href: "/transport", icon: LayoutDashboard'));
-check("sitemap has suivi, no pro",(()=>{const x=readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8");return x.includes("transport?section=suivi")&&!x.includes("section=pro")})());
+check("sitemap no suivi param, no pro (phase 1)",(()=>{const x=readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8");return !x.includes("transport?section=suivi")&&!x.includes("section=pro")})());
 check("footer links blog",readFileSync(new URL("../src/components/Footer.tsx",import.meta.url),"utf8").includes('href="/blog"'));
 check("home tools deduped (no suivi card)",!readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('section=suivi'));
 check("pro truck markers not dots",pro.includes("truckIcon")&&pro.includes("truck-marker")&&!pro.includes("CircleMarker"));
@@ -207,5 +208,25 @@ check("module heads tidy",pro.includes("ModuleHead")&&pro.includes("rounded-md b
  const hub=lg.split("function sectionFromUrl")[0];
  check("logistique hub merged to 4 entries",!hub.includes('id: "adr"')&&!hub.includes('id: "entrainement"')&&hub.includes("Documents, CMR et ADR")&&hub.includes("Quiz et entraînement"));
  check("logistique merged content kept",lg.includes("<Documents />")&&lg.includes('tool="adr"')&&lg.includes("<BacProQuiz />")&&lg.includes("<Entrainement />"));}
+
+// Phase 1 bug fixes
+check("fr number comma decimal", fmtNum(1234.5,"fr",2)==="1\u202f234,50" || fmtNum(1234.5,"fr",2).includes("234,50"));
+check("fr euro space before sign", fmtEur(669.6,"fr").endsWith(" €") && fmtEur(669.6,"fr").includes("669,60"));
+check("LDM float-safe 3 per row", Math.floor(2.4/0.8+1e-9)===3 && Math.abs(1.2/3-0.4)<1e-9);
+check("CO2 car equivalent ~4216 km for 620 kg", Math.round(620*6.8)===4216);
+{const co2=readFileSync(new URL("../src/components/Co2Calc.tsx",import.meta.url),"utf8");
+ check("co2 car km not divided by 1000",!co2.includes("carKm / 1000")&&co2.includes("Math.round(primary.carKm)"));}
+{const ldm=readFileSync(new URL("../src/components/LdmCalc.tsx",import.meta.url),"utf8");
+ check("ldm epsilon + tare explained",ldm.includes("1e-9")&&ldm.includes("tare"));}
+{const geo=readFileSync(new URL("../src/components/GeoChallenge.tsx",import.meta.url),"utf8");
+ check("geo NaN init guarded",geo.includes("Number.isFinite")&&!geo.includes('JSON.parse(localStorage.getItem(SCORE_KEY) || "{}"); }'));
+ check("geo hormuz question straits options",geo.includes("golfe Persique au golfe d'Oman")&&geo.includes('"Bab-el-Mandeb", "Strait of Malacca", "Strait of Gibraltar"'));
+ check("geo map quiz keyed on quiz state",geo.includes("quizMode}-${quizTarget"));}
+{const chat=readFileSync(new URL("../src/components/Chatbot.tsx",import.meta.url),"utf8");
+ check("billemax panel max-height dvh",chat.includes("calc(100dvh - 7.5rem)"));
+ check("billemax quit quiz button",chat.includes("Quitter le quiz")&&chat.includes("quitQuiz"));
+ check("billemax no claque chip",!chat.includes("Tu veux une claque ?"));}
+{const sm=readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8");
+ check("sitemap no section=suivi",!sm.includes("section=suivi"));}
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);

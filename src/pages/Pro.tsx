@@ -3,7 +3,7 @@ import {
   MapPin, Truck, FileText, Plus, Trash2, Printer, CheckCircle2,
   AlertTriangle, Clock,
 } from "lucide-react";
-import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap, ZoomControl } from "react-leaflet";
 import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useApp } from "@/context/AppContext";
@@ -36,7 +36,7 @@ const SHIPMENTS: Shipment[] = [
 
 const STATUS_META: Record<ShipStatus, { en: string; fr: string; ar: string; cls: string; dot: string }> = {
   "en-route": { en: "On the road", fr: "En route", ar: "في الطريق", cls: "bg-[#e6f0ff] text-[#1e3a8a] dark:bg-[#162c66] dark:text-[#bfdbfe]", dot: "#1e3a8a" },
-  livree: { en: "Delivered", fr: "Livrée", ar: "تم التسليم", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200", dot: "#059669" },
+  livree: { en: "Delivered", fr: "Livrée", ar: "تم التسليم", cls: "bg-[#fef3c7] text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]", dot: "#f39c12" },
   chargement: { en: "Loading", fr: "Chargement", ar: "قيد التحميل", cls: "bg-[#fef3c7] text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]", dot: "#f39c12" },
   retard: { en: "Delayed", fr: "En retard", ar: "متأخرة", cls: "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200", dot: "#ea580c" },
 };
@@ -135,7 +135,7 @@ function truckIcon(vehicle: string, color: string, selected: boolean) {
   });
 }
 const statusColor = (st: ShipStatus) =>
-  st === "retard" ? "#f39c12" : st === "en-route" ? "#22c55e" : st === "chargement" ? "#f4c06a" : "#94a3b8";
+  st === "retard" ? "#f39c12" : st === "en-route" ? "#f39c12" : st === "chargement" ? "#f4c06a" : "#94a3b8";
 
 /* --------------------------- 1. Dashboard -------------------------- */
 /* Layout modelled on a professional TMS: left module sidebar (page
@@ -182,7 +182,7 @@ function Dashboard({ lang }: { lang: Lang }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-bold">
-          <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-emerald-300">● {moving} {pick(lang, "moving", "en mouvement", "تتحرك")}</span>
+          <span className="rounded-full bg-[#f39c12]/15 px-3 py-1 text-[#f4c06a]">● {moving} {pick(lang, "moving", "en mouvement", "تتحرك")}</span>
           <span className="rounded-full bg-orange-500/15 px-3 py-1 text-orange-300">● {delayed} {pick(lang, "delayed", "en retard", "متأخرة")}</span>
           <span className="rounded-full bg-[#f4c06a]/15 px-3 py-1 text-[#f4c06a]">● {delivered} {pick(lang, "delivered", "livrées", "سُلّمت")}</span>
         </div>
@@ -191,7 +191,8 @@ function Dashboard({ lang }: { lang: Lang }) {
       <div className="grid gap-3 xl:grid-cols-[1fr_300px]">
         {/* central map */}
         <div className="relative overflow-hidden rounded-xl ring-1 ring-white/10">
-          <MapContainer center={[49.05, 6.55]} zoom={8} scrollWheelZoom={false} style={{ height: 460, width: "100%", background: "#0f1117" }}>
+          <MapContainer center={[49.05, 6.55]} zoom={8} scrollWheelZoom={false} zoomControl={false} style={{ height: 460, width: "100%", background: "#0f1117" }}>
+            <ZoomControl position="topleft" zoomInTitle="Zoomer" zoomOutTitle="Dézoomer" />
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" className="osm-tiles-dark" />
             <PanTo pos={current.posXY} />
@@ -220,7 +221,7 @@ function Dashboard({ lang }: { lang: Lang }) {
             <h3 className={panelTitle}>{pick(lang, "Fleet status", "État de la flotte", "حالة الأسطول")}</h3>
             <p className="mt-2 text-3xl font-bold">{FLEET.length} <span className="text-sm font-semibold text-white/60">{pick(lang, "vehicles total", "véhicules au total", "مركبات بالمجموع")}</span></p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-bold">
-              <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-emerald-300">{moving + delivered}</p>{pick(lang, "Active", "Actifs", "نشطة")}</div>
+              <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-[#f4c06a]">{moving + delivered}</p>{pick(lang, "Active", "Actifs", "نشطة")}</div>
               <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-white/80">1</p>{pick(lang, "Loading", "Chargement", "تحميل")}</div>
               <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-orange-300">1</p>{pick(lang, "Maintenance", "Entretien", "صيانة")}</div>
             </div>
@@ -228,7 +229,7 @@ function Dashboard({ lang }: { lang: Lang }) {
               {SHIPMENTS.filter(s => s.status === "en-route" || s.status === "retard").map(s => (
                 <li key={s.ref}>
                   <button onClick={() => setSelected(s.ref)} className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-white/5 rtl:text-right">
-                    <span className="flex items-center gap-2"><Truck className="h-4 w-4" style={{ color: s.status === "retard" ? "#f39c12" : "#22c55e" }} />{s.vehicle} · {s.to}</span>
+                    <span className="flex items-center gap-2"><Truck className="h-4 w-4" style={{ color: s.status === "retard" ? "#f39c12" : "#f39c12" }} />{s.vehicle} · {s.to}</span>
                     <span className="text-white/60">{s.status === "retard" ? pick(lang, "delayed", "en retard", "متأخرة") : "72 km/h"}</span>
                   </button>
                 </li>
@@ -244,7 +245,7 @@ function Dashboard({ lang }: { lang: Lang }) {
               <div className="rounded-lg bg-white/5 py-2"><p className="text-lg text-white/80">32</p>{pick(lang, "Scheduled", "Planifiées", "مجدولة")}</div>
             </div>
             <div className="mt-3 space-y-3">
-              <MiniBar label={pick(lang, "Fuel savings", "Économie de carburant", "توفير الوقود")} value={18} color="#22c55e" />
+              <MiniBar label={pick(lang, "Fuel savings", "Économie de carburant", "توفير الوقود")} value={18} color="#f39c12" />
               <MiniBar label={pick(lang, "Time savings", "Gain de temps", "توفير الوقت")} value={24} color="#f4c06a" />
             </div>
           </section>
@@ -256,7 +257,7 @@ function Dashboard({ lang }: { lang: Lang }) {
         <section className={panel}>
           <h3 className={panelTitle}>{pick(lang, "Performance overview", "Aperçu des performances", "نظرة على الأداء")}</h3>
           <div className="mt-3 space-y-3">
-            <MiniBar label={pick(lang, "On-time delivery", "Livraison à l'heure", "التسليم في الوقت")} value={94} color="#22c55e" />
+            <MiniBar label={pick(lang, "On-time delivery", "Livraison à l'heure", "التسليم في الوقت")} value={94} color="#f39c12" />
             <MiniBar label={pick(lang, "Fleet utilisation", "Utilisation de la flotte", "استخدام الأسطول")} value={87} color="#f39c12" />
             <MiniBar label={pick(lang, "Fill rate", "Taux de remplissage", "نسبة الامتلاء")} value={82} color="#93c5fd" />
           </div>
@@ -311,7 +312,8 @@ function Suivi({ lang }: { lang: Lang }) {
     <div className="grid gap-5 lg:grid-cols-5">
       <Card className="lg:col-span-3" title={pick(lang, "Live map (demo positions)", "Carte en direct (positions d'exemple)", "خريطة مباشرة (مواقع تجريبية)")}>
         <div className="overflow-hidden rounded-xl ring-1 ring-[#e2e8f0] dark:ring-[#334155]">
-          <MapContainer center={[49.05, 6.6]} zoom={8} scrollWheelZoom={false} style={{ height: 380, width: "100%" }}>
+          <MapContainer center={[49.05, 6.6]} zoom={8} scrollWheelZoom={false} zoomControl={false} style={{ height: 380, width: "100%" }}>
+            <ZoomControl position="topleft" zoomInTitle="Zoomer" zoomOutTitle="Dézoomer" />
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
             <PanTo pos={current.posXY} />
@@ -463,7 +465,7 @@ function DueBadge({ days, lang }: { days: number; lang: Lang }) {
   if (status === "soon")
     return <span className="inline-flex items-center gap-1 rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-xs font-bold text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]">
       <Clock className="h-3.5 w-3.5" />{pick(lang, `In ${days} d`, `Dans ${days} j`, `بعد ${days} يوم`)}</span>;
-  return <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+  return <span className="inline-flex items-center gap-1 rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-xs font-bold text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]">
     <CheckCircle2 className="h-3.5 w-3.5" />OK</span>;
 }
 
@@ -515,15 +517,19 @@ function Flotte({ lang }: { lang: Lang }) {
 
 /* ----------------------- 5. Rentabilité ---------------------------- */
 
-function Rentabilite({ lang, initialDistanceKm, initialPriceEur }: {
+function Rentabilite({ lang, initialDistanceKm, initialPriceEur, initialHours, initialTollsEur }: {
   lang: Lang; initialDistanceKm?: number; initialPriceEur?: number;
+  initialHours?: number; initialTollsEur?: number;
 }) {
-  const [distance, setDistance] = useState(initialDistanceKm && initialDistanceKm > 0 ? initialDistanceKm : 420);
+  const fromTrip = Boolean(initialDistanceKm && initialDistanceKm > 0);
+  const [distance, setDistance] = useState(fromTrip ? initialDistanceKm! : 420);
   const [consumption, setConsumption] = useState(28);
   const [fuelPrice, setFuelPrice] = useState(1.72);
-  const [tolls, setTolls] = useState(64);
+  // From a calculated trip: tolls estimated from distance (0,12 €/km),
+  // driver hours = driving + loading/unloading. Both stay editable.
+  const [tolls, setTolls] = useState(initialTollsEur !== undefined ? initialTollsEur : 64);
   const [wage, setWage] = useState(16);
-  const [hours, setHours] = useState(7.5);
+  const [hours, setHours] = useState(initialHours !== undefined && initialHours > 0 ? initialHours : 7.5);
   const [other, setOther] = useState(35);
   const [price, setPrice] = useState(initialPriceEur && initialPriceEur > 0 ? Math.round(initialPriceEur) : 780);
   const r = tripProfit({
@@ -550,6 +556,14 @@ function Rentabilite({ lang, initialDistanceKm, initialPriceEur }: {
           <NumField label={pick(lang, "Other costs", "Autres frais", "تكاليف أخرى")} value={other} onChange={setOther} suffix="€" />
           <NumField label={pick(lang, "Price charged", "Prix facturé au client", "السعر للزبون")} value={price} onChange={setPrice} suffix="€" step={10} />
         </div>
+        {fromTrip && (
+          <p className="mt-3 text-xs text-[#64748b] dark:text-[#94a3b8]">
+            {pick(lang,
+              `From your trip: hours = driving + loading/unloading (${fmt(hours, 1)} h), tolls estimated at 0.12 €/km — adjust to the real tolls (à saisir). Price rounded to the nearest euro${initialPriceEur ? ` (${fmt(initialPriceEur, 2)} € → ${fmt(Math.round(initialPriceEur))} €)` : ""}.`,
+              `Depuis votre trajet : heures = conduite + chargement/déchargement (${fmt(hours, 1)} h), péages estimés à 0,12 €/km — à ajuster selon les péages réels (à saisir). Prix arrondi à l'euro${initialPriceEur ? ` (${fmt(initialPriceEur, 2)} € → ${fmt(Math.round(initialPriceEur))} €)` : ""}.`,
+              `من رحلتك: الساعات = قيادة + تحميل/تفريغ (${fmt(hours, 1)} س)، رسوم الطريق مقدّرة بـ0,12 €/كم — عدّلها حسب الرسوم الحقيقية. السعر مقرّب لأقرب يورو.`)}
+          </p>
+        )}
       </Card>
       <div className="space-y-5 lg:col-span-3">
         <div className={`rounded-2xl p-5 text-white ${positive ? "bg-[#162c66]" : "bg-[#9a3412]"}`}>
@@ -790,8 +804,8 @@ export function FlotteModule() {
   );
 }
 
-export function RentabiliteModule({ initialDistanceKm, initialPriceEur }: {
-  initialDistanceKm?: number; initialPriceEur?: number;
+export function RentabiliteModule({ initialDistanceKm, initialPriceEur, initialHours, initialTollsEur }: {
+  initialDistanceKm?: number; initialPriceEur?: number; initialHours?: number; initialTollsEur?: number;
 }) {
   const { lang } = useApp();
   return (
@@ -801,7 +815,7 @@ export function RentabiliteModule({ initialDistanceKm, initialPriceEur }: {
         sub={["From the trip price to the net profit: fuel, wage, tolls, margin and break-even.",
               "Du prix du trajet au bénéfice net : carburant, salaire, péages, marge et prix d'équilibre.",
               "من سعر الرحلة إلى الربح الصافي: وقود وأجر ورسوم وهامش وسعر تعادل."]} />
-      <Rentabilite lang={lang} initialDistanceKm={initialDistanceKm} initialPriceEur={initialPriceEur} />
+      <Rentabilite lang={lang} initialDistanceKm={initialDistanceKm} initialPriceEur={initialPriceEur} initialHours={initialHours} initialTollsEur={initialTollsEur} />
     </div>
   );
 }

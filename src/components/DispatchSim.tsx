@@ -488,8 +488,8 @@ export default function DispatchSim() {
       <div className="min-h-[600px] bg-slate-900 rounded-2xl p-8 flex items-center justify-center">
         <div className="bg-slate-800 border border-slate-700 rounded-2xl p-8 max-w-xl w-full">
           <div className="flex items-center gap-3 mb-5">
-            <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center">
-              <CheckCircle className="text-green-400" size={24} />
+            <div className="w-12 h-12 bg-[#f39c12]/20 rounded-xl flex items-center justify-center">
+              <CheckCircle className="text-[#f4c06a]" size={24} />
             </div>
             <div>
               <h3 className="text-lg font-bold text-white">{L("Mission Complete!", "Mission accomplie !")}</h3>
@@ -503,7 +503,7 @@ export default function DispatchSim() {
             </div>
             <div className="bg-slate-700/50 rounded-xl p-3 text-center">
               <div className="text-xs text-slate-400 mb-1">{L("Earnings", "Bénéfice")}</div>
-              <div className={`font-bold text-sm ${resultMission.earnedEur >= 0 ? "text-green-400" : "text-amber-400"}`}>
+              <div className={`font-bold text-sm ${resultMission.earnedEur >= 0 ? "text-[#f4c06a]" : "text-amber-400"}`}>
                 {resultMission.earnedEur >= 0 ? "+" : ""}€{resultMission.earnedEur}
               </div>
             </div>
@@ -599,7 +599,7 @@ export default function DispatchSim() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className={`text-lg font-bold ${sc >= 80 ? "text-green-400" : sc >= 50 ? "text-yellow-400" : "text-amber-400"}`}>{sc}%</div>
+                      <div className={`text-lg font-bold ${sc >= 80 ? "text-[#f4c06a]" : sc >= 50 ? "text-yellow-400" : "text-amber-400"}`}>{sc}%</div>
                       <div className="text-xs text-slate-400">{L("score", "score")}</div>
                     </div>
                   </div>
@@ -630,7 +630,7 @@ export default function DispatchSim() {
               ].map(({ label, val, bold, green }) => (
                 <div key={label} className={`flex justify-between py-1 text-sm ${bold ? "border-t border-slate-700 mt-1 pt-2 font-semibold" : ""}`}>
                   <span className="text-slate-400">{label}</span>
-                  <span className={green ? (val >= 0 ? "text-green-400" : "text-amber-400") : "text-white"}>
+                  <span className={green ? (val >= 0 ? "text-[#f4c06a]" : "text-amber-400") : "text-white"}>
                     {val < 0 ? "-" : ""}€{Math.abs(val)}
                   </span>
                 </div>
@@ -639,7 +639,7 @@ export default function DispatchSim() {
             <div className="bg-slate-800 rounded-xl p-4">
               <div className="text-xs font-semibold text-slate-400 uppercase mb-3">📋 {L("EU Regulations", "Réglementations UE")}</div>
               {reg.ok
-                ? <div className="flex items-center gap-2 text-green-400 text-sm"><CheckCircle size={14} /> {L("All regulations respected", "Toutes les réglementations respectées")}</div>
+                ? <div className="flex items-center gap-2 text-[#f4c06a] text-sm"><CheckCircle size={14} /> {L("All regulations respected", "Toutes les réglementations respectées")}</div>
                 : (lang === "fr" ? reg.violationsFr : reg.violations).map((v, i) => (
                   <div key={i} className="flex items-start gap-2 text-orange-400 text-xs mb-2"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{v}</div>
                 ))
@@ -681,7 +681,7 @@ export default function DispatchSim() {
         </div>
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <div className="text-green-400 font-bold">€{gs.budget.toLocaleString()}</div>
+            <div className="text-[#f4c06a] font-bold">{gs.budget.toLocaleString("fr-FR")} €</div>
             <div className="text-slate-400 text-xs">{L("Budget", "Budget")}</div>
           </div>
           <div className="text-right">
@@ -698,7 +698,7 @@ export default function DispatchSim() {
       <div className="grid grid-cols-4 divide-x divide-slate-700 border-b border-slate-700">
         {[
           { label: L("Pending", "En attente"), value: pendingMissions.length, icon: <Package size={14} />, color: "text-orange-400" },
-          { label: L("Deliveries", "Livraisons"), value: gs.history.length, icon: <CheckCircle size={14} />, color: "text-green-400" },
+          { label: L("Deliveries", "Livraisons"), value: gs.history.length, icon: <CheckCircle size={14} />, color: "text-[#f4c06a]" },
           { label: L("Today +€", "Aujourd'hui +€"), value: todayEarnings.toLocaleString(), icon: <DollarSign size={14} />, color: "text-blue-400" },
           { label: L("Avg Rating", "Note moy."), value: avgRating > 0 ? avgRating.toFixed(1) : "—", icon: <Star size={14} />, color: "text-yellow-400" },
         ].map(({ label, value, icon, color }) => (
@@ -750,7 +750,7 @@ export default function DispatchSim() {
                         <div className="text-slate-400 text-xs">{m.pickup} → {m.delivery}</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-green-400 text-sm font-bold">€{m.rewardEur}</div>
+                        <div className="text-[#f4c06a] text-sm font-bold">{m.rewardEur.toLocaleString("fr-FR")} €</div>
                         <div className="text-orange-400 text-xs">{m.deadlineH}h</div>
                       </div>
                     </div>
@@ -766,7 +766,7 @@ export default function DispatchSim() {
                 {gs.fleet.map(t => (
                   <div key={t.id} className="flex items-center justify-between py-2.5 border-b border-slate-700 last:border-0">
                     <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${t.available ? "bg-green-400" : "bg-orange-400"}`} />
+                      <div className={`w-2 h-2 rounded-full ${t.available ? "bg-[#f4c06a]" : "bg-orange-400"}`} />
                       <div>
                         <div className="text-white text-xs font-medium">{t.plate}</div>
                         <div className="text-slate-400 text-xs">{t.driver}</div>
@@ -807,7 +807,7 @@ export default function DispatchSim() {
           <div className="space-y-3">
             <div className="text-sm text-slate-400 mb-2">{L("Click a pending mission to assign a truck.", "Cliquez sur une mission en attente pour assigner un camion.")}</div>
             {gs.missions.filter(m => m.status === "pending" || m.status === "delivered" || m.status === "failed").map(m => (
-              <div key={m.id} className={`bg-slate-800 rounded-xl border transition-all ${m.status === "pending" ? "border-slate-700 hover:border-blue-500 cursor-pointer" : m.status === "delivered" ? "border-green-500/20" : "border-amber-500/20"}`}
+              <div key={m.id} className={`bg-slate-800 rounded-xl border transition-all ${m.status === "pending" ? "border-slate-700 hover:border-blue-500 cursor-pointer" : m.status === "delivered" ? "border-[#f39c12]/30" : "border-amber-500/20"}`}
                 onClick={() => m.status === "pending" && setAssigningMissionId(m.id)}>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -815,7 +815,7 @@ export default function DispatchSim() {
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <span className="text-white font-semibold text-sm">{m.customer}</span>
                         <PriBadge p={m.priority} />
-                        {m.status === "delivered" && <span className="text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 rounded px-2 py-0.5 font-bold">✅ {L("DELIVERED", "LIVRÉ")}</span>}
+                        {m.status === "delivered" && <span className="text-[10px] bg-[#f39c12]/20 text-[#f4c06a] border border-[#f39c12]/40 rounded px-2 py-0.5 font-bold">✅ {L("DELIVERED", "LIVRÉ")}</span>}
                         {m.status === "failed" && <span className="text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded px-2 py-0.5 font-bold">❌ {L("FAILED", "ÉCHOUÉ")}</span>}
                       </div>
                       <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-2">
@@ -829,10 +829,10 @@ export default function DispatchSim() {
                       <div className="text-xs text-slate-400 mt-1">🏷️ {m.goods}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-green-400 font-bold">€{m.rewardEur}</div>
+                      <div className="text-[#f4c06a] font-bold">{m.rewardEur.toLocaleString("fr-FR")} €</div>
                       {m.status === "delivered" && m.rating != null && <Stars n={m.rating} />}
                       {m.status === "delivered" && m.earnedEur != null && (
-                        <div className={`text-xs font-medium mt-1 ${m.earnedEur >= 0 ? "text-green-400" : "text-amber-400"}`}>
+                        <div className={`text-xs font-medium mt-1 ${m.earnedEur >= 0 ? "text-[#f4c06a]" : "text-amber-400"}`}>
                           {m.earnedEur >= 0 ? "+" : ""}€{m.earnedEur} {L("profit", "bénéfice")}
                         </div>
                       )}
@@ -868,7 +868,7 @@ export default function DispatchSim() {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <span className={`text-xs font-bold px-3 py-1.5 rounded-lg border ${t.available ? "bg-green-500/10 text-green-400 border-green-500/30" : "bg-orange-500/10 text-orange-400 border-orange-500/30"}`}>
+                      <span className={`text-xs font-bold px-3 py-1.5 rounded-lg border ${t.available ? "bg-[#f39c12]/10 text-[#f4c06a] border-[#f39c12]/40" : "bg-orange-500/10 text-orange-400 border-orange-500/30"}`}>
                         {t.available ? L("Available", "Disponible") : L("On mission", "En mission")}
                       </span>
                     </div>
@@ -893,7 +893,7 @@ export default function DispatchSim() {
                         <span className={dailyPct > 80 ? "text-amber-400" : "text-slate-400"}>{Math.round(dailyPct)}%</span>
                       </div>
                       <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full transition-all ${dailyPct > 80 ? "bg-amber-500" : dailyPct > 60 ? "bg-orange-500" : "bg-green-500"}`} style={{ width: `${Math.min(100, dailyPct)}%` }} />
+                        <div className={`h-full rounded-full transition-all ${dailyPct > 80 ? "bg-amber-500" : dailyPct > 60 ? "bg-orange-500" : "bg-[#f39c12]"}`} style={{ width: `${Math.min(100, dailyPct)}%` }} />
                       </div>
                     </div>
                     <div>
@@ -927,7 +927,7 @@ export default function DispatchSim() {
                     </div>
                     <div className="text-right shrink-0">
                       <Stars n={h.rating} />
-                      <div className={`text-sm font-bold mt-1 ${h.earnedEur >= 0 ? "text-green-400" : "text-amber-400"}`}>
+                      <div className={`text-sm font-bold mt-1 ${h.earnedEur >= 0 ? "text-[#f4c06a]" : "text-amber-400"}`}>
                         {h.earnedEur >= 0 ? "+" : ""}€{h.earnedEur}
                       </div>
                     </div>

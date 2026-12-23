@@ -229,7 +229,7 @@ export default function AdrRef() {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-400">{L("PG = Packing Group (I = high danger, II = medium, III = low). 12 common substances shown.", "GE = Groupe d'emballage (I = grand danger, II = moyen, III = faible). 12 substances courantes affichées.")}</p>
+          <p className="text-xs text-slate-400">{L(`PG = Packing Group (I = high danger, II = medium, III = low). ${filteredUn.length} substance(s) shown.`, `GE = Groupe d'emballage (I = grand danger, II = moyen, III = faible). ${filteredUn.length} substance(s) affichée(s).`)}</p>
         </div>
       )}
 
@@ -238,7 +238,7 @@ export default function AdrRef() {
         <div className="space-y-3">
           <h3 className="font-bold text-[#1e3a8a] dark:text-blue-300">{L("Mandatory ADR Documents", "Documents ADR obligatoires")}</h3>
           {[
-            { icon: "📄", title: L("Dangerous Goods Transport Document (DGD)", "Lettre de voiture / Document de transport MDR"), desc: L("Mandatory for all dangerous goods shipments. Must include: UN number, proper shipping name, hazard class, packing group, quantity.", "Obligatoire pour tout envoi MDR. Doit mentionner : numéro ONU, désignation officielle, classe de danger, groupe d'emballage, quantité."), req: true },
+            { icon: "📄", title: L("Dangerous Goods Transport Document (DGD)", "Lettre de voiture / Document de transport ADR"), desc: L("Mandatory for all dangerous goods shipments. Must include: UN number, proper shipping name, hazard class, packing group, quantity.", "Obligatoire pour tout envoi de marchandises dangereuses (ADR). Doit mentionner : numéro ONU, désignation officielle, classe de danger, groupe d'emballage, quantité."), req: true },
             { icon: "💊", title: L("Safety Data Sheets (SDS / MSDS)", "Fiches de données de sécurité (FDS)"), desc: L("Required for hazardous chemicals (Classes 3, 6.1, 8). 16-section format per EU REACH Regulation (EC) 1907/2006.", "Requises pour produits chimiques dangereux (classes 3, 6.1, 8). Format 16 rubriques selon REACH (CE) 1907/2006."), req: true },
             { icon: "📋", title: L("Written Instructions (Tremcard)", "Consignes écrites (Tremcard)"), desc: L("Must be in the vehicle cab and in the driver's language. Contains emergency procedures for each UN number transported.", "Doit se trouver dans la cabine et être dans la langue du chauffeur. Contient les procédures d'urgence pour chaque numéro ONU."), req: true },
             { icon: "🪪", title: L("ADR Driver Certificate", "Certificat de formation ADR chauffeur"), desc: L("Valid for 5 years. Basic + specialisation (tanker, explosives, radioactive). Issued after approved training and examination.", "Valable 5 ans. Basique + spécialisation (citerne, explosifs, radioactifs). Délivré après formation agréée et examen."), req: true },
@@ -262,11 +262,11 @@ export default function AdrRef() {
       {/* Limited Quantities tab */}
       {tab === "lq" && (
         <div className="space-y-4">
-          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4 flex gap-3">
-            <Info size={16} className="text-green-600 shrink-0 mt-0.5" />
+          <div className="bg-[#e6f0ff] dark:bg-[#162c66]/40 border border-[#f39c12] dark:border-[#f39c12] rounded-xl p-4 flex gap-3">
+            <Info size={16} className="text-[#162c66] shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-green-700 dark:text-green-300 text-sm">{L("Limited Quantities (LQ) — ADR Chapter 3.4", "Quantités limitées (QL) — Chapitre ADR 3.4")}</p>
-              <p className="text-green-600 dark:text-green-400 text-xs mt-0.5">{L("Limited quantities allow dangerous goods to be transported with fewer requirements (no orange plates, no ADR driver certificate required).", "Les quantités limitées permettent de transporter des MDR avec moins d'obligations (pas de plaques orange, pas de certificat ADR chauffeur requis).")}</p>
+              <p className="font-semibold text-[#162c66] dark:text-[#f4c06a] text-sm">{L("Limited Quantities (LQ) — ADR Chapter 3.4", "Quantités limitées (QL) — Chapitre ADR 3.4")}</p>
+              <p className="text-[#162c66] dark:text-[#f4c06a] text-xs mt-0.5">{L("Limited quantities allow dangerous goods to be transported with fewer requirements (no orange plates, no ADR driver certificate required).", "Les quantités limitées permettent de transporter des marchandises dangereuses avec moins d'obligations (pas de plaques orange, pas de certificat ADR chauffeur requis).")}</p>
             </div>
           </div>
           <div className="overflow-x-auto">

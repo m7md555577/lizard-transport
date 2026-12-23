@@ -338,11 +338,11 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
 
   return (
     <div className="space-y-6">
-      <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4 flex gap-3">
+      <div className="bg-[#e6f0ff] dark:bg-[#162c66]/40 border border-[#1e3a8a]/30 dark:border-[#334155] rounded-xl p-4 flex gap-3">
         <span className="text-2xl">📊</span>
         <div>
-          <p className="font-semibold text-green-700 dark:text-green-300 text-sm">{L("Transport Quotation", "Devis de transport")}</p>
-          <p className="text-green-600 dark:text-green-400 text-xs mt-0.5">{L("Generate a professional transport quotation with automatic price calculation.", "Générez un devis de transport professionnel avec calcul automatique du prix.")}</p>
+          <p className="font-semibold text-[#162c66] dark:text-[#f4c06a] text-sm">{L("Transport Quotation", "Devis de transport")}</p>
+          <p className="text-[#334155] dark:text-[#cbd5e1] text-xs mt-0.5">{L("Generate a professional transport quotation with automatic price calculation.", "Générez un devis de transport professionnel avec calcul automatique du prix.")}</p>
         </div>
       </div>
 
@@ -402,7 +402,7 @@ function QuotationTab({ onGenerate, lang }: { onGenerate: (ref: string) => void;
       )}
 
       <button onClick={generate}
-        className="w-full flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 text-white font-bold py-4 rounded-xl transition text-sm">
+        className="w-full flex items-center justify-center gap-2 bg-[#1e3a8a] hover:bg-[#24449e] text-white font-bold py-4 rounded-xl transition text-sm">
         <Printer className="w-5 h-5" />
         {L("Generate & Print Quotation", "Générer et imprimer le devis")}
       </button>
@@ -559,7 +559,7 @@ function HistoryTab({ history, onClear, lang }: { history: DocHistoryEntry[]; on
   };
   const typeBg: Record<string, string> = {
     CMR: "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300",
-    QUOT: "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300",
+    QUOT: "bg-[#fef3c7] dark:bg-[#451a03] text-[#92400e] dark:text-[#fcd34d]",
     BL: "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300",
   };
 
@@ -642,7 +642,7 @@ export default function Documents() {
 
   const tabColorClass: Record<string, string> = {
     blue: "bg-blue-700",
-    green: "bg-green-700",
+    green: "bg-[#1e3a8a]",
     amber: "bg-amber-600",
     slate: "bg-slate-600",
   };

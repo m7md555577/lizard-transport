@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 
 import { GLOSSARY, findGlossaryEntry, glossaryAnswer, searchGlossary } from "../src/lib/glossary.ts";
 import { matchesAny, phraseMatches, tokenize } from "../src/lib/chatMatch.ts";
-import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests } from "../src/lib/billemaxIntents.ts";
+import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests, preciseIntent, toolReferralSuggests } from "../src/lib/billemaxIntents.ts";
 import {
   BAC_PRO_KB,
   findBacProKnowledge,
@@ -445,8 +445,8 @@ check("chatbot wires glossary into answers",
   chatbot.includes("findGlossaryEntry") && chatbot.includes("glossaryAnswer"));
 check("chatbot wires billemax personality",
   chatbot.includes("findBillemaxPersonality") && chatbot.includes("billemaxGreeting"));
-check("welcome chips include boss and slap jokes",
-  chatbot.includes("Qui est le chef") && chatbot.includes("هل تريد كف"));
+check("welcome chips include boss joke, no slap chip (phase 1)",
+  chatbot.includes("Qui est le chef") && !chatbot.includes("Tu veux une claque ?"));
 check("chatbot wires Bac Pro KB with score",
   chatbot.includes("findBacProKnowledgeWithScore"));
 
@@ -480,6 +480,23 @@ check("typo tolerance palete", phraseMatches("une palete eur", "palette"));
 check("typo tolerance still exact for short words", !phraseMatches("his truck", "hi"));
 check("chatbot renders topic chips + navigation intent",
   chatbot.includes("TOPIC_CHIPS") && chatbot.includes("navigationIntent") && chatbot.includes("fallbackSuggests"));
+
+
+// ── Phase 1 precise answers (beat generic keyword cards) ─────────────────
+const cfrCif = preciseIntent("différence CFR CIF, qui paie l'assurance ?", "fr");
+check("CFR vs CIF precise answer", Boolean(cfrCif) && cfrCif.text.includes("vendeur paie le transport") && cfrCif.text.includes("à bord") && cfrCif.text.includes("aucune assurance"));
+check("CFR vs CIF table button", cfrCif.suggests.some((x) => x.path?.includes("section=incoterms")));
+check("CFR vs CIF en", preciseIntent("CFR vs CIF insurance who pays", "en")?.text.includes("seller pays") === true);
+const un1203 = preciseIntent("UN 1203 ?", "fr");
+check("UN 1203 = essence classe 3", Boolean(un1203) && un1203.text.includes("essence") && un1203.text.includes("Classe ADR 3"));
+check("ONU 1203 ar", preciseIntent("شنو ONU 1203", "ar")?.text.includes("بنزين") === true);
+const ldmPal = preciseIntent("combien de LDM par palette EUR ?", "fr");
+check("LDM per EUR pallet = 0,4", Boolean(ldmPal) && ldmPal.text.includes("0,4 ML") && ldmPal.text.includes("3 palettes EUR par rangée"));
+check("precise intent null for generic", preciseIntent("c'est quoi le PTAC ?", "fr") === null);
+check("topic chips unique", new Set(TOPIC_CHIPS.map((c) => c.label_fr)).size === TOPIC_CHIPS.length && TOPIC_CHIPS.length === 6);
+check("tool referral becomes button", toolReferralSuggests("Utilise le **Calculateur palettes** !").some((x) => x.path?.includes("section=outils")));
+check("glossary no duplicate picking", GLOSSARY.filter((e) => e.id.includes("picking") || e.id === "preparation-commandes").length === 1);
+check("glossary count 75 after dedupe", GLOSSARY.length === 75, `got ${GLOSSARY.length}`);
 
 // ── Report ───────────────────────────────────────────────────────────────
 console.log(`glossary entries: ${GLOSSARY.length}`);
