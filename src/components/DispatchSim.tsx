@@ -2,14 +2,17 @@ import { useState, useCallback, useEffect } from "react";
 import { useApp } from "@/context/AppContext";
 import {
   Truck, Package, Star, Trophy, AlertTriangle, Clock, Fuel,
-  TrendingUp, TrendingDown, CheckCircle, XCircle, Zap,
-  Users, MapPin, ChevronRight, RefreshCw, Play, Award,
-  CloudRain, Wind, ShieldAlert, Wrench, Timer, DollarSign
+  TrendingUp, CheckCircle, Users, MapPin, ChevronRight, RefreshCw, Play, Euro, FastForward
 } from "lucide-react";
+import { fmtEur, fmtKm, fmtNum, type FmtLang } from "@/lib/format";
+import {
+  affretement, compatibility, dispatchCost, frenchPlace, tripPlan,
+  FICTIONAL_CLIENTS,
+} from "@/lib/dispatch";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Priority = "Normal" | "Urgent" | "Express";
-type MissionStatus = "pending" | "assigned" | "in-transit" | "delivered" | "failed";
+type MissionStatus = "pending" | "assigned" | "in-transit" | "delivered" | "failed" | "refused" | "affretee";
 type Difficulty = "easy" | "normal" | "hard" | "expert";
 type View = "dashboard" | "missions" | "fleet" | "history";
 
@@ -32,6 +35,11 @@ interface Mission {
   earnedEur?: number;
   feedback?: string[];
   hoursToComplete?: number;
+  adr?: boolean;
+  tollsEur?: number;
+  completesAtH?: number; // game-clock hour when delivery lands
+  busyUntilH?: number;   // game-clock hour when truck+driver are free again
+  costEur?: number;
 }
 
 interface FleetTruck {
@@ -47,6 +55,9 @@ interface FleetTruck {
   restHoursAvailable: number;
   weeklyHours: number;
   returnInH?: number;
+  adrCertified?: boolean;
+  busyUntilH?: number;
+  destination?: string;
 }
 
 interface GameEvent {
@@ -79,6 +90,7 @@ interface CompletedMission {
   earnedEur: number;
   feedback: string[];
   day: number;
+  kind?: "own" | "affretee";
 }
 
 interface GameSave {
@@ -93,30 +105,35 @@ interface GameSave {
   missionsSent: number;
   perfectMissions: number;
   regulationViolations: number;
+  clockH: number; // game clock: total hours since day 1, 00:00
+  refusedCount: number;
+  affretedCount: number;
 }
 
 // ─── Static Data ──────────────────────────────────────────────────────────────
 const MISSION_TEMPLATES: Omit<Mission, "id" | "status">[] = [
-  { customer: "Renault Logistics", pickup: "Paris, France", delivery: "Lyon, France", goods: "Automotive parts", pallets: 12, weightKg: 8400, volumeM3: 22, deadlineH: 24, priority: "Urgent", distanceKm: 465, rewardEur: 1800 },
-  { customer: "Carrefour SA", pickup: "Marseille, France", delivery: "Barcelona, Spain", goods: "Food & beverages", pallets: 20, weightKg: 14000, volumeM3: 40, deadlineH: 36, priority: "Normal", distanceKm: 320, rewardEur: 2200 },
-  { customer: "BMW Group", pickup: "Munich, Germany", delivery: "Milan, Italy", goods: "Engine components", pallets: 8, weightKg: 12000, volumeM3: 18, deadlineH: 48, priority: "Express", distanceKm: 490, rewardEur: 3100 },
-  { customer: "L'Oréal", pickup: "Lille, France", delivery: "Brussels, Belgium", goods: "Cosmetics", pallets: 5, weightKg: 2100, volumeM3: 12, deadlineH: 18, priority: "Normal", distanceKm: 115, rewardEur: 980 },
-  { customer: "Michelin", pickup: "Clermont-Ferrand", delivery: "Madrid, Spain", goods: "Tyres", pallets: 24, weightKg: 18000, volumeM3: 48, deadlineH: 60, priority: "Normal", distanceKm: 1050, rewardEur: 3800 },
-  { customer: "SNCF Logistics", pickup: "Bordeaux, France", delivery: "Toulouse, France", goods: "Electrical equipment", pallets: 16, weightKg: 9600, volumeM3: 30, deadlineH: 12, priority: "Express", distanceKm: 245, rewardEur: 2600 },
-  { customer: "Ikea France", pickup: "Strasbourg, France", delivery: "Geneva, Switzerland", goods: "Flat-pack furniture", pallets: 33, weightKg: 22000, volumeM3: 82, deadlineH: 48, priority: "Normal", distanceKm: 185, rewardEur: 2900 },
-  { customer: "Total Energies", pickup: "Le Havre, France", delivery: "Rotterdam, Netherlands", goods: "Lubricants", pallets: 10, weightKg: 15000, volumeM3: 20, deadlineH: 30, priority: "Urgent", distanceKm: 380, rewardEur: 2400 },
-  { customer: "Airbus", pickup: "Toulouse, France", delivery: "Hamburg, Germany", goods: "Aerospace components", pallets: 6, weightKg: 4200, volumeM3: 14, deadlineH: 72, priority: "Express", distanceKm: 1280, rewardEur: 4200 },
-  { customer: "Danone", pickup: "Paris, France", delivery: "Warsaw, Poland", goods: "Dairy products (refrigerated)", pallets: 18, weightKg: 13000, volumeM3: 36, deadlineH: 48, priority: "Urgent", distanceKm: 1420, rewardEur: 3600 },
-  { customer: "Bouygues", pickup: "Nice, France", delivery: "Rome, Italy", goods: "Construction tools", pallets: 14, weightKg: 11200, volumeM3: 28, deadlineH: 36, priority: "Normal", distanceKm: 440, rewardEur: 2100 },
-  { customer: "Société Générale", pickup: "Lyon, France", delivery: "Zurich, Switzerland", goods: "Banking equipment", pallets: 3, weightKg: 900, volumeM3: 6, deadlineH: 8, priority: "Express", distanceKm: 210, rewardEur: 1900 },
+  { customer: "Atelier Mécanique de Forbach", pickup: "Paris, France", delivery: "Lyon, France", goods: "Pièces automobiles", pallets: 12, weightKg: 8400, volumeM3: 22, deadlineH: 24, priority: "Urgent", distanceKm: 465, rewardEur: 880 },
+  { customer: "Conserverie de la Sarre", pickup: "Marseille, France", delivery: "Barcelone, Espagne", goods: "Produits alimentaires", pallets: 20, weightKg: 14000, volumeM3: 40, deadlineH: 36, priority: "Normal", distanceKm: 500, rewardEur: 950 },
+  { customer: "Fonderie du Bassin Houiller", pickup: "Munich, Allemagne", delivery: "Milan, Italie", goods: "Composants moteur (péages Brenner inclus)", pallets: 8, weightKg: 12000, volumeM3: 18, deadlineH: 48, priority: "Express", distanceKm: 490, rewardEur: 1150, tollsEur: 190 },
+  { customer: "Cosmétiques artisanaux d'Alsace", pickup: "Lille, France", delivery: "Bruxelles, Belgique", goods: "Cosmétiques", pallets: 5, weightKg: 2100, volumeM3: 12, deadlineH: 18, priority: "Normal", distanceKm: 115, rewardEur: 350 },
+  { customer: "Pneus reconditionnés de Lorraine", pickup: "Clermont-Ferrand, France", delivery: "Madrid, Espagne", goods: "Pneus", pallets: 24, weightKg: 18000, volumeM3: 48, deadlineH: 60, priority: "Normal", distanceKm: 1050, rewardEur: 1850 },
+  { customer: "Électrotechnique de Saint-Avold", pickup: "Bordeaux, France", delivery: "Toulouse, France", goods: "Matériel électrique", pallets: 16, weightKg: 9600, volumeM3: 30, deadlineH: 12, priority: "Express", distanceKm: 245, rewardEur: 520 },
+  { customer: "Menuiserie du Bassin", pickup: "Strasbourg, France", delivery: "Genève, Suisse", goods: "Meubles en kit", pallets: 33, weightKg: 22000, volumeM3: 82, deadlineH: 30, priority: "Normal", distanceKm: 380, rewardEur: 780 },
+  { customer: "Huiles et lubrifiants de l'Est", pickup: "Le Havre, France", delivery: "Rotterdam, Pays-Bas", goods: "Lubrifiants (ADR classe 3)", pallets: 10, weightKg: 15000, volumeM3: 20, deadlineH: 30, priority: "Urgent", distanceKm: 430, rewardEur: 860, adr: true },
+  { customer: "Aérostructures de Moselle", pickup: "Toulouse, France", delivery: "Hambourg, Allemagne", goods: "Pièces aéronautiques", pallets: 6, weightKg: 4200, volumeM3: 14, deadlineH: 72, priority: "Express", distanceKm: 1280, rewardEur: 2400 },
+  { customer: "Laiterie coopérative de la Sarre", pickup: "Paris, France", delivery: "Varsovie, Pologne", goods: "Produits laitiers (frigorifique)", pallets: 18, weightKg: 13000, volumeM3: 36, deadlineH: 60, priority: "Urgent", distanceKm: 1420, rewardEur: 2550 },
+  { customer: "Matériel BTP de Freyming", pickup: "Nice, France", delivery: "Rome, Italie", goods: "Outillage de chantier", pallets: 14, weightKg: 11200, volumeM3: 28, deadlineH: 40, priority: "Normal", distanceKm: 880, rewardEur: 1600 },
+  { customer: "Équipements de bureau de Metz", pickup: "Lyon, France", delivery: "Zurich, Suisse", goods: "Matériel de bureau (prix serré : affréter ?)", pallets: 3, weightKg: 900, volumeM3: 6, deadlineH: 18, priority: "Express", distanceKm: 410, rewardEur: 650 },
+  { customer: "Scierie des Vosges du Nord", pickup: "Sarreguemines, France", delivery: "Metz, France", goods: "Bois scié", pallets: 14, weightKg: 16000, volumeM3: 30, deadlineH: 12, priority: "Normal", distanceKm: 80, rewardEur: 280 },
+  { customer: "Plasturgie de Saint-Avold", pickup: "Forbach, France", delivery: "Strasbourg, France", goods: "Granulés plastiques (ADR classe 9)", pallets: 20, weightKg: 19000, volumeM3: 38, deadlineH: 16, priority: "Urgent", distanceKm: 115, rewardEur: 360, adr: true },
 ];
 
 const FLEET_CONFIG: Omit<FleetTruck, "fuelPct" | "available" | "drivingHoursToday" | "weeklyHours">[] = [
-  { id: "t1", plate: "FR-2847-AL", driver: "Jacques Moreau", location: "Paris, France", maxWeightKg: 24000, maxPallets: 33, restHoursAvailable: 11 },
+  { id: "t1", plate: "FR-2847-AL", driver: "Jacques Moreau", location: "Paris, France", maxWeightKg: 24000, maxPallets: 33, restHoursAvailable: 11, adrCertified: true },
   { id: "t2", plate: "FR-1193-BK", driver: "Pierre Lebrun", location: "Lyon, France", maxWeightKg: 24000, maxPallets: 33, restHoursAvailable: 11 },
-  { id: "t3", plate: "FR-5562-DX", driver: "Marie Dupont", location: "Marseille, France", maxWeightKg: 18000, maxPallets: 22, restHoursAvailable: 11 },
+  { id: "t3", plate: "FR-5562-DX", driver: "Marie Dupont", location: "Marseille, France", maxWeightKg: 18000, maxPallets: 22, restHoursAvailable: 11, adrCertified: true },
   { id: "t4", plate: "FR-3301-GJ", driver: "Luc Bernard", location: "Bordeaux, France", maxWeightKg: 12000, maxPallets: 16, restHoursAvailable: 11 },
-  { id: "t5", plate: "FR-7784-MT", driver: "Sophie Girard", location: "Strasbourg, France", maxWeightKg: 24000, maxPallets: 33, restHoursAvailable: 9 },
+  { id: "t5", plate: "FR-7784-MT", driver: "Sophie Girard", location: "Strasbourg, France", maxWeightKg: 24000, maxPallets: 33, restHoursAvailable: 9, adrCertified: true },
 ];
 
 const RANDOM_EVENTS: GameEvent[] = [
@@ -133,7 +150,7 @@ const ACHIEVEMENTS: AchievementDef[] = [
   { id: "perfect_planner", title: "Perfect Planner", titleFr: "Planificateur parfait", desc: "3 consecutive 5-star deliveries", descFr: "3 livraisons 5 étoiles consécutives", icon: "⭐", check: gs => gs.history.slice(-3).length === 3 && gs.history.slice(-3).every(h => h.rating === 5) },
   { id: "no_delay", title: "Always On Time", titleFr: "Toujours à l'heure", desc: "10 deliveries with no delay", descFr: "10 livraisons sans retard", icon: "⏱️", check: gs => gs.perfectMissions >= 10 },
   { id: "regulation_expert", title: "Regulation Expert", titleFr: "Expert réglementation", desc: "Complete 20 missions without violations", descFr: "20 missions sans infraction", icon: "📋", check: gs => gs.missionsSent >= 20 && gs.regulationViolations === 0 },
-  { id: "profit_king", title: "Profit King", titleFr: "Roi du bénéfice", desc: "Earn over €50,000", descFr: "Gagner plus de 50 000€", icon: "👑", check: gs => gs.budget >= 50000 },
+  { id: "profit_king", title: "Profit King", titleFr: "Roi du bénéfice", desc: "Reach a €20,000 budget", descFr: "Atteindre un budget de 20 000 €", icon: "👑", check: gs => gs.budget >= 20000 },
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -163,13 +180,11 @@ function generateMissions(count: number, diff: Difficulty): Mission[] {
   }));
 }
 
-function calcCost(mission: Mission, truck: FleetTruck): { fuel: number; tolls: number; driver: number; total: number } {
-  const fuelPerKm = truck.maxWeightKg >= 20000 ? 0.38 : truck.maxWeightKg >= 12000 ? 0.32 : 0.26;
-  const fuel = Math.round(mission.distanceKm * fuelPerKm);
-  const tolls = Math.round(mission.distanceKm * 0.18);
-  const hoursEst = mission.distanceKm / 75;
-  const driver = Math.round(hoursEst * 18);
-  return { fuel, tolls, driver, total: fuel + tolls + driver };
+function calcCost(mission: Mission, truck: FleetTruck) {
+  const c = dispatchCost(mission, truck);
+  return { fuel: c.fuelEur, tolls: c.tollsEur, driver: c.driverEur, wear: c.wearEur,
+    fixed: c.fixedEur, approcheKm: c.approcheKm, total: c.totalEur,
+    profit: c.profitEur, marginPct: c.marginPct };
 }
 
 interface RegCheck { ok: boolean; violations: string[]; violationsFr: string[] }
@@ -177,84 +192,69 @@ interface RegCheck { ok: boolean; violations: string[]; violationsFr: string[] }
 function checkEURegulations(truck: FleetTruck, mission: Mission): RegCheck {
   const violations: string[] = [];
   const violationsFr: string[] = [];
-  const driveH = mission.distanceKm / 75;
-  if (truck.drivingHoursToday + driveH > 9) {
-    violations.push("⚠️ Exceeds 9h daily driving limit");
-    violationsFr.push("⚠️ Dépasse la limite journalière de 9h de conduite");
+  const plan = tripPlan(mission, truck);
+  if (mission.adr && !truck.adrCertified) {
+    violations.push("✕ ADR load but driver not ADR-certified");
+    violationsFr.push("✕ Marchandise ADR mais chauffeur non certifié ADR");
   }
-  if (truck.weeklyHours + driveH > 56) {
-    violations.push("⚠️ Exceeds 56h weekly driving limit");
-    violationsFr.push("⚠️ Dépasse la limite hebdomadaire de 56h de conduite");
+  if (truck.weeklyHours + plan.drivingH > 56) {
+    violations.push("✕ Exceeds 56h weekly driving limit");
+    violationsFr.push("✕ Dépasse la limite hebdomadaire de 56 h de conduite");
   }
-  if (driveH > 4.5 && truck.restHoursAvailable < 0.75) {
-    violations.push("⚠️ 45-min break required after 4.5h driving");
-    violationsFr.push("⚠️ Pause 45min obligatoire après 4h30 de conduite");
-  }
-  if (truck.restHoursAvailable < 11) {
-    violations.push("⚠️ Driver needs 11h daily rest before departure");
-    violationsFr.push("⚠️ Le chauffeur doit bénéficier de 11h de repos journalier");
+  if (plan.deliveryH > mission.deadlineH) {
+    violations.push(`✕ Delivery in ~${Math.round(plan.deliveryH)}h, deadline ${mission.deadlineH}h`);
+    violationsFr.push(`✕ Livraison en ~${Math.round(plan.deliveryH)} h pour un délai de ${mission.deadlineH} h`);
   }
   return { ok: violations.length === 0, violations, violationsFr };
 }
 
 function scoreTruckAssignment(mission: Mission, truck: FleetTruck): number {
-  let score = 100;
-  const weightCapacityPct = mission.weightKg / truck.maxWeightKg;
-  const palletCapacityPct = mission.pallets / truck.maxPallets;
-  if (weightCapacityPct > 1 || palletCapacityPct > 1) return 0;
-  if (weightCapacityPct < 0.4) score -= 20;
-  const reg = checkEURegulations(truck, mission);
-  if (!reg.ok) score -= 30 * reg.violations.length;
-  if (!truck.available) return 0;
-  const driveH = mission.distanceKm / 75;
-  if (driveH + 1 <= mission.deadlineH) score += 10;
-  if (truck.fuelPct > 60) score += 5;
-  return Math.max(0, Math.min(100, score));
+  return compatibility(mission, truck).score;
 }
 
 function calcRating(mission: Mission, truck: FleetTruck, eventDelay: number, diff: Difficulty): { rating: number; feedback: string[]; feedbackFr: string[] } {
-  const driveH = mission.distanceKm / 75 + eventDelay;
-  const onTime = driveH <= mission.deadlineH;
+  const plan = tripPlan(mission, truck);
+  const deliveryH = plan.deliveryH + eventDelay;
+  const onTime = deliveryH <= mission.deadlineH;
   const reg = checkEURegulations(truck, mission);
   const cost = calcCost(mission, truck);
-  const profit = mission.rewardEur - cost.total;
   const feedback: string[] = [];
   const feedbackFr: string[] = [];
   let rating = 5;
-
   if (!onTime) {
-    const lateH = driveH - mission.deadlineH;
-    const penalty = lateH > 6 ? 2 : 1;
-    rating -= penalty;
-    feedback.push(`❌ Delivered ${Math.round(lateH)}h late — plan tighter deadlines`);
-    feedbackFr.push(`❌ Livraison en retard de ${Math.round(lateH)}h — planifiez mieux les délais`);
+    rating -= deliveryH - mission.deadlineH > 6 ? 2 : 1;
+    feedback.push(`✕ Delivered about ${Math.round(deliveryH - mission.deadlineH)}h late`);
+    feedbackFr.push(`✕ Livraison avec environ ${Math.round(deliveryH - mission.deadlineH)} h de retard`);
   } else {
-    feedback.push("✅ Delivered on time — excellent planning!");
-    feedbackFr.push("✅ Livraison dans les délais — excellente planification !");
+    feedback.push(`✓ Delivered on time (~${Math.round(deliveryH)}h / ${mission.deadlineH}h)`);
+    feedbackFr.push(`✓ Livraison dans les délais (~${Math.round(deliveryH)} h / ${mission.deadlineH} h)`);
   }
-
   if (!reg.ok) {
     rating -= reg.violations.length;
-    feedback.push(...reg.violations.map(v => v + " — EU regulation penalty"));
-    feedbackFr.push(...reg.violationsFr.map(v => v + " — pénalité réglementation UE"));
+    feedback.push(...reg.violations);
+    feedbackFr.push(...reg.violationsFr);
   } else {
-    feedback.push("✅ EU driving regulations respected");
-    feedbackFr.push("✅ Réglementation européenne respectée");
+    feedback.push("✓ EU driving rules respected (breaks and rests planned in the trip time)");
+    feedbackFr.push("✓ Réglementation conduite respectée (pauses et repos comptés dans le temps de trajet)");
   }
-
-  if (profit < 0) {
+  if (cost.profit < 0) {
     rating -= 1;
-    feedback.push(`❌ Mission ran at a loss (−€${Math.abs(profit)}) — optimize truck choice`);
-    feedbackFr.push(`❌ Mission déficitaire (−${Math.abs(profit)}€) — optimisez le choix du camion`);
+    feedback.push(`✕ Loss of ${fmtEur(-cost.profit, "en", 0)} — subcontracting (affrètement) or refusing would have been better`);
+    feedbackFr.push(`✕ Perte de ${fmtEur(-cost.profit, "fr", 0)} — affréter ou refuser aurait été préférable`);
   } else {
-    feedback.push(`✅ Profit: +€${profit} — good margin`);
-    feedbackFr.push(`✅ Bénéfice : +${profit}€ — bonne marge`);
+    feedback.push(`✓ Profit ${fmtEur(cost.profit, "en", 0)} (margin ${cost.marginPct.toFixed(0)}%, empty run ${cost.approcheKm} km included)`);
+    feedbackFr.push(`✓ Bénéfice ${fmtEur(cost.profit, "fr", 0)} (marge ${cost.marginPct.toFixed(0).replace(".", ",")} %, approche ${cost.approcheKm} km incluse)`);
   }
-
   const diffBonus = { easy: 0, normal: 0, hard: 0, expert: 1 }[diff];
   rating = Math.max(1, Math.min(5, rating + diffBonus));
-
   return { rating, feedback, feedbackFr };
+}
+
+function clockLabel(clockH: number, lang: string): string {
+  const day = Math.floor(clockH / 24) + 1;
+  const hour = Math.floor(clockH % 24);
+  const hh = String(hour).padStart(2, "0");
+  return lang === "fr" ? `Jour ${day} · ${hh} h 00` : `Day ${day} · ${hh}:00`;
 }
 
 function initGame(diff: Difficulty): GameSave {
@@ -270,15 +270,47 @@ function initGame(diff: Difficulty): GameSave {
     missionsSent: 0,
     perfectMissions: 0,
     regulationViolations: 0,
+    clockH: 6,
+    refusedCount: 0,
+    affretedCount: 0,
   };
 }
 
 const SAVE_KEY = "dispatch_save_v2";
 
+function migrateMission(m: Mission): Mission {
+  const out: Mission = {
+    ...m,
+    customer: FICTIONAL_CLIENTS[m.customer] ?? m.customer,
+    pickup: frenchPlace(m.pickup),
+    delivery: frenchPlace(m.delivery),
+  };
+  // Known wrong distance in old saves: Nice -> Rome is ~880 km, not 440.
+  if (out.pickup.startsWith("Nice") && out.delivery.startsWith("Rome") && out.distanceKm < 600) {
+    out.distanceKm = 880;
+    if (out.status === "pending") out.rewardEur = 1600;
+  }
+  if (out.pickup.startsWith("Munich") && out.delivery.startsWith("Milan")) out.tollsEur = out.tollsEur ?? 190;
+  return out;
+}
+
 function loadSave(): GameSave | null {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const gs = JSON.parse(raw) as GameSave;
+    if (!gs || !Array.isArray(gs.missions) || !Array.isArray(gs.fleet)) return null;
+    gs.missions = gs.missions.map(migrateMission);
+    gs.history = (gs.history ?? []).map(h => ({ ...h, mission: migrateMission(h.mission) }));
+    gs.fleet = gs.fleet.map(t => ({
+      ...t,
+      location: frenchPlace(t.location),
+      adrCertified: t.adrCertified ?? ["t1", "t3", "t5"].includes(t.id),
+    }));
+    gs.clockH = Number.isFinite(gs.clockH) ? gs.clockH : (gs.day - 1) * 24 + 6;
+    gs.refusedCount = gs.refusedCount ?? 0;
+    gs.affretedCount = gs.affretedCount ?? 0;
+    return gs;
   } catch { return null; }
 }
 
@@ -291,7 +323,7 @@ function Stars({ n, max = 5 }: { n: number; max?: number }) {
   return (
     <span className="flex gap-0.5">
       {Array.from({ length: max }, (_, i) => (
-        <Star key={i} size={14} className={i < n ? "text-yellow-400 fill-yellow-400" : "text-slate-600"} />
+        <Star key={i} size={14} className={i < n ? "text-[#f39c12] fill-[#f39c12]" : "text-slate-600"} />
       ))}
     </span>
   );
@@ -299,8 +331,8 @@ function Stars({ n, max = 5 }: { n: number; max?: number }) {
 
 // ─── Priority Badge ───────────────────────────────────────────────────────────
 function PriBadge({ p }: { p: Priority }) {
-  const cls = p === "Express" ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
-    : p === "Urgent" ? "bg-orange-500/20 text-orange-400 border-orange-500/30"
+  const cls = p === "Express" ? "bg-[#f39c12]/20 text-[#fdba74] border-[#f39c12]/40"
+    : p === "Urgent" ? "bg-[#9a3412]/30 text-[#fdba74] border-[#9a3412]/50"
     : "bg-slate-500/20 text-slate-400 border-slate-500/30";
   return <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${cls}`}>{p}</span>;
 }
@@ -309,6 +341,8 @@ function PriBadge({ p }: { p: Priority }) {
 export default function DispatchSim() {
   const { lang } = useApp();
   const L = (en: string, fr: string) => lang === "fr" ? fr : en;
+  const fl: FmtLang = lang === "fr" ? "fr" : lang === "ar" ? "ar" : "en";
+  const eur = (v: number) => fmtEur(v, fl, 0);
 
   const [gameState, setGameState] = useState<GameSave | null>(loadSave);
   const [view, setView] = useState<View>("dashboard");
@@ -317,6 +351,8 @@ export default function DispatchSim() {
   const [activeEvent, setActiveEvent] = useState<GameEvent | null>(null);
   const [pendingTruckId, setPendingTruckId] = useState<string | null>(null);
   const [resultMission, setResultMission] = useState<CompletedMission | null>(null);
+  const [resultKind, setResultKind] = useState<"sent" | "delivered" | "affretee">("delivered");
+  const [confirmNew, setConfirmNew] = useState(false);
   const [newAchievements, setNewAchievements] = useState<AchievementDef[]>([]);
 
   useEffect(() => { if (gameState) saveSave(gameState); }, [gameState]);
@@ -362,64 +398,164 @@ export default function DispatchSim() {
     finalizeAssignment(missionId, truckId, 0, 0);
   }, [gameState]);
 
+  // Sending a mission: the truck is busy for the whole trip + rest, its
+  // position becomes the destination, fuel drops. Delivery (and payment)
+  // land when the game clock reaches completesAtH via "Avancer le temps".
   const finalizeAssignment = useCallback((missionId: string, truckId: string, eventDelayH: number, eventCostEur: number) => {
     if (!gameState) return;
     const mission = gameState.missions.find(m => m.id === missionId)!;
     const truck = gameState.fleet.find(t => t.id === truckId)!;
+    const plan = tripPlan(mission, truck);
     const cost = calcCost(mission, truck);
     const { rating, feedback, feedbackFr } = calcRating(mission, truck, eventDelayH, gameState.difficulty);
     const earnedEur = Math.round(mission.rewardEur - cost.total - eventCostEur);
     const reg = checkEURegulations(truck, mission);
-    const driveH = mission.distanceKm / 75;
-    const isPerfect = rating === 5;
+    const completesAtH = gameState.clockH + plan.deliveryH + eventDelayH;
+    const busyUntilH = gameState.clockH + plan.busyH + eventDelayH;
 
-    const completed: CompletedMission = {
-      mission: { ...mission, status: "delivered", assignedTruckId: truckId, rating, earnedEur, feedback: lang === "fr" ? feedbackFr : feedback },
-      truckPlate: truck.plate,
-      driver: truck.driver,
-      rating,
-      earnedEur,
-      feedback: lang === "fr" ? feedbackFr : feedback,
-      day: gameState.day,
+    const sent: CompletedMission = {
+      mission: { ...mission, status: "in-transit", assignedTruckId: truckId, rating, earnedEur, completesAtH, busyUntilH },
+      truckPlate: truck.plate, driver: truck.driver, rating, earnedEur,
+      feedback: lang === "fr" ? feedbackFr : feedback, day: gameState.day, kind: "own",
     };
+
+    let missions = gameState.missions.map(m => m.id === missionId
+      ? { ...m, status: "in-transit" as const, assignedTruckId: truckId, rating, earnedEur,
+          costEur: cost.total + eventCostEur, completesAtH, busyUntilH,
+          feedback: lang === "fr" ? feedbackFr : feedback }
+      : m);
+    // No pending mission left: a new batch arrives so the game keeps flowing.
+    if (!missions.some(m => m.status === "pending")) {
+      const moreCount = gameState.difficulty === "easy" ? 3 : gameState.difficulty === "normal" ? 4 : gameState.difficulty === "hard" ? 5 : 6;
+      missions = [...missions, ...generateMissions(moreCount, gameState.difficulty)];
+    }
 
     const newGs: GameSave = {
       ...gameState,
-      budget: gameState.budget + earnedEur,
-      score: gameState.score + rating * 100 * (gameState.difficulty === "expert" ? 3 : gameState.difficulty === "hard" ? 2 : 1),
-      missions: gameState.missions.map(m => m.id === missionId ? { ...m, status: "delivered" as const, rating, earnedEur } : m),
+      missions,
       fleet: gameState.fleet.map(t => t.id === truckId ? {
         ...t,
-        drivingHoursToday: Math.min(9, t.drivingHoursToday + driveH),
-        weeklyHours: t.weeklyHours + driveH,
-        fuelPct: Math.max(10, t.fuelPct - Math.round(driveH * 8)),
-        available: true,
+        available: false,
+        busyUntilH,
+        destination: mission.delivery,
+        fuelPct: plan.fuelPctAfter,
+        drivingHoursToday: Math.min(10, t.drivingHoursToday + plan.drivingH),
+        weeklyHours: t.weeklyHours + plan.drivingH,
       } : t),
-      history: [...gameState.history, completed],
       missionsSent: gameState.missionsSent + 1,
-      perfectMissions: gameState.perfectMissions + (isPerfect ? 1 : 0),
       regulationViolations: gameState.regulationViolations + (reg.ok ? 0 : reg.violations.length),
     };
-
-    const newUnlocked = checkAchievements(newGs);
-    newGs.unlockedAchievements = [...newGs.unlockedAchievements, ...newUnlocked.map(a => a.id)];
-    newGs.day = newGs.missions.every(m => m.status !== "pending" && m.status !== "assigned")
-      ? gameState.day + 1 : gameState.day;
-
-    if (newGs.missions.every(m => m.status !== "pending" && m.status !== "assigned")) {
-      const moreCount = newGs.difficulty === "easy" ? 3 : newGs.difficulty === "normal" ? 4 : newGs.difficulty === "hard" ? 5 : 6;
-      newGs.missions = [...newGs.missions.map(m => m.status === "pending" ? { ...m, status: "failed" as const } : m),
-        ...generateMissions(moreCount, newGs.difficulty)];
-    }
-
     setGameState(newGs);
     setAssigningMissionId(null);
     setSelectedTruckId(null);
     setActiveEvent(null);
     setPendingTruckId(null);
-    setResultMission(completed);
-    if (newUnlocked.length > 0) setNewAchievements(newUnlocked);
-  }, [gameState, checkAchievements, lang]);
+    setResultKind("sent");
+    setResultMission(sent);
+  }, [gameState, lang]);
+
+  // Advance the game clock: deliveries land, trucks come back at their
+  // destination after trip + rest, a new day resets daily driving.
+  const advanceTime = useCallback((hours: number) => {
+    if (!gameState) return;
+    const clockH = gameState.clockH + hours;
+    const day = Math.floor(clockH / 24) + 1;
+    const newDay = day > gameState.day;
+    const deliveredNow = gameState.missions.filter(m =>
+      m.status === "in-transit" && (m.completesAtH ?? Infinity) <= clockH);
+    let budget = gameState.budget;
+    let score = gameState.score;
+    let perfect = gameState.perfectMissions;
+    const history = [...gameState.history];
+    for (const m of deliveredNow) {
+      const truck = gameState.fleet.find(t => t.id === m.assignedTruckId);
+      budget += m.earnedEur ?? 0;
+      score += (m.rating ?? 3) * 100 * (gameState.difficulty === "expert" ? 3 : gameState.difficulty === "hard" ? 2 : 1);
+      if (m.rating === 5) perfect++;
+      history.push({
+        mission: { ...m, status: "delivered" },
+        truckPlate: truck?.plate ?? "—", driver: truck?.driver ?? "—",
+        rating: m.rating ?? 3, earnedEur: m.earnedEur ?? 0,
+        feedback: m.feedback ?? [], day, kind: "own",
+      });
+    }
+    const fleet = gameState.fleet.map(t => {
+      if (!t.available && (t.busyUntilH ?? Infinity) <= clockH) {
+        // Back from trip + rest, positioned at the destination.
+        return { ...t, available: true, location: t.destination ?? t.location,
+          destination: undefined, busyUntilH: undefined,
+          drivingHoursToday: 0, restHoursAvailable: 11 };
+      }
+      if (newDay && t.available) return { ...t, drivingHoursToday: 0 };
+      return t;
+    });
+    const missions = gameState.missions.map(m =>
+      deliveredNow.some(d => d.id === m.id) ? { ...m, status: "delivered" as const } : m);
+    const newGs: GameSave = { ...gameState, clockH, day, budget, score, history, fleet, missions,
+      perfectMissions: perfect };
+    const newUnlocked = checkAchievements(newGs);
+    newGs.unlockedAchievements = [...newGs.unlockedAchievements, ...newUnlocked.map(a => a.id)];
+    setGameState(newGs);
+    if (deliveredNow.length > 0) {
+      const last = history[history.length - 1];
+      setResultKind("delivered");
+      setResultMission(last);
+      if (newUnlocked.length > 0) setNewAchievements(newUnlocked);
+    }
+  }, [gameState, checkAchievements]);
+
+  // Affréter: a subcontractor hauls it, we keep a small commission.
+  const affreterMission = useCallback((missionId: string) => {
+    if (!gameState) return;
+    const mission = gameState.missions.find(m => m.id === missionId);
+    if (!mission) return;
+    const aff = affretement(mission);
+    const feedbackFr = [
+      `✓ Mission affrétée : commission ${fmtEur(aff.commissionEur, "fr", 0)} − frais ${fmtEur(aff.adminEur, "fr", 0)} = ${fmtEur(aff.netEur, "fr", 0)}`,
+      "Aucun camion immobilisé : la flotte reste disponible pour mieux.",
+    ];
+    const feedback = [
+      `✓ Subcontracted: commission ${fmtEur(aff.commissionEur, "en", 0)} − admin ${fmtEur(aff.adminEur, "en", 0)} = ${fmtEur(aff.netEur, "en", 0)}`,
+      "No truck tied up: the fleet stays free for better work.",
+    ];
+    const completed: CompletedMission = {
+      mission: { ...mission, status: "affretee", earnedEur: aff.netEur },
+      truckPlate: L("Subcontracted", "Affrété"), driver: L("Subcontractor", "Sous-traitant"),
+      rating: 4, earnedEur: aff.netEur,
+      feedback: lang === "fr" ? feedbackFr : feedback, day: gameState.day, kind: "affretee",
+    };
+    let missions = gameState.missions.map(m => m.id === missionId
+      ? { ...m, status: "affretee" as const, earnedEur: aff.netEur } : m);
+    if (!missions.some(m => m.status === "pending")) {
+      missions = [...missions, ...generateMissions(4, gameState.difficulty)];
+    }
+    setGameState({ ...gameState, missions, budget: gameState.budget + aff.netEur,
+      score: gameState.score + 50, history: [...gameState.history, completed],
+      affretedCount: gameState.affretedCount + 1 });
+    setAssigningMissionId(null); setSelectedTruckId(null);
+    setResultKind("affretee"); setResultMission(completed);
+  }, [gameState, lang]);
+
+  // Refuser: sometimes the right exploitant decision. No money, no penalty
+  // beyond losing the order.
+  const refuseMission = useCallback((missionId: string) => {
+    if (!gameState) return;
+    let missions = gameState.missions.map(m => m.id === missionId
+      ? { ...m, status: "refused" as const } : m);
+    if (!missions.some(m => m.status === "pending")) {
+      missions = [...missions, ...generateMissions(4, gameState.difficulty)];
+    }
+    setGameState({ ...gameState, missions, refusedCount: gameState.refusedCount + 1 });
+    setAssigningMissionId(null); setSelectedTruckId(null);
+  }, [gameState]);
+
+  const refuel = useCallback((truckId: string) => {
+    if (!gameState) return;
+    // Fuel is already counted in each mission's cost, so the fill-up itself
+    // is not charged twice.
+    setGameState({ ...gameState, fleet: gameState.fleet.map(t =>
+      t.id === truckId && t.available ? { ...t, fuelPct: 95 } : t) });
+  }, [gameState]);
 
   const resolveEvent = useCallback((resolve: "accept" | "workaround") => {
     if (!activeEvent || !assigningMissionId || !pendingTruckId) return;
@@ -429,27 +565,40 @@ export default function DispatchSim() {
     finalizeAssignment(assigningMissionId, pendingTruckId, delayH, costEur);
   }, [activeEvent, assigningMissionId, pendingTruckId, finalizeAssignment]);
 
-  // ── No game yet: start screen ───────────────────────────────────────────────
+  // ── No game yet: start screen (difficulty + instructions) ────────────────
   if (!gameState) {
     return (
-      <div className="min-h-[600px] bg-slate-900 rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-6">
-        <div className="text-6xl">🚛</div>
+      <div className="bg-[#162c66] rounded-2xl p-6 sm:p-8 flex flex-col items-center text-center gap-5">
+        <div className="w-14 h-14 bg-[#f39c12] rounded-2xl flex items-center justify-center"><Truck size={28} className="text-[#162c66]" /></div>
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">{L("Dispatch Manager", "Dispatch Manager")}</h2>
-          <p className="text-slate-400 max-w-lg">{L("You are the Transport Operations Manager. Assign trucks, respect EU regulations, manage costs and deliver on time.", "Vous êtes le Responsable des Opérations de Transport. Assignez les camions, respectez la réglementation UE, gérez les coûts et livrez à temps.")}</p>
+          <h2 className="text-2xl font-bold text-white mb-2">{L("Transport Operations — Dispatch", "Exploitation transport — Dispatch")}</h2>
+          <p className="text-[#cbd5e1] max-w-xl">{L("You are the transport operator. For each order: send one of your trucks, subcontract it (affrètement) for a small commission, or refuse it. Empty run, fuel, tolls, driver and rest all count.", "Tu es l'exploitant transport. Pour chaque commande : envoie un de tes camions, affrète-la contre une petite commission, ou refuse-la. Approche à vide, carburant, péages, chauffeur et repos comptent tous.")}</p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-2xl">
+        <ol className="grid sm:grid-cols-3 gap-3 w-full max-w-3xl text-left">
+          {[
+            L("1. Pick an order and read each truck's explained score (empty run, rest, fuel, ADR).", "1. Choisis une commande et lis le score expliqué de chaque camion (approche, repos, carburant, ADR)."),
+            L("2. Dispatch: the truck is busy for the trip + rest and ends up at the destination.", "2. Envoie : le camion est occupé le temps du trajet + repos et finit à destination."),
+            L("3. Advance game time to land deliveries and get paid. Bad price? Subcontract or refuse.", "3. Avance le temps du jeu pour livrer et être payé. Prix trop bas ? Affrète ou refuse."),
+          ].map(t => <li key={t} className="bg-[#1e3a8a] border border-[#2f54b8] rounded-xl p-3 text-sm text-[#e6f0ff]">{t}</li>)}
+        </ol>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-3xl">
           {(["easy", "normal", "hard", "expert"] as Difficulty[]).map(d => {
-            const labels = { easy: ["🟢 Easy", "🟢 Facile"], normal: ["🟡 Normal", "🟡 Normal"], hard: ["🔴 Hard", "🔴 Difficile"], expert: ["💀 Expert", "💀 Expert"] };
-            const descs = { easy: ["More time, less events", "Plus de temps, moins d'aléas"], normal: ["Balanced challenge", "Défi équilibré"], hard: ["Tight deadlines, events", "Délais serrés, aléas fréquents"], expert: ["Extreme pressure", "Pression extrême"] };
+            const labels = { easy: ["Easy", "Facile"], normal: ["Normal", "Normal"], hard: ["Hard", "Difficile"], expert: ["Expert", "Expert"] };
+            const descs = {
+              easy: [`Budget ${eur(15000)} · 4 orders`, `Budget ${eur(15000)} · 4 commandes`],
+              normal: [`Budget ${eur(10000)} · 5 orders`, `Budget ${eur(10000)} · 5 commandes`],
+              hard: [`Budget ${eur(6000)} · 6 orders, tight deadlines`, `Budget ${eur(6000)} · 6 commandes, délais serrés`],
+              expert: [`Budget ${eur(3000)} · 7 orders, extreme pressure`, `Budget ${eur(3000)} · 7 commandes, pression extrême`],
+            };
             return (
-              <button key={d} onClick={() => startGame(d)} className="bg-slate-800 hover:bg-blue-600 border border-slate-700 hover:border-blue-500 rounded-xl p-4 text-left transition-all group">
-                <div className="font-bold text-white text-sm mb-1">{lang === "fr" ? labels[d][1] : labels[d][0]}</div>
-                <div className="text-slate-400 group-hover:text-blue-200 text-xs">{lang === "fr" ? descs[d][1] : descs[d][0]}</div>
+              <button key={d} onClick={() => startGame(d)} className="bg-[#1e3a8a] hover:bg-[#24449e] border border-[#2f54b8] hover:border-[#f39c12] rounded-xl p-4 text-left transition-all">
+                <div className="font-bold text-[#f4c06a] text-sm mb-1">{lang === "fr" ? labels[d][1] : labels[d][0]}</div>
+                <div className="text-[#cbd5e1] text-xs">{lang === "fr" ? descs[d][1] : descs[d][0]}</div>
               </button>
             );
           })}
         </div>
+        <p className="text-xs text-[#94a3b8]">{L("Fictional local clients, realistic costs. Progress is saved in this browser.", "Clients locaux fictifs, coûts réalistes. La partie est sauvegardée dans ce navigateur.")}</p>
       </div>
     );
   }
@@ -465,14 +614,14 @@ export default function DispatchSim() {
   if (activeEvent) {
     return (
       <div className="min-h-[600px] bg-slate-900 rounded-2xl p-8 flex items-center justify-center">
-        <div className="bg-slate-800 border border-orange-500/40 rounded-2xl p-8 max-w-lg w-full text-center">
+        <div className="bg-slate-800 border border-[#f39c12]/50 rounded-2xl p-8 max-w-lg w-full text-center">
           <div className="text-5xl mb-4">{activeEvent.icon}</div>
-          <h3 className="text-xl font-bold text-orange-400 mb-2">{L(activeEvent.title, activeEvent.titleFr)}</h3>
+          <h3 className="text-xl font-bold text-[#fdba74] mb-2">{L(activeEvent.title, activeEvent.titleFr)}</h3>
           <p className="text-slate-300 mb-6">{L(activeEvent.desc, activeEvent.descFr)}</p>
           <div className="flex flex-col gap-3">
             {activeEvent.options.map(opt => (
               <button key={opt.resolve} onClick={() => resolveEvent(opt.resolve)}
-                className="bg-slate-700 hover:bg-blue-600 border border-slate-600 hover:border-blue-500 rounded-xl px-5 py-3 text-white text-sm font-medium transition-all">
+                className="bg-slate-700 hover:bg-[#1e3a8a] border border-slate-600 hover:border-[#f39c12] rounded-xl px-5 py-3 text-white text-sm font-medium transition-all">
                 {L(opt.label, opt.labelFr)}
               </button>
             ))}
@@ -492,7 +641,7 @@ export default function DispatchSim() {
               <CheckCircle className="text-[#f4c06a]" size={24} />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">{L("Mission Complete!", "Mission accomplie !")}</h3>
+              <h3 className="text-lg font-bold text-white">{resultKind === "sent" ? L("Mission dispatched!", "Mission envoyée !") : resultKind === "affretee" ? L("Subcontracted (affrètement)", "Mission affrétée") : L("Mission complete!", "Mission accomplie !")}</h3>
               <p className="text-slate-400 text-sm">{resultMission.mission.customer} — {resultMission.mission.delivery}</p>
             </div>
           </div>
@@ -502,14 +651,14 @@ export default function DispatchSim() {
               <Stars n={resultMission.rating} />
             </div>
             <div className="bg-slate-700/50 rounded-xl p-3 text-center">
-              <div className="text-xs text-slate-400 mb-1">{L("Earnings", "Bénéfice")}</div>
-              <div className={`font-bold text-sm ${resultMission.earnedEur >= 0 ? "text-[#f4c06a]" : "text-amber-400"}`}>
-                {resultMission.earnedEur >= 0 ? "+" : ""}€{resultMission.earnedEur}
+              <div className="text-xs text-slate-400 mb-1">{resultKind === "sent" ? L("Expected profit", "Bénéfice prévu") : L("Earnings", "Bénéfice")}</div>
+              <div className={`font-bold text-sm ${resultMission.earnedEur >= 0 ? "text-[#f4c06a]" : "text-[#fdba74]"}`}>
+                {resultMission.earnedEur >= 0 ? "+" : ""}{eur(resultMission.earnedEur)}
               </div>
             </div>
             <div className="bg-slate-700/50 rounded-xl p-3 text-center">
               <div className="text-xs text-slate-400 mb-1">{L("Score", "Score")}</div>
-              <div className="font-bold text-blue-400 text-sm">+{resultMission.rating * 100}</div>
+              <div className="font-bold text-[#e6f0ff] text-sm">+{resultMission.rating * 100}</div>
             </div>
           </div>
           <div className="mb-5">
@@ -521,14 +670,17 @@ export default function DispatchSim() {
             </div>
           </div>
           {newAchievements.length > 0 && (
-            <div className="mb-5 bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4">
-              <div className="text-xs font-bold text-yellow-400 mb-2">🏆 {L("Achievement Unlocked!", "Succès débloqué !")}</div>
+            <div className="mb-5 bg-[#f39c12]/10 border border-[#f39c12]/40 rounded-xl p-4">
+              <div className="text-xs font-bold text-[#f4c06a] mb-2">🏆 {L("Achievement Unlocked!", "Succès débloqué !")}</div>
               {newAchievements.map(a => (
-                <div key={a.id} className="text-sm text-yellow-300">{a.icon} {L(a.title, a.titleFr)}</div>
+                <div key={a.id} className="text-sm text-[#f4c06a]">{a.icon} {L(a.title, a.titleFr)}</div>
               ))}
             </div>
           )}
-          <button onClick={() => { setResultMission(null); setNewAchievements([]); }} className="w-full bg-blue-600 hover:bg-blue-500 text-white rounded-xl py-3 font-semibold transition-all">
+          {resultKind === "sent" && resultMission.mission.busyUntilH !== undefined && (
+            <p className="mb-4 text-sm text-[#cbd5e1]">{L(`Truck busy until ${clockLabel(resultMission.mission.busyUntilH, lang)} (trip + rest), then positioned at ${resultMission.mission.delivery}. Advance game time to land the delivery.`, `Camion occupé jusqu'au ${clockLabel(resultMission.mission.busyUntilH, lang)} (trajet + repos), puis positionné à ${resultMission.mission.delivery}. Avance le temps du jeu pour faire livrer.`)}</p>
+          )}
+          <button onClick={() => { setResultMission(null); setNewAchievements([]); }} className="w-full bg-[#f39c12] hover:bg-[#f4c06a] text-[#162c66] rounded-xl py-3 font-bold transition-all">
             {L("Continue", "Continuer")} →
           </button>
         </div>
@@ -557,9 +709,9 @@ export default function DispatchSim() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { label: L("Pallets", "Palettes"), value: assigningMission.pallets, icon: "📦" },
-            { label: L("Weight", "Poids"), value: `${(assigningMission.weightKg / 1000).toFixed(1)}t`, icon: "⚖️" },
-            { label: L("Distance", "Distance"), value: `${assigningMission.distanceKm} km`, icon: "🛣️" },
-            { label: L("Deadline", "Délai"), value: `${assigningMission.deadlineH}h`, icon: "⏰" },
+            { label: L("Weight", "Poids"), value: `${fmtNum(assigningMission.weightKg / 1000, fl, 1)} t`, icon: "⚖️" },
+            { label: L("Distance", "Distance"), value: fmtKm(assigningMission.distanceKm, fl), icon: "🛣️" },
+            { label: L("Deadline", "Délai"), value: `${assigningMission.deadlineH} h`, icon: "⏰" },
           ].map(({ label, value, icon }) => (
             <div key={label} className="bg-slate-800 rounded-xl p-3 text-center">
               <div className="text-lg mb-1">{icon}</div>
@@ -574,7 +726,8 @@ export default function DispatchSim() {
           <div className="text-xs font-semibold text-slate-400 uppercase mb-3">{L("Available Trucks", "Camions disponibles")}</div>
           <div className="space-y-2">
             {gs.fleet.map(t => {
-              const sc = scoreTruckAssignment(assigningMission, t);
+              const compat = compatibility(assigningMission, t);
+              const sc = compat.score;
               const canFit = t.maxWeightKg >= assigningMission.weightKg && t.maxPallets >= assigningMission.pallets;
               const isSelected = selectedTruckId === t.id;
               return (
@@ -582,7 +735,7 @@ export default function DispatchSim() {
                   onClick={() => setSelectedTruckId(isSelected ? null : t.id)}
                   className={`w-full text-left rounded-xl border p-4 transition-all ${
                     !t.available || !canFit ? "opacity-40 cursor-not-allowed border-slate-700 bg-slate-800/50"
-                    : isSelected ? "border-blue-500 bg-blue-500/10"
+                    : isSelected ? "border-[#f39c12] bg-[#1e3a8a]/40"
                     : "border-slate-700 bg-slate-800 hover:border-slate-500"}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -594,20 +747,22 @@ export default function DispatchSim() {
                           <span className="mx-1">·</span>
                           <Fuel size={11} /> {t.fuelPct}%
                           <span className="mx-1">·</span>
-                          <Clock size={11} /> {t.drivingHoursToday.toFixed(1)}h
+                          <Clock size={11} /> {fmtNum(t.drivingHoursToday, fl, 1)} h
                         </div>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className={`text-lg font-bold ${sc >= 80 ? "text-[#f4c06a]" : sc >= 50 ? "text-yellow-400" : "text-amber-400"}`}>{sc}%</div>
+                      <div className={`text-lg font-bold ${sc >= 80 ? "text-[#f4c06a]" : sc >= 50 ? "text-[#f4c06a]" : "text-[#fdba74]"}`}>{sc}%</div>
                       <div className="text-xs text-slate-400">{L("score", "score")}</div>
                     </div>
                   </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{(lang === "fr" ? compat.reasonsFr : compat.reasonsEn).join(" · ")}</p>
                   <div className="mt-2 flex gap-2 text-[10px]">
-                    <span className="bg-slate-700 rounded px-2 py-0.5 text-slate-300">{(t.maxWeightKg/1000).toFixed(0)}t max</span>
+                    <span className="bg-slate-700 rounded px-2 py-0.5 text-slate-300">{fmtNum(t.maxWeightKg / 1000, fl)} t max</span>
                     <span className="bg-slate-700 rounded px-2 py-0.5 text-slate-300">{t.maxPallets} {L("pal", "pal")}</span>
-                    {!canFit && <span className="bg-amber-500/20 text-amber-400 rounded px-2 py-0.5">{L("Over capacity", "Capacité dépassée")}</span>}
-                    {!t.available && <span className="bg-orange-500/20 text-orange-400 rounded px-2 py-0.5">{L("Unavailable", "Indisponible")}</span>}
+                    {!canFit && <span className="bg-[#9a3412]/30 text-[#fdba74] rounded px-2 py-0.5">✕ {L("Over capacity", "Capacité dépassée")}</span>}
+                    {!t.available && <span className="bg-[#f39c12]/20 text-[#f4c06a] rounded px-2 py-0.5">{L("On mission", "En mission")}{t.busyUntilH !== undefined ? ` · ${L("free", "libre")} ${clockLabel(t.busyUntilH, lang)}` : ""}</span>}
+                    {t.adrCertified && <span className="bg-[#f39c12]/20 text-[#f4c06a] rounded px-2 py-0.5">ADR ✓</span>}
                   </div>
                 </button>
               );
@@ -621,17 +776,20 @@ export default function DispatchSim() {
             <div className="bg-slate-800 rounded-xl p-4">
               <div className="text-xs font-semibold text-slate-400 uppercase mb-3">💰 {L("Cost Breakdown", "Détail des coûts")}</div>
               {[
+                { label: `${L("Empty run (approche)", "Approche à vide")} ${fmtKm(cost.approcheKm, fl)}`, val: null },
                 { label: L("Fuel", "Carburant"), val: cost.fuel },
                 { label: L("Tolls", "Péages"), val: cost.tolls },
                 { label: L("Driver", "Chauffeur"), val: cost.driver },
+                { label: L("Wear / maintenance", "Usure / entretien"), val: cost.wear },
+                { label: L("Fixed costs", "Frais fixes"), val: cost.fixed },
                 { label: L("Total cost", "Coût total"), val: cost.total, bold: true },
                 { label: L("Client pays", "Client paie"), val: assigningMission.rewardEur, bold: true, green: true },
                 { label: L("Estimated profit", "Bénéfice estimé"), val: assigningMission.rewardEur - cost.total, bold: true, green: assigningMission.rewardEur - cost.total > 0 },
               ].map(({ label, val, bold, green }) => (
                 <div key={label} className={`flex justify-between py-1 text-sm ${bold ? "border-t border-slate-700 mt-1 pt-2 font-semibold" : ""}`}>
                   <span className="text-slate-400">{label}</span>
-                  <span className={green ? (val >= 0 ? "text-[#f4c06a]" : "text-amber-400") : "text-white"}>
-                    {val < 0 ? "-" : ""}€{Math.abs(val)}
+                  <span className={green ? (val !== null && val >= 0 ? "text-[#f4c06a]" : "text-[#fdba74]") : "text-white"}>
+                    {val === null ? "" : `${val < 0 ? "-" : ""}${eur(Math.abs(val))}`}
                   </span>
                 </div>
               ))}
@@ -641,7 +799,7 @@ export default function DispatchSim() {
               {reg.ok
                 ? <div className="flex items-center gap-2 text-[#f4c06a] text-sm"><CheckCircle size={14} /> {L("All regulations respected", "Toutes les réglementations respectées")}</div>
                 : (lang === "fr" ? reg.violationsFr : reg.violations).map((v, i) => (
-                  <div key={i} className="flex items-start gap-2 text-orange-400 text-xs mb-2"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{v}</div>
+                  <div key={i} className="flex items-start gap-2 text-[#fdba74] text-xs mb-2"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{v}</div>
                 ))
               }
               <div className="mt-4 space-y-1 text-[11px] text-slate-500">
@@ -656,11 +814,27 @@ export default function DispatchSim() {
 
         {selTruck && (
           <button onClick={() => confirmAssignment(assigningMissionId, selectedTruckId!)}
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl py-3.5 transition-all flex items-center justify-center gap-2">
+            className="w-full bg-[#f39c12] hover:bg-[#f4c06a] text-[#162c66] font-bold rounded-xl py-3.5 transition-all flex items-center justify-center gap-2">
             <Play size={16} />
-            {L("Dispatch Mission", "Envoyer la mission")}
+            {L("Dispatch with this truck", "Envoyer avec ce camion")}
           </button>
         )}
+        <div className="grid sm:grid-cols-2 gap-3">
+          <button onClick={() => affreterMission(assigningMissionId)}
+            className="rounded-xl border border-[#f39c12]/60 bg-[#f39c12]/10 px-4 py-3 text-left text-sm font-bold text-[#f4c06a] transition hover:bg-[#f39c12]/20">
+            {L("Subcontract (affréter)", "Affréter la mission")}
+            <span className="block text-xs font-medium text-[#cbd5e1]">
+              {L(`Commission 8% − admin = ${eur(affretement(assigningMission).netEur)}, no truck used`, `Commission 8 % − frais = ${eur(affretement(assigningMission).netEur)}, aucun camion immobilisé`)}
+            </span>
+          </button>
+          <button onClick={() => refuseMission(assigningMissionId)}
+            className="rounded-xl border border-slate-600 bg-slate-800 px-4 py-3 text-left text-sm font-bold text-slate-200 transition hover:border-[#9a3412]">
+            ✕ {L("Refuse this order", "Refuser cette commande")}
+            <span className="block text-xs font-medium text-slate-400">
+              {L("No money, no truck tied up. Sometimes the right call.", "Aucun argent, aucun camion bloqué. Parfois le bon choix.")}
+            </span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -671,36 +845,55 @@ export default function DispatchSim() {
       {/* Header */}
       <div className="bg-slate-800 border-b border-slate-700 px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
-            <Truck size={20} className="text-white" />
+          <div className="w-10 h-10 bg-[#f39c12] rounded-xl flex items-center justify-center">
+            <Truck size={20} className="text-[#162c66]" />
           </div>
           <div>
-            <h2 className="text-white font-bold">{L("Dispatch Manager", "Dispatch Manager")}</h2>
-            <p className="text-slate-400 text-xs">{L(`Day ${gs.day} — ${gs.difficulty.charAt(0).toUpperCase() + gs.difficulty.slice(1)}`, `Jour ${gs.day} — ${gs.difficulty === "easy" ? "Facile" : gs.difficulty === "normal" ? "Normal" : gs.difficulty === "hard" ? "Difficile" : "Expert"}`)}</p>
+            <h2 className="text-white font-bold">{L("Transport Operations — Dispatch", "Exploitation transport — Dispatch")}</h2>
+            <p className="text-slate-400 text-xs">{clockLabel(gs.clockH, lang)} — {gs.difficulty === "easy" ? L("Easy", "Facile") : gs.difficulty === "normal" ? "Normal" : gs.difficulty === "hard" ? L("Hard", "Difficile") : "Expert"}</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <div className="text-[#f4c06a] font-bold">{gs.budget.toLocaleString("fr-FR")} €</div>
+            <div className="text-[#f4c06a] font-bold">{eur(gs.budget)}</div>
             <div className="text-slate-400 text-xs">{L("Budget", "Budget")}</div>
           </div>
           <div className="text-right">
-            <div className="text-blue-400 font-bold">{gs.score.toLocaleString()}</div>
+            <div className="text-[#e6f0ff] font-bold">{fmtNum(gs.score, fl)}</div>
             <div className="text-slate-400 text-xs">{L("Score", "Score")}</div>
           </div>
-          <button onClick={resetGame} className="text-slate-400 hover:text-white border border-slate-700 rounded-lg px-3 py-1.5 text-xs transition-colors flex items-center gap-1.5">
-            <RefreshCw size={12} /> {L("New Game", "Nouveau")}
+          <button onClick={() => advanceTime(6)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#f39c12] px-3 py-1.5 text-xs font-bold text-[#162c66] transition hover:bg-[#f4c06a]">
+            <FastForward size={12} /> {L("Advance time +6h", "Avancer le temps +6 h")}
           </button>
+          {gs.fleet.some(t => !t.available && t.busyUntilH !== undefined) && (
+            <button onClick={() => {
+              const nextFree = Math.min(...gs.fleet.filter(t => !t.available && t.busyUntilH !== undefined).map(t => t.busyUntilH!));
+              advanceTime(Math.max(1, Math.ceil(nextFree - gs.clockH)));
+            }} className="inline-flex items-center gap-1.5 rounded-lg border border-[#f39c12]/60 px-3 py-1.5 text-xs font-bold text-[#f4c06a] transition hover:bg-[#f39c12]/10">
+              <Clock size={12} /> {L("Until next truck back", "Jusqu'au prochain retour")}
+            </button>
+          )}
+          {confirmNew ? (
+            <span className="inline-flex items-center gap-2 text-xs">
+              <span className="font-bold text-[#fdba74]">{L("Erase this game?", "Effacer la partie en cours ?")}</span>
+              <button onClick={() => { setConfirmNew(false); resetGame(); }} className="rounded-lg bg-[#9a3412] px-3 py-1.5 font-bold text-white">✕ {L("Yes, erase", "Oui, effacer")}</button>
+              <button onClick={() => setConfirmNew(false)} className="rounded-lg border border-slate-600 px-3 py-1.5 font-bold text-slate-200">{L("Keep playing", "Continuer")}</button>
+            </span>
+          ) : (
+            <button onClick={() => setConfirmNew(true)} className="text-slate-400 hover:text-white border border-slate-700 rounded-lg px-3 py-1.5 text-xs transition-colors flex items-center gap-1.5">
+              <RefreshCw size={12} /> {L("New Game", "Nouveau")}
+            </button>
+          )}
         </div>
       </div>
 
       {/* KPI bar */}
       <div className="grid grid-cols-4 divide-x divide-slate-700 border-b border-slate-700">
         {[
-          { label: L("Pending", "En attente"), value: pendingMissions.length, icon: <Package size={14} />, color: "text-orange-400" },
+          { label: L("Pending", "En attente"), value: pendingMissions.length, icon: <Package size={14} />, color: "text-[#fdba74]" },
           { label: L("Deliveries", "Livraisons"), value: gs.history.length, icon: <CheckCircle size={14} />, color: "text-[#f4c06a]" },
-          { label: L("Today +€", "Aujourd'hui +€"), value: todayEarnings.toLocaleString(), icon: <DollarSign size={14} />, color: "text-blue-400" },
-          { label: L("Avg Rating", "Note moy."), value: avgRating > 0 ? avgRating.toFixed(1) : "—", icon: <Star size={14} />, color: "text-yellow-400" },
+          { label: L("Earned today", "Gagné aujourd'hui"), value: eur(todayEarnings), icon: <Euro size={14} />, color: "text-[#e6f0ff]" },
+          { label: L("Avg Rating", "Note moy."), value: avgRating > 0 ? fmtNum(avgRating, fl, 1) : "—", icon: <Star size={14} />, color: "text-[#f4c06a]" },
         ].map(({ label, value, icon, color }) => (
           <div key={label} className="px-4 py-3 flex items-center gap-2">
             <span className={color}>{icon}</span>
@@ -721,10 +914,10 @@ export default function DispatchSim() {
           { id: "history", label: L("History", "Historique"), icon: <Trophy size={13} /> },
         ] as const).map(tab => (
           <button key={tab.id} onClick={() => setView(tab.id as View)}
-            className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium transition-colors border-b-2 relative ${view === tab.id ? "border-blue-500 text-blue-400" : "border-transparent text-slate-400 hover:text-white"}`}>
+            className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium transition-colors border-b-2 relative ${view === tab.id ? "border-[#f39c12] text-[#e6f0ff]" : "border-transparent text-slate-400 hover:text-white"}`}>
             {tab.icon} {tab.label}
             {"badge" in tab && tab.badge > 0 && (
-              <span className="ml-1 bg-orange-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">{tab.badge}</span>
+              <span className="ml-1 bg-[#9a3412] text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">{tab.badge}</span>
             )}
           </button>
         ))}
@@ -739,7 +932,7 @@ export default function DispatchSim() {
               <div className="bg-slate-800 rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-semibold text-white">📦 {L("Pending Orders", "Commandes en attente")}</span>
-                  <button onClick={() => setView("missions")} className="text-xs text-blue-400 hover:text-blue-300">{L("View all", "Voir tout")} →</button>
+                  <button onClick={() => setView("missions")} className="text-xs text-[#e6f0ff] hover:text-[#f4c06a]">{L("View all", "Voir tout")} →</button>
                 </div>
                 {pendingMissions.length === 0
                   ? <div className="text-slate-400 text-sm text-center py-4">{L("All missions dispatched!", "Toutes les missions sont envoyées !")}</div>
@@ -750,8 +943,8 @@ export default function DispatchSim() {
                         <div className="text-slate-400 text-xs">{m.pickup} → {m.delivery}</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[#f4c06a] text-sm font-bold">{m.rewardEur.toLocaleString("fr-FR")} €</div>
-                        <div className="text-orange-400 text-xs">{m.deadlineH}h</div>
+                        <div className="text-[#f4c06a] text-sm font-bold">{eur(m.rewardEur)}</div>
+                        <div className="text-[#fdba74] text-xs">{m.deadlineH} h{m.adr ? " · ADR" : ""}</div>
                       </div>
                     </div>
                   ))}
@@ -761,15 +954,15 @@ export default function DispatchSim() {
               <div className="bg-slate-800 rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-semibold text-white">🚛 {L("Fleet Status", "État de la flotte")}</span>
-                  <button onClick={() => setView("fleet")} className="text-xs text-blue-400 hover:text-blue-300">{L("Manage", "Gérer")} →</button>
+                  <button onClick={() => setView("fleet")} className="text-xs text-[#e6f0ff] hover:text-[#f4c06a]">{L("Manage", "Gérer")} →</button>
                 </div>
                 {gs.fleet.map(t => (
                   <div key={t.id} className="flex items-center justify-between py-2.5 border-b border-slate-700 last:border-0">
                     <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${t.available ? "bg-[#f4c06a]" : "bg-orange-400"}`} />
+                      <div className={`w-2 h-2 rounded-full ${t.available ? "bg-[#f4c06a]" : "bg-[#9a3412]"}`} />
                       <div>
                         <div className="text-white text-xs font-medium">{t.plate}</div>
-                        <div className="text-slate-400 text-xs">{t.driver}</div>
+                        <div className="text-slate-400 text-xs">{t.driver}{t.available ? ` · ${t.location}` : ` · → ${t.destination ?? ""}`}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-3 text-xs">
@@ -790,9 +983,9 @@ export default function DispatchSim() {
                 {ACHIEVEMENTS.map(a => {
                   const unlocked = gs.unlockedAchievements.includes(a.id);
                   return (
-                    <div key={a.id} className={`rounded-xl p-3 text-center transition-all ${unlocked ? "bg-yellow-500/10 border border-yellow-500/30" : "bg-slate-700/30 border border-slate-700 opacity-60"}`}>
+                    <div key={a.id} className={`rounded-xl p-3 text-center transition-all ${unlocked ? "bg-[#f39c12]/10 border border-[#f39c12]/40" : "bg-slate-700/30 border border-slate-700 opacity-60"}`}>
                       <div className="text-2xl mb-1">{a.icon}</div>
-                      <div className={`text-xs font-bold ${unlocked ? "text-yellow-400" : "text-slate-400"}`}>{L(a.title, a.titleFr)}</div>
+                      <div className={`text-xs font-bold ${unlocked ? "text-[#f4c06a]" : "text-slate-400"}`}>{L(a.title, a.titleFr)}</div>
                       <div className="text-[10px] text-slate-500 mt-0.5">{L(a.desc, a.descFr)}</div>
                     </div>
                   );
@@ -805,9 +998,9 @@ export default function DispatchSim() {
         {/* Missions view */}
         {view === "missions" && (
           <div className="space-y-3">
-            <div className="text-sm text-slate-400 mb-2">{L("Click a pending mission to assign a truck.", "Cliquez sur une mission en attente pour assigner un camion.")}</div>
-            {gs.missions.filter(m => m.status === "pending" || m.status === "delivered" || m.status === "failed").map(m => (
-              <div key={m.id} className={`bg-slate-800 rounded-xl border transition-all ${m.status === "pending" ? "border-slate-700 hover:border-blue-500 cursor-pointer" : m.status === "delivered" ? "border-[#f39c12]/30" : "border-amber-500/20"}`}
+            <div className="text-sm text-slate-400 mb-2">{L("Click a pending order: dispatch, subcontract (affréter) or refuse.", "Clique sur une commande en attente : envoyer, affréter ou refuser.")} {gs.refusedCount > 0 && `· ${gs.refusedCount} ${L("refused", "refusée(s)")}`} {gs.affretedCount > 0 && `· ${gs.affretedCount} ${L("subcontracted", "affrétée(s)")}`}</div>
+            {gs.missions.filter(m => m.status !== "assigned").slice(-14).reverse().map(m => (
+              <div key={m.id} className={`bg-slate-800 rounded-xl border transition-all ${m.status === "pending" ? "border-slate-700 hover:border-[#f39c12] cursor-pointer" : m.status === "delivered" ? "border-[#f39c12]/30" : "border-[#9a3412]/40"}`}
                 onClick={() => m.status === "pending" && setAssigningMissionId(m.id)}>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -815,8 +1008,11 @@ export default function DispatchSim() {
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <span className="text-white font-semibold text-sm">{m.customer}</span>
                         <PriBadge p={m.priority} />
-                        {m.status === "delivered" && <span className="text-[10px] bg-[#f39c12]/20 text-[#f4c06a] border border-[#f39c12]/40 rounded px-2 py-0.5 font-bold">✅ {L("DELIVERED", "LIVRÉ")}</span>}
-                        {m.status === "failed" && <span className="text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded px-2 py-0.5 font-bold">❌ {L("FAILED", "ÉCHOUÉ")}</span>}
+                        {m.status === "delivered" && <span className="text-[10px] bg-[#f39c12]/20 text-[#f4c06a] border border-[#f39c12]/40 rounded px-2 py-0.5 font-bold">✓ {L("DELIVERED", "LIVRÉ")}</span>}
+                        {m.status === "in-transit" && <span className="text-[10px] bg-[#1e3a8a] text-[#e6f0ff] border border-[#2f54b8] rounded px-2 py-0.5 font-bold">{L("ON THE ROAD", "EN ROUTE")}{m.completesAtH !== undefined ? ` · ${clockLabel(m.completesAtH, lang)}` : ""}</span>}
+                        {m.status === "affretee" && <span className="text-[10px] bg-[#f39c12]/20 text-[#f4c06a] border border-[#f39c12]/40 rounded px-2 py-0.5 font-bold">{L("SUBCONTRACTED", "AFFRÉTÉ")}</span>}
+                        {m.status === "refused" && <span className="text-[10px] bg-[#9a3412]/30 text-[#fdba74] border border-[#9a3412]/50 rounded px-2 py-0.5 font-bold">✕ {L("REFUSED", "REFUSÉ")}</span>}
+                        {m.adr && <span className="text-[10px] bg-[#f39c12] text-[#162c66] rounded px-2 py-0.5 font-black">ADR</span>}
                       </div>
                       <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-2">
                         <MapPin size={11} /> {m.pickup}
@@ -824,21 +1020,21 @@ export default function DispatchSim() {
                         {m.delivery}
                       </div>
                       <div className="flex flex-wrap gap-3 text-xs text-slate-400">
-                        <span>📦 {m.pallets} {L("pal", "pal")} · ⚖️ {(m.weightKg/1000).toFixed(1)}t · 🛣️ {m.distanceKm}km · ⏰ {m.deadlineH}h</span>
+                        <span>📦 {m.pallets} {L("pal", "pal")} · ⚖️ {fmtNum(m.weightKg / 1000, fl, 1)} t · 🛣️ {fmtKm(m.distanceKm, fl)} · ⏰ {m.deadlineH} h</span>
                       </div>
                       <div className="text-xs text-slate-400 mt-1">🏷️ {m.goods}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-[#f4c06a] font-bold">{m.rewardEur.toLocaleString("fr-FR")} €</div>
+                      <div className="text-[#f4c06a] font-bold">{eur(m.rewardEur)}</div>
                       {m.status === "delivered" && m.rating != null && <Stars n={m.rating} />}
                       {m.status === "delivered" && m.earnedEur != null && (
-                        <div className={`text-xs font-medium mt-1 ${m.earnedEur >= 0 ? "text-[#f4c06a]" : "text-amber-400"}`}>
-                          {m.earnedEur >= 0 ? "+" : ""}€{m.earnedEur} {L("profit", "bénéfice")}
+                        <div className={`text-xs font-medium mt-1 ${m.earnedEur >= 0 ? "text-[#f4c06a]" : "text-[#fdba74]"}`}>
+                          {m.earnedEur >= 0 ? "+" : ""}{eur(m.earnedEur)} {L("profit", "bénéfice")}
                         </div>
                       )}
                       {m.status === "pending" && (
-                        <div className="mt-2 bg-blue-600 text-white text-[10px] font-bold rounded-lg px-3 py-1.5 hover:bg-blue-500 transition-colors">
-                          {L("ASSIGN →", "ASSIGNER →")}
+                        <div className="mt-2 bg-[#f39c12] text-[#162c66] text-[10px] font-black rounded-lg px-3 py-1.5 transition-colors">
+                          {L("DECIDE →", "DÉCIDER →")}
                         </div>
                       )}
                     </div>
@@ -868,17 +1064,22 @@ export default function DispatchSim() {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <span className={`text-xs font-bold px-3 py-1.5 rounded-lg border ${t.available ? "bg-[#f39c12]/10 text-[#f4c06a] border-[#f39c12]/40" : "bg-orange-500/10 text-orange-400 border-orange-500/30"}`}>
-                        {t.available ? L("Available", "Disponible") : L("On mission", "En mission")}
+                      <span className={`text-xs font-bold px-3 py-1.5 rounded-lg border ${t.available ? "bg-[#f39c12]/10 text-[#f4c06a] border-[#f39c12]/40" : "bg-[#9a3412]/20 text-[#fdba74] border-[#9a3412]/40"}`}>
+                        {t.available ? `✓ ${L("Available", "Disponible")}` : `${L("On mission to", "En mission vers")} ${t.destination ?? ""}${t.busyUntilH !== undefined ? ` · ${L("free", "libre")} ${clockLabel(t.busyUntilH, lang)}` : ""}`}
                       </span>
+                      {t.available && t.fuelPct < 90 && (
+                        <button onClick={() => refuel(t.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#f39c12] px-3 py-1.5 text-xs font-bold text-[#162c66]">
+                          <Fuel size={12} /> {L("Fill up (already in mission costs)", "Plein (déjà compté dans les coûts)")}
+                        </button>
+                      )}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
                     {[
-                      { label: L("Max Weight", "Poids max"), value: `${(t.maxWeightKg/1000).toFixed(0)}t` },
+                      { label: L("Max Weight", "Poids max"), value: `${fmtNum(t.maxWeightKg / 1000, fl)} t` },
                       { label: L("Max Pallets", "Palettes max"), value: t.maxPallets },
                       { label: L("Fuel", "Carburant"), value: `${t.fuelPct}%` },
-                      { label: L("Rest available", "Repos dispo"), value: `${t.restHoursAvailable}h` },
+                      { label: L("Rest taken", "Repos pris"), value: `${t.restHoursAvailable} h${t.adrCertified ? " · ADR ✓" : ""}` },
                     ].map(({ label, value }) => (
                       <div key={label} className="bg-slate-700/50 rounded-lg p-2.5 text-center">
                         <div className="text-white font-bold text-sm">{value}</div>
@@ -890,19 +1091,19 @@ export default function DispatchSim() {
                     <div>
                       <div className="flex justify-between text-xs text-slate-400 mb-1">
                         <span>⏱ {L("Daily driving", "Conduite journalière")} ({t.drivingHoursToday.toFixed(1)}h / 9h)</span>
-                        <span className={dailyPct > 80 ? "text-amber-400" : "text-slate-400"}>{Math.round(dailyPct)}%</span>
+                        <span className={dailyPct > 80 ? "text-[#fdba74]" : "text-slate-400"}>{Math.round(dailyPct)}%</span>
                       </div>
                       <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full transition-all ${dailyPct > 80 ? "bg-amber-500" : dailyPct > 60 ? "bg-orange-500" : "bg-[#f39c12]"}`} style={{ width: `${Math.min(100, dailyPct)}%` }} />
+                        <div className={`h-full rounded-full transition-all ${dailyPct > 80 ? "bg-[#9a3412]" : dailyPct > 60 ? "bg-[#9a3412]" : "bg-[#f39c12]"}`} style={{ width: `${Math.min(100, dailyPct)}%` }} />
                       </div>
                     </div>
                     <div>
                       <div className="flex justify-between text-xs text-slate-400 mb-1">
                         <span>📅 {L("Weekly hours", "Heures hebdomadaires")} ({t.weeklyHours.toFixed(0)}h / 56h)</span>
-                        <span className={weeklyPct > 80 ? "text-amber-400" : "text-slate-400"}>{Math.round(weeklyPct)}%</span>
+                        <span className={weeklyPct > 80 ? "text-[#fdba74]" : "text-slate-400"}>{Math.round(weeklyPct)}%</span>
                       </div>
                       <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full transition-all ${weeklyPct > 80 ? "bg-amber-500" : weeklyPct > 60 ? "bg-orange-500" : "bg-blue-500"}`} style={{ width: `${Math.min(100, weeklyPct)}%` }} />
+                        <div className={`h-full rounded-full transition-all ${weeklyPct > 80 ? "bg-[#9a3412]" : weeklyPct > 60 ? "bg-[#9a3412]" : "bg-[#1e3a8a]"}`} style={{ width: `${Math.min(100, weeklyPct)}%` }} />
                       </div>
                     </div>
                   </div>
@@ -923,12 +1124,12 @@ export default function DispatchSim() {
                     <div>
                       <div className="text-white font-semibold text-sm mb-0.5">{h.mission.customer}</div>
                       <div className="text-slate-400 text-xs">{h.mission.pickup} → {h.mission.delivery}</div>
-                      <div className="text-slate-500 text-xs mt-1">🚛 {h.truckPlate} — {h.driver} · {L(`Day ${h.day}`, `Jour ${h.day}`)}</div>
+                      <div className="text-slate-500 text-xs mt-1">🚛 {h.truckPlate} — {h.driver} · {L(`Day ${h.day}`, `Jour ${h.day}`)}{h.kind === "affretee" ? ` · ${L("subcontracted", "affrété")}` : ""}</div>
                     </div>
                     <div className="text-right shrink-0">
                       <Stars n={h.rating} />
-                      <div className={`text-sm font-bold mt-1 ${h.earnedEur >= 0 ? "text-[#f4c06a]" : "text-amber-400"}`}>
-                        {h.earnedEur >= 0 ? "+" : ""}€{h.earnedEur}
+                      <div className={`text-sm font-bold mt-1 ${h.earnedEur >= 0 ? "text-[#f4c06a]" : "text-[#fdba74]"}`}>
+                        {h.earnedEur >= 0 ? "+" : ""}{eur(h.earnedEur)}
                       </div>
                     </div>
                   </div>

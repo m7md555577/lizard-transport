@@ -1,15 +1,16 @@
 import { useState, useMemo } from "react";
-import { Calculator, Box, Truck, Package, Globe, Ruler, Leaf, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Calculator, Box, Truck, Package, Globe, Ruler, Leaf, AlertTriangle, CheckCircle2, Warehouse } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import GeoChallenge from "@/components/GeoChallenge";
 import DispatchSim from "@/components/DispatchSim";
 import LdmCalc from "@/components/LdmCalc";
 import Co2Calc from "@/components/Co2Calc";
 import AdrRef from "@/components/AdrRef";
+import StockKpiCalc from "@/components/StockKpiCalc";
 import { fmtNum, fmtEur } from "@/lib/format";
 import { useApp as useAppLang } from "@/context/AppContext";
 
-export type ToolTab = "pallet" | "volume" | "costsim" | "geography" | "dispatch" | "ldm" | "co2" | "adr";
+export type ToolTab = "pallet" | "volume" | "costsim" | "geography" | "dispatch" | "ldm" | "co2" | "adr" | "stock";
 
 // ─── Pallet Loading Calculator ────────────────────────────────────────────
 const TRUCK_TYPES = [
@@ -390,6 +391,7 @@ export default function LogisticsTools({ tool, initialTab }: { tool?: ToolTab; i
     { id: "costsim" as ToolTab, label_en: "Cost Simulator", label_ar: "محاكاة الكلفة", label_fr: "Simulateur de coût", icon: <Calculator className="w-4 h-4" /> },
     { id: "ldm" as ToolTab, label_en: "LDM Calculator", label_fr: "Calcul ML", label_ar: "حساب المتر الطولي", icon: <Ruler className="w-4 h-4" /> },
     { id: "co2" as ToolTab, label_en: "CO₂", label_fr: "CO₂", label_ar: "CO₂", icon: <Leaf className="w-4 h-4" /> },
+    { id: "stock" as ToolTab, label_en: "Stock KPIs", label_fr: "KPI stock", label_ar: "مؤشرات المخزون", icon: <Warehouse className="w-4 h-4" /> },
     { id: "dispatch" as ToolTab, label_en: "Dispatch", label_fr: "Dispatch", label_ar: "تنظيم النقل", icon: <Truck className="w-4 h-4" /> },
   ];
 
@@ -490,6 +492,19 @@ export default function LogisticsTools({ tool, initialTab }: { tool?: ToolTab; i
               </p>
             </div>
             <VolumeTool L={L} />
+          </>
+        )}
+        {activeTab === "stock" && (
+          <>
+            <div className="mb-5">
+              <h2 className="font-bold text-[#1e3a8a] dark:text-blue-300 mb-1">
+                <span className="inline-flex items-center gap-2"><Warehouse className="w-5 h-5 text-[#f39c12]" />{L("Stock KPIs — chained example", "KPI stock — exemple enchaîné", "مؤشرات المخزون — مثال متسلسل")}</span>
+              </h2>
+              <p className="text-slate-500 dark:text-slate-400 text-sm">
+                {L("Average stock, turnover, cover, service level and capital tied up, from one set of figures.", "Stock moyen, rotation, couverture, taux de service et capital immobilisé, à partir des mêmes chiffres.", "المخزون المتوسط والدوران والتغطية ومستوى الخدمة ورأس المال المجمّد من نفس الأرقام.")}
+              </p>
+            </div>
+            <StockKpiCalc />
           </>
         )}
         {activeTab === "costsim" && (

@@ -13,6 +13,10 @@ import { parseCurrentTrip, persistCurrentTrip, loadCurrentTrip } from "../src/li
 import { BLOG_ARTICLES, readingTimeMinutes, prevNextArticle, relatedArticles } from "../src/lib/blog.ts";
 import { cnrBreakdown, CNR_DEFAULTS } from "../src/lib/cnr.ts";
 import { palletLayout } from "../src/lib/palletLayout.ts";
+import { stockKpi, STOCK_KPI_EXAMPLE } from "../src/lib/stockKpi.ts";
+import { flashcardsFor, flashcardCounts, parseFlashcardProgress, quizPool, parseQuizBest, recordQuizBest, wrongQuestions, shuffle } from "../src/lib/study.ts";
+import { GLOSSARY } from "../src/lib/glossary.ts";
+import { approcheKm, tripPlan, dispatchCost, compatibility, affretement, frenchPlace, FICTIONAL_CLIENTS } from "../src/lib/dispatch.ts";
 let passed=0;const failures=[];
 const check=(name,ok,detail="")=>ok?passed++:failures.push(`${name} ${detail}`);
 check("corrupted storage -> []",parseSavedTrips("{nope").length===0);
@@ -319,6 +323,92 @@ check("blog categories + reading time",BLOG_ARTICLES.every(a=>["Révision","Mond
  check("layout ui vue dessus + non placées + copy",ldm3.includes("vue dessus")&&ldm3.includes("non placée")&&ldm3.includes("Copier le rapport")&&ldm3.includes("palletLayout"));
  const co23=readFileSync(new URL("../src/components/Co2Calc.tsx",import.meta.url),"utf8");
  check("co2 copy report shared component",co23.includes("CopyReportButton")&&co23.includes("Copier le rapport"));}
+
+// Phase 4 (items 21, 22, 25)
+// 21. Stock KPI chained example: 800 + 2400 - 2600 = 600; moyen 700;
+// rotation 2600/700; couverture 90/rotation; service 94%; capital 700x12,50.
+{const r=stockKpi(STOCK_KPI_EXAMPLE);
+ check("stock final+moyen",r.stockFinal===600&&r.stockMoyen===700);
+ check("stock rotation",Math.abs(r.rotation-2600/700)<1e-9);
+ check("stock couverture = jours/rotation",Math.abs(r.couvertureJours-90/(2600/700))<1e-9&&Math.abs(r.couvertureJours-24.23)<0.01);
+ check("stock taux de service 94",Math.abs(r.tauxServicePct-94)<1e-9);
+ check("stock capital immobilise prix achat",r.capitalImmobiliseEur===8750&&r.valeurStockFinalEur===7500);
+ check("stock example no warnings",r.warnings.length===0);
+ const bad=stockKpi({stockDebut:100,entrees:0,sorties:500,jours:30,demandesSatisfaites:120,demandesTotales:100,prixAchatEur:10});
+ check("stock warnings negatif+demandes",bad.warnings.includes("stock-final-negatif")&&bad.warnings.includes("demandes-incoherentes"));
+ const fast=stockKpi({stockDebut:100,entrees:2000,sorties:2000,jours:90,demandesSatisfaites:80,demandesTotales:100,prixAchatEur:5});
+ check("stock warning rotation haute service bas",fast.warnings.includes("rotation-haute-service-bas"));
+ const slow=stockKpi({stockDebut:1000,entrees:0,sorties:100,jours:90,demandesSatisfaites:100,demandesTotales:100,prixAchatEur:5});
+ check("stock warning couverture longue",slow.warnings.includes("couverture-longue")&&slow.couvertureJours>90);
+ const zero=stockKpi({stockDebut:0,entrees:0,sorties:0,jours:0,demandesSatisfaites:0,demandesTotales:0,prixAchatEur:0});
+ check("stock zero guards nulls",zero.rotation===null&&zero.couvertureJours===null&&zero.tauxServicePct===null&&zero.capitalImmobiliseEur===0);}
+{const lt=readFileSync(new URL("../src/pages/LogisticsTools.tsx",import.meta.url),"utf8");
+ check("stock kpi tab in logistique outils",lt.includes('"stock"')&&lt.includes("KPI stock")&&lt.includes("<StockKpiCalc />"));
+ const sk=readFileSync(new URL("../src/components/StockKpiCalc.tsx",import.meta.url),"utf8");
+ check("stock ui formules+warning+copy",sk.includes("Stock moyen")&&sk.includes("se lisent ensemble")&&sk.includes("CopyReportButton")&&sk.includes("Copier le rapport"));}
+// 22. Flashcards from 75 definitions + quiz category/best/errors.
+check("glossary 75 after dedupe",GLOSSARY.length===75,`got ${GLOSSARY.length}`);
+check("flashcards all = glossary",flashcardsFor("all").length===75);
+for(const cat of [...new Set(GLOSSARY.map(e=>e.category))])
+ check(`flashcards category ${cat}`,flashcardsFor(cat).length>0&&flashcardsFor(cat).every(e=>e.category===cat));
+check("flashcard progress parse corrupt",Object.keys(parseFlashcardProgress("{nope")).length===0&&Object.keys(parseFlashcardProgress(null)).length===0);
+check("flashcard progress parse filters",JSON.stringify(parseFlashcardProgress('{"a":"known","b":"x","c":"review"}'))==='{"a":"known","c":"review"}');
+{const counts=flashcardCounts({[GLOSSARY[0].id]:"known",[GLOSSARY[1].id]:"review"},flashcardsFor("all"));
+ check("flashcard counts",counts.known===1&&counts.review===1&&counts.unseen===73&&counts.total===75);}
+check("shuffle preserves",shuffle([1,2,3,4],()=>0).sort().join()==="1,2,3,4");
+check("quiz pool all+category",quizPool("all").length===QUIZ_QUESTIONS.length&&quizPool("adr").every(q=>q.category==="adr")&&quizPool("adr").length>=5);
+check("quiz best parse corrupt",Object.keys(parseQuizBest("nope")).length===0);
+{let best=recordQuizBest({},"adr",4,6);
+ check("quiz best first",best.adr.score===4&&best.adr.total===6);
+ best=recordQuizBest(best,"adr",3,6);
+ check("quiz best keeps higher",best.adr.score===4);
+ best=recordQuizBest(best,"adr",5,6);
+ check("quiz best updates higher",best.adr.score===5);
+ check("quiz best zero total ignored",recordQuizBest(best,"adr",0,0)===best);}
+{const deck=QUIZ_QUESTIONS.slice(0,4);
+ const wrong=wrongQuestions(deck,[deck[2].id,deck[0].id]);
+ check("refaire erreurs deck order",wrong.length===2&&wrong[0].id===deck[0].id&&wrong[1].id===deck[2].id);}
+{const gl=readFileSync(new URL("../src/components/Glossary.tsx",import.meta.url),"utf8");
+ check("flashcards with glossary toggle",gl.includes("<Flashcards />")&&gl.includes("Flashcards"));
+ const fc=readFileSync(new URL("../src/components/Flashcards.tsx",import.meta.url),"utf8");
+ check("flashcards flip+sais+revoir+shuffle+saved",fc.includes("Je sais")&&fc.includes("À revoir")&&fc.includes("Mélanger")&&fc.includes("FLASHCARD_KEY"));
+ const qz=readFileSync(new URL("../src/components/BacProQuiz.tsx",import.meta.url),"utf8");
+ check("quiz start+best+erreurs",qz.includes("Commencer le quiz")&&qz.includes("Meilleur score")&&qz.includes("Refaire mes erreurs")&&qz.includes("QUIZ_BEST_KEY"));}
+// 25. Dispatch realistic: score reasons, costs, affretement, distances, clients.
+{const truck={location:"Paris, France",maxWeightKg:24000,maxPallets:33,fuelPct:80,available:true,drivingHoursToday:0,weeklyHours:20,restHoursAvailable:11,adrCertified:true};
+ const mission={pickup:"Paris, France",delivery:"Lyon, France",pallets:12,weightKg:8400,distanceKm:465,deadlineH:24,rewardEur:880};
+ check("approche same city 0",approcheKm("Paris, France","Paris, France")===0);
+ check("approche Strasbourg-Munich ~359",Math.abs(approcheKm("Strasbourg, France","Munich, Allemagne")-359)<25);
+ const plan=tripPlan(mission,truck);
+ check("trip plan busy includes unloading, no final rest short day",plan.busyH>plan.deliveryH&&plan.restDuringH===0);
+ check("trip fuel decreases",plan.fuelPctAfter<truck.fuelPct&&plan.fuelLitres>100);
+ const long=tripPlan({...mission,distanceKm:1420,delivery:"Varsovie, Pologne",deadlineH:60},truck);
+ check("long trip rests during + busy>delivery+11",long.restDuringH>=11&&long.busyH>=long.deliveryH+11);
+ const cost=dispatchCost(mission,truck);
+ check("dispatch cost lines sum",cost.totalEur===cost.fuelEur+cost.tollsEur+cost.driverEur+cost.wearEur+cost.fixedEur);
+ check("dispatch margin realistic not 87",cost.marginPct>0&&cost.marginPct<25,`margin ${cost.marginPct}`);
+ const brenner=dispatchCost({pickup:"Munich, Allemagne",delivery:"Milan, Italie",pallets:8,weightKg:12000,distanceKm:490,deadlineH:48,rewardEur:1150,tollsEur:190},{...truck,location:"Munich, Allemagne"});
+ check("brenner tolls counted",brenner.tollsEur===190&&brenner.marginPct<30);
+ const compat=compatibility(mission,truck);
+ check("compat score + reasons approche/repos/carburant",compat.score>70&&compat.reasonsFr.join(" ").includes("approche 0 km")&&compat.reasonsFr.join(" ").includes("repos 11 h")&&compat.reasonsFr.join(" ").includes("carburant"));
+ const adrBlocked=compatibility({...mission,adr:true},{...truck,adrCertified:false});
+ check("compat ADR blocked explained",adrBlocked.blocked&&adrBlocked.score===0&&adrBlocked.reasonsFr.join(" ").includes("ADR"));
+ const sophie=compatibility({pickup:"Munich, Allemagne",delivery:"Milan, Italie",pallets:8,weightKg:12000,distanceKm:490,deadlineH:48,rewardEur:1150,tollsEur:190},
+   {location:"Strasbourg, France",maxWeightKg:24000,maxPallets:33,fuelPct:72,available:true,drivingHoursToday:0,weeklyHours:20,restHoursAvailable:9,adrCertified:true});
+ check("compat approche+repos reduit explain lower score",sophie.score<compat.score&&sophie.reasonsFr.join(" ").includes("approche")&&sophie.reasonsFr.join(" ").includes("repos réduit 9 h"));
+ const aff=affretement(mission);
+ check("affretement small commission",aff.commissionEur===70&&aff.netEur===40&&aff.netEur<mission.rewardEur*0.1);
+ check("french place Munich Allemagne",frenchPlace("Munich, Germany")==="Munich, Allemagne"&&frenchPlace("Clermont-Ferrand")==="Clermont-Ferrand, France");
+ check("fictional clients map brands",FICTIONAL_CLIENTS["BMW Group"]!==undefined&&!FICTIONAL_CLIENTS["BMW Group"].includes("BMW"));}
+{const ds=readFileSync(new URL("../src/components/DispatchSim.tsx",import.meta.url),"utf8");
+ check("dispatch no real brands",!["BMW","Siemens","Amazon","Carrefour","Michelin","Decathlon","Nestlé"].some(b=>ds.includes(`customer: "${b}`)));
+ check("dispatch fictional local + french places",ds.includes("Menuiserie du Bassin")&&ds.includes("Munich, Allemagne")&&ds.includes("Barcelone, Espagne"));
+ check("dispatch Nice-Rome 880",ds.includes('delivery: "Rome, Italie"')&&ds.includes("distanceKm: 880"));
+ check("dispatch start instructions + confirm nouveau",ds.includes("Avance le temps du jeu")&&ds.includes("Effacer la partie en cours ?"));
+ check("dispatch advance+affreter+refuser",ds.includes("Avancer le temps +6 h")&&ds.includes("Affréter la mission")&&ds.includes("Refuser cette commande"));
+ check("dispatch save key preserved + migration",ds.includes('SAVE_KEY = "dispatch_save_v2"')&&ds.includes("migrateMission"));
+ check("dispatch french eur format",ds.includes("fmtEur")&&!ds.includes("€{"));}
+
 
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);

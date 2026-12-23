@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { BookOpen, MessageCircle, Search } from "lucide-react";
+import { BookOpen, Layers, MessageCircle, Search } from "lucide-react";
+import Flashcards from "@/components/Flashcards";
 import { useApp } from "@/context/AppContext";
 import type { Lang } from "@/context/AppContext";
 import {
@@ -123,6 +124,7 @@ export default function Glossary() {
   const t = TEXT[lang];
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<GlossaryCategory | "all">("all");
+  const [mode, setMode] = useState<"definitions" | "flashcards">("definitions");
 
   const categories = useMemo(
     () => Array.from(new Set(GLOSSARY.map((entry) => entry.category))),
@@ -144,7 +146,7 @@ export default function Glossary() {
           {t.title}
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-[#e6f0ff]">{t.subtitle}</p>
-        <label className="relative mt-4 block max-w-xl">
+        {mode === "definitions" && (<label className="relative mt-4 block max-w-xl">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748b]" />
           <input
             type="search"
@@ -153,9 +155,21 @@ export default function Glossary() {
             placeholder={t.search}
             className="w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] py-2.5 pe-3 ps-9 text-sm text-[#0f172a] placeholder:text-[#64748b] focus:outline-none focus:ring-2 focus:ring-[#162c66]/60 dark:border-[#334155] dark:bg-[#0f1117] dark:text-[#f8fafc] dark:placeholder:text-[#94a3b8] dark:focus:ring-[#f39c12]/60"
           />
-        </label>
+        </label>)}
       </div>
 
+      <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label={lang === "ar" ? "وضع المعجم" : lang === "en" ? "Glossary mode" : "Mode du glossaire"}>
+        <button type="button" role="tab" aria-selected={mode === "definitions"} onClick={() => setMode("definitions")}
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition ${mode === "definitions" ? "bg-[#1e3a8a] text-white dark:bg-[#2f54b8]" : "bg-[#e6f0ff] text-[#0f172a] hover:bg-[#1e3a8a] hover:text-white dark:bg-[#334155] dark:text-[#f8fafc]"}`}>
+          <BookOpen className="h-4 w-4" />{lang === "ar" ? "التعريفات" : lang === "en" ? "Definitions" : "Définitions"} ({GLOSSARY.length})
+        </button>
+        <button type="button" role="tab" aria-selected={mode === "flashcards"} onClick={() => setMode("flashcards")}
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition ${mode === "flashcards" ? "bg-[#1e3a8a] text-white dark:bg-[#2f54b8]" : "bg-[#e6f0ff] text-[#0f172a] hover:bg-[#1e3a8a] hover:text-white dark:bg-[#334155] dark:text-[#f8fafc]"}`}>
+          <Layers className="h-4 w-4" />Flashcards ({GLOSSARY.length})
+        </button>
+      </div>
+
+      {mode === "flashcards" ? <Flashcards /> : (<>
       <div className="mb-5 flex flex-wrap gap-2">
         <button
           type="button"
@@ -195,6 +209,7 @@ export default function Glossary() {
           ))}
         </div>
       )}
+      </>)}
     </section>
   );
 }
