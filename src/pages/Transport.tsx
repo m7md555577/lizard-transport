@@ -4,7 +4,7 @@ import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
   AlertCircle, ArrowRight, BedDouble, Calculator, CheckCircle2, Clock3,
-  Coffee, Copy, FileText, FolderOpen, Forklift, Loader2, MapPin, Package, Printer, Route, Save, Scale, Ship, Trash2, Truck,
+  Coffee, Copy, FileText, LayoutDashboard, FolderOpen, Forklift, Loader2, MapPin, Package, Printer, Route, Save, Scale, Ship, Trash2, Truck,
 } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
 import Incoterms from "@/pages/Incoterms";
@@ -12,6 +12,7 @@ import { SectionBar, SectionHub, triText, type HubSection } from "@/components/S
 import { resolveTransportSection, type TransportSection } from "@/lib/sections";
 import TripSimulation from "@/components/TripSimulation";
 const WorldShippingMap = lazy(() => import("@/components/WorldShippingMap"));
+const ProModules = lazy(() => import("@/pages/Pro").then(m => ({ default: m.ProModules })));
 import { compareTrips, downsamplePolyline, estimateCo2Kg, loadSavedTrips, persistSavedTrips, type SavedTrip } from "@/lib/trips";
 import { buildSchedule, type Block, type BlockType, type Schedule } from "@/lib/driverPlan";
 import { pointAlongPolyline, routeStops } from "@/lib/visuals";
@@ -112,6 +113,11 @@ const SECTIONS: HubSection<TransportSection>[] = [
     id: "monde", icon: Ship,
     label: tri("World shipping map", "Carte mondiale maritime", "خريطة الشحن العالمية"),
     description: tri("Ports, canals and sea routes — tap a point to learn.", "Ports, canaux et routes maritimes — touchez un point pour apprendre.", "الموانئ والقنوات والطرق البحرية — اضغط نقطة لتتعلم."),
+  },
+  {
+    id: "pro", icon: LayoutDashboard,
+    label: tri("Pro tools", "Outils pro", "أدوات احترافية"),
+    description: tri("Dashboard, tracking, route optimisation, fleet, profitability and documents — like a real company (demo data).", "Tableau de bord, suivi, tournées, flotte, rentabilité et documents — comme une vraie entreprise (données d'exemple).", "لوحة قيادة وتتبع ومسارات وأسطول وربحية ووثائق — مثل شركة حقيقية (بيانات تجريبية)."),
   },
   {
     id: "sauvegardes", icon: FolderOpen,
@@ -424,7 +430,7 @@ export default function Transport() {
             sections={SECTIONS}
             onChoose={goToSection}
             heading={triText("Transport subsections", "Sous-sections Transport", "أقسام النقل الفرعية")}
-            intro={triText("Five clear entries: Incoterms, trip + price + map in one flow, driver schedule, world shipping map, saved trips.", "Cinq entrées claires : Incoterms, trajet + prix + carte en un seul parcours, planning chauffeur, carte maritime mondiale, trajets sauvegardés.", "خمسة مداخل واضحة: الإنكوترمز، الرحلة + السعر + الخريطة في مسار واحد، جدول السائق، خريطة الشحن العالمية، الرحلات المحفوظة.")}
+            intro={triText("Six clear entries: Incoterms, trip + price + map, driver schedule, pro tools, world shipping map, saved trips.", "Six entrées claires : Incoterms, trajet + prix + carte, planning chauffeur, outils pro, carte maritime mondiale, trajets sauvegardés.", "ستة مداخل واضحة: الإنكوترمز، الرحلة + السعر + الخريطة، جدول السائق، الأدوات الاحترافية، خريطة الشحن العالمية، الرحلات المحفوظة.")}
           />
         ) : (
           <SectionBar<TransportSection>
@@ -436,6 +442,14 @@ export default function Transport() {
             ariaLabel={triText("Transport subsections", "Sous-sections Transport", "أقسام النقل الفرعية")}
           />
         )}
+        {activeSection === "pro" && (
+        <section id="transport-pro" className="scroll-mt-28">
+          <Suspense fallback={<div className="min-h-[40vh]" aria-busy="true" />}>
+            <ProModules />
+          </Suspense>
+        </section>
+        )}
+
         {/* ── Incoterms (table first, then simulator & details) ───── */}
         {activeSection === "incoterms" && (
         <section id="transport-incoterms" className="scroll-mt-28">
@@ -649,7 +663,7 @@ export default function Transport() {
                   <button onClick={() => goToSection("sauvegardes")} className="inline-flex items-center gap-2 rounded-full bg-[#1e3a8a] px-5 py-3 font-bold text-white">
                     <Save className="h-4 w-4" />{L("Save or compare this trip", "Sauvegarder ou comparer ce trajet", "حفظ هذه الرحلة أو مقارنتها")}
                   </button>
-                  <a href="/pro?module=rentabilite" className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold text-[#162c66] ring-1 ring-[#1e3a8a] transition hover:bg-[#e6f0ff] dark:text-[#f4c06a] dark:ring-[#f4c06a] dark:hover:bg-[#1e293b]">
+                  <a href="/transport?section=pro&module=rentabilite" className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold text-[#162c66] ring-1 ring-[#1e3a8a] transition hover:bg-[#e6f0ff] dark:text-[#f4c06a] dark:ring-[#f4c06a] dark:hover:bg-[#1e293b]">
                     <Calculator className="h-4 w-4" />{L("Net profit & margin: profitability calculator (Outils pro)", "Bénéfice net et marge : calculateur de rentabilité (Outils pro)", "الربح الصافي والهامش: حاسبة الربحية (أدوات احترافية)")}
                   </a>
                 </div>
@@ -665,7 +679,7 @@ export default function Transport() {
           <h2 className="flex items-center gap-2 text-2xl font-bold"><MapPin className="h-6 w-6 text-[#162c66]" />{L("Map & tracking milestones", "Carte et étapes de suivi", "الخريطة ومراحل التتبع")}</h2>
           <p className="mt-2 text-sm text-[#4b5563] dark:text-[#cbd5e1]">
             {L("This map follows your calculated trip. For a whole fleet demo, see ", "Cette carte suit votre trajet calculé. Pour la démo d'une flotte entière, voir ", "هذه الخريطة تتبع رحلتك المحسوبة. لعرض أسطول كامل، انظر ")}
-            <a href="/pro?module=suivi" className="font-bold text-[#1e3a8a] underline dark:text-[#f4c06a]">{L("shipment tracking in Outils pro", "le suivi des transports dans Outils pro", "تتبع الشحنات في الأدوات الاحترافية")}</a>.
+            <a href="/transport?section=pro&module=suivi" className="font-bold text-[#1e3a8a] underline dark:text-[#f4c06a]">{L("shipment tracking in Outils pro", "le suivi des transports dans les Outils pro", "تتبع الشحنات في الأدوات الاحترافية")}</a>.
           </p>
           <div className="mt-4 grid gap-6 lg:grid-cols-5">
             <div className="overflow-hidden rounded-3xl ring-1 ring-[#e2e8f0] dark:ring-[#334155] lg:col-span-3">

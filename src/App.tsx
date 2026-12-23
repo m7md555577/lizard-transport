@@ -15,7 +15,6 @@ import NotFound from "@/pages/not-found";
 const Transport = lazy(() => import("@/pages/Transport"));
 const Logistique = lazy(() => import("@/pages/Logistique"));
 const Contact = lazy(() => import("@/pages/Contact"));
-const Pro = lazy(() => import("@/pages/Pro"));
 const BlogList = lazy(() => import("@/pages/Blog").then(m => ({ default: m.BlogList })));
 const BlogArticlePage = lazy(() => import("@/pages/Blog").then(m => ({ default: m.BlogArticlePage })));
 
@@ -40,8 +39,11 @@ function Router() {
       <Route path="/transport" component={Transport} />
       <Route path="/logistique" component={Logistique} />
       <Route path="/contact" component={Contact} />
-      {/* Outils pro: dashboard, suivi, tournées, flotte, rentabilité, documents. */}
-      <Route path="/pro" component={Pro} />
+      {/* Outils pro merged into Transport; old /pro links redirect there. */}
+      <Route path="/pro">{() => {
+        const m = new URLSearchParams(window.location.search).get("module");
+        return <Redirect to={`/transport?section=pro${m ? `&module=${encodeURIComponent(m)}` : ""}`} />;
+      }}</Route>
       {/* Blog: discreet, reached from the footer link, not the top navigation. */}
       <Route path="/blog" component={BlogList} />
       <Route path="/blog/:slug" component={BlogArticlePage} />

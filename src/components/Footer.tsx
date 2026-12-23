@@ -28,7 +28,7 @@ export default function Footer() {
             <li><Link href="/" className="hover:text-white transition">{nav.home}</Link></li>
             <li><Link href="/transport" className="hover:text-white transition">{lang === "ar" ? "النقل" : "Transport"}</Link></li>
             <li><Link href="/logistique" className="hover:text-white transition">{lang === "ar" ? "اللوجستيك" : lang === "en" ? "Logistics" : "Logistique"}</Link></li>
-            <li><Link href="/pro" className="hover:text-white transition">{lang === "ar" ? "أدوات احترافية" : lang === "en" ? "Pro tools" : "Outils pro"}</Link></li>
+            <li><Link href="/transport?section=pro" className="hover:text-white transition">{lang === "ar" ? "أدوات احترافية" : lang === "en" ? "Pro tools" : "Outils pro"}</Link></li>
             <li><Link href="/contact" className="hover:text-white transition">{nav.contact}</Link></li>
           </ul>
         </div>

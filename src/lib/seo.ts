@@ -21,7 +21,7 @@ const ROUTES: Record<string, RouteSeo> = {
   "/transport": {
     title: "Transport routier : prix, itinéraire, chauffeur, Incoterms 2020 | Lazard Transport",
     description:
-      "Calculer un transport routier : prix d'un envoi de palettes, distance et itinéraire, temps de conduite et repos du chauffeur, tableau des Incoterms 2020 et suivi d'expédition.",
+      "Calculer un transport routier : prix d'un envoi de palettes, distance et itinéraire, temps de conduite et repos du chauffeur, tableau des Incoterms 2020, suivi d'expédition et outils pro : tableau de bord, tournées, flotte, rentabilité.",
   },
   "/logistique": {
     title: "Logistique : glossaire, ADR, documents CMR, LDM et quiz Bac Pro | Lazard Transport",
@@ -32,11 +32,6 @@ const ROUTES: Record<string, RouteSeo> = {
     title: "Contact | Lazard Transport — Lycée Simon Lazard",
     description:
       "Contacter l'équipe du projet scolaire Lazard Transport du Lycée Simon Lazard à Sarreguemines, Bac Pro Organisation du transport de marchandises.",
-  },
-  "/pro": {
-    title: "Outils pro transport : tableau de bord, suivi, tournées, flotte, rentabilité | Lazard Transport",
-    description:
-      "Six outils comme dans une vraie entreprise de transport : tableau de bord avec indicateurs, suivi des expéditions sur carte, optimisation des tournées, gestion de flotte, calculateur de rentabilité et modèles CMR, bon de livraison et facture.",
   },
   "/blog": {
     title: "Blog transport et logistique — révisions Bac Pro | Lazard Transport",

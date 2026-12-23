@@ -183,10 +183,10 @@ for(const m of ["Tableau de bord","Suivi des transports","Optimisation des tourn
  check(`pro module ${m}`,pro.includes(m));
 check("pro demo labelled",pro.includes("Données d'exemple")&&pro.includes("Modèle pédagogique"));
 check("pro map real osm",pro.includes("tile.openstreetmap.org"));
-check("pro route in app",app.includes('path="/pro"')&&app.includes('lazy(() => import("@/pages/Pro"))'));
-check("home links pro tools",readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('href: "/pro"'));
-check("sitemap has pro",readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8").includes("lizard-transport.vercel.app/pro"));
-check("footer links pro",readFileSync(new URL("../src/components/Footer.tsx",import.meta.url),"utf8").includes('href="/pro"'));
+check("pro merged into transport + redirect",app.includes('path="/pro"')&&app.includes("/transport?section=pro"));
+check("home links pro tools",readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('href: "/transport?section=pro"'));
+check("sitemap has pro section",readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8").includes("transport?section=pro"));
+check("footer links pro",readFileSync(new URL("../src/components/Footer.tsx",import.meta.url),"utf8").includes('href="/transport?section=pro"'));
 check("home tools deduped (no suivi card)",!readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('section=suivi'));
 check("pro truck markers not dots",pro.includes("truckIcon")&&pro.includes("truck-marker")&&!pro.includes("CircleMarker"));
 check("pro tabs readable grid",pro.includes("grid-cols-2")&&pro.includes('text-[#0f172a]'));
@@ -197,7 +197,7 @@ check("pro tabs readable grid",pro.includes("grid-cols-2")&&pro.includes('text-[
 {const tr=readFileSync(new URL("../src/pages/Transport.tsx",import.meta.url),"utf8");
  const hub=tr.split("function sectionFromUrl")[0];
  check("transport hub merged to 5 entries",!hub.includes('id: "prix"')&&!hub.includes('id: "suivi"')&&hub.includes("Trajet, distance et prix"));
- check("transport cross-links pro",tr.includes("/pro?module=rentabilite")&&tr.includes("/pro?module=suivi"));}
+ check("transport cross-links pro",tr.includes("/transport?section=pro&module=rentabilite")&&tr.includes("/transport?section=pro&module=suivi"));}
 {const home=readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8");
  check("home tools compact tiles",home.includes("Trajet et prix")&&home.includes("grid-cols-2")&&!home.includes("section=distance")&&!home.includes("Rechercher un outil"));
  const lg=readFileSync(new URL("../src/pages/Logistique.tsx",import.meta.url),"utf8");

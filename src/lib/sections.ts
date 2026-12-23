@@ -5,7 +5,8 @@ export type TransportSection =
   | "chauffeur"
   | "suivi"
   | "sauvegardes"
-  | "monde";
+  | "monde"
+  | "pro";
 
 export type LogistiqueSection =
   | "outils"
@@ -39,6 +40,11 @@ const TRANSPORT_ALIASES: Record<string, TransportSection> = {
   "carte-monde": "monde",
   maritime: "monde",
   simulation: "suivi",
+  pro: "pro",
+  dashboard: "pro",
+  flotte: "pro",
+  tournees: "pro",
+  rentabilite: "pro",
 };
 
 const LOGISTIQUE_ALIASES: Record<string, LogistiqueSection> = {

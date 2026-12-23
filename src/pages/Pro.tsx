@@ -725,7 +725,7 @@ const MODULES = [
 ] as const;
 type ModuleId = (typeof MODULES)[number]["id"];
 
-export default function Pro() {
+export function ProModules() {
   const { lang } = useApp();
   const [active, setActive] = useState<ModuleId>(() => {
     const m = new URLSearchParams(window.location.search).get("module");
@@ -734,12 +734,13 @@ export default function Pro() {
   const choose = (id: ModuleId) => {
     setActive(id);
     const url = new URL(window.location.href);
+    url.searchParams.set("section", "pro");
     url.searchParams.set("module", id);
     window.history.replaceState(null, "", url);
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div>
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
         Lazard Transport · {pick(lang, "Professional tools", "Outils pro", "أدوات احترافية")}
       </p>
@@ -759,7 +760,7 @@ export default function Pro() {
           "بيانات تجريبية (مثال) — مشروع مدرسي، لا شركة حقيقية ولا تسجيل دخول.")}
       </p>
 
-      <div className="mt-8 grid gap-5 lg:grid-cols-[230px_1fr]">
+      <div className="mt-6 grid gap-5 lg:grid-cols-[230px_1fr]">
         {/* Left sidebar nav (TMS style); horizontal scroll on mobile */}
         <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-col"
           aria-label={pick(lang, "Pro modules", "Modules pro", "الوحدات")}>
