@@ -19,6 +19,7 @@ export interface BlogSection {
 export interface BlogArticle {
   slug: string;
   date: string; // AAAA-MM-JJ
+  category: "Révision" | "Monde" | "Métier";
   title: string;
   description: string;
   image: { src: string; alt: string };
@@ -30,6 +31,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: "canal-de-suez-commerce-mondial",
     date: "2026-12-22",
+    category: "Monde",
     title: "Le canal de Suez : pourquoi 193 km de canal font bouger le commerce mondial",
     description:
       "Le canal de Suez relie la Méditerranée à la mer Rouge et voit passer 12 à 15 % du commerce mondial : histoire, convois, Ever Given et détours par l'Afrique expliqués simplement.",
@@ -64,13 +66,14 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
     links: [
-      { href: "/transport?section=monde", label: "Carte mondiale des ports et routes maritimes" },
+      { href: "/transport?section=monde#transport-monde", label: "Carte mondiale des ports et routes maritimes" },
       { href: "/blog/plus-grands-ports-conteneurs-monde", label: "Les plus grands ports de conteneurs du monde" },
     ],
   },
   {
     slug: "plus-grands-ports-conteneurs-monde",
     date: "2026-12-21",
+    category: "Monde",
     title: "Les plus grands ports de conteneurs du monde : Shanghai, Singapour et les géants d'Asie",
     description:
       "Classement des plus grands ports à conteneurs du monde en EVP : Shanghai, Singapour, Ningbo-Zhoushan, Shenzhen, Qingdao, et la place de Rotterdam en Europe.",
@@ -105,13 +108,14 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
     links: [
-      { href: "/transport?section=monde", label: "Carte mondiale des ports et routes maritimes" },
+      { href: "/transport?section=monde#transport-monde", label: "Carte mondiale des ports et routes maritimes" },
       { href: "/blog/incoterms-2020-expliques-simplement", label: "Incoterms 2020 expliqués simplement" },
     ],
   },
   {
     slug: "camions-electriques-avenir-transport-routier",
     date: "2026-12-21",
+    category: "Métier",
     title: "Camions électriques : l'avenir du transport routier ?",
     description:
       "Autonomie, recharge, coût et limites des camions électriques : où en est vraiment le poids lourd électrique en Europe, du transport régional à la longue distance.",
@@ -146,13 +150,14 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
     links: [
-      { href: "/logistique?section=outils", label: "Calculer les émissions CO₂ d'un trajet" },
-      { href: "/transport?section=prix", label: "Estimer le coût d'un transport routier" },
+      { href: "/logistique?section=outils#logistique-outils", label: "Calculer les émissions CO₂ d'un trajet" },
+      { href: "/transport?section=prix#transport-prix", label: "Estimer le coût d'un transport routier" },
     ],
   },
   {
     slug: "vie-chauffeur-routier-longue-distance",
     date: "2026-12-21",
+    category: "Métier",
     title: "La vie d'un chauffeur routier longue distance : cabine, routes et nuits loin de la maison",
     description:
       "À quoi ressemble vraiment la vie d'un chauffeur routier longue distance : la cabine comme deuxième maison, les pauses, les aires d'autoroute et la solitude de la route.",
@@ -188,12 +193,13 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     ],
     links: [
       { href: "/blog/temps-de-conduite-et-repos-chauffeur", label: "Temps de conduite et repos du chauffeur" },
-      { href: "/transport?section=chauffeur", label: "Planning chauffeur : pauses et repos" },
+      { href: "/transport?section=chauffeur#transport-chauffeur", label: "Planning chauffeur : pauses et repos" },
     ],
   },
   {
     slug: "incoterms-2020-expliques-simplement",
     date: "2026-12-21",
+    category: "Révision",
     title: "Incoterms 2020 expliqués simplement : qui paie, qui porte le risque ?",
     description:
       "Tableau et explications simples des 11 Incoterms 2020 (EXW, FCA, CPT, CIP, DAP, DPU, DDP, FAS, FOB, CFR, CIF) pour le Bac Pro transport et logistique.",
@@ -237,12 +243,13 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     ],
     links: [
       { href: "/transport?section=incoterms#transport-incoterms", label: "Tableau et simulateur Incoterms 2020" },
-      { href: "/logistique?section=definitions", label: "Définitions Incoterms du glossaire" },
+      { href: "/logistique?section=definitions#logistique-definitions", label: "Définitions Incoterms du glossaire" },
     ],
   },
   {
     slug: "temps-de-conduite-et-repos-chauffeur",
     date: "2026-12-21",
+    category: "Révision",
     title: "Temps de conduite et repos du chauffeur routier : les règles à connaître",
     description:
       "Conduite journalière 9 h, pause de 45 minutes après 4 h 30, repos journalier 11 h ou réduit 9 h, repos hebdomadaire : les règles européennes expliquées simplement.",
@@ -278,13 +285,14 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
     links: [
-      { href: "/transport?section=chauffeur", label: "Planifier un trajet avec pauses et repos" },
-      { href: "/logistique?section=definitions", label: "Définitions : tachygraphe, repos réduit" },
+      { href: "/transport?section=chauffeur#transport-chauffeur", label: "Planifier un trajet avec pauses et repos" },
+      { href: "/logistique?section=definitions#logistique-definitions", label: "Définitions : tachygraphe, repos réduit" },
     ],
   },
   {
     slug: "classes-adr-marchandises-dangereuses",
     date: "2026-12-21",
+    category: "Révision",
     title: "ADR : les classes de marchandises dangereuses transportées par la route",
     description:
       "Les 9 classes ADR expliquées simplement : explosifs, gaz, liquides inflammables, toxiques, corrosifs… et ce qu'il faut vérifier avant un transport de marchandises dangereuses.",
@@ -314,13 +322,14 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
     links: [
-      { href: "/logistique?section=documents", label: "Documents de transport et ADR" },
-      { href: "/logistique?section=definitions", label: "Définition ADR dans le glossaire" },
+      { href: "/logistique?section=documents#logistique-documents", label: "Documents de transport et ADR" },
+      { href: "/logistique?section=definitions#logistique-definitions", label: "Définition ADR dans le glossaire" },
     ],
   },
   {
     slug: "document-cmr-transport-routier",
     date: "2026-12-21",
+    category: "Révision",
     title: "Le document CMR : le contrat de transport routier international",
     description:
       "À quoi sert la lettre de voiture CMR, qui la remplit, quelles mentions elle contient et pourquoi les réserves à la livraison sont essentielles.",
@@ -349,13 +358,14 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
     links: [
-      { href: "/logistique?section=documents", label: "CMR et documents de transport" },
-      { href: "/logistique?section=definitions", label: "Définitions : CMR, réserves, assurance" },
+      { href: "/logistique?section=documents#logistique-documents", label: "CMR et documents de transport" },
+      { href: "/logistique?section=definitions#logistique-definitions", label: "Définitions : CMR, réserves, assurance" },
     ],
   },
   {
     slug: "calculer-cout-transport-routier",
     date: "2026-12-21",
+    category: "Révision",
     title: "Calculer le coût d'un transport routier : méthode simple",
     description:
       "Kilomètres, coût kilométrique, temps du chauffeur, péages, kilomètres à vide et marge : la méthode de calcul du coût de revient et du prix de vente en transport routier.",
@@ -384,11 +394,33 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
     links: [
-      { href: "/transport?section=prix", label: "Calculer le prix d'un transport" },
-      { href: "/logistique?section=outils", label: "LDM, volume, poids taxable et CO₂" },
+      { href: "/transport?section=prix#transport-prix", label: "Calculer le prix d'un transport" },
+      { href: "/logistique?section=outils#logistique-outils", label: "LDM, volume, poids taxable et CO₂" },
     ],
   },
 ];
+
+export function readingTimeMinutes(article: BlogArticle): number {
+  const words = [article.description, ...article.sections.flatMap(s => [s.heading, ...s.paragraphs])]
+    .join(" ").split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 180));
+}
+
+/** Previous (newer) / next (older) article in list order. */
+export function prevNextArticle(slug: string): { prev?: BlogArticle; next?: BlogArticle } {
+  const i = BLOG_ARTICLES.findIndex(a => a.slug === slug);
+  if (i < 0) return {};
+  return { prev: BLOG_ARTICLES[i - 1], next: BLOG_ARTICLES[i + 1] };
+}
+
+/** Two related articles: same category first, then the most recent others. */
+export function relatedArticles(slug: string, count = 2): BlogArticle[] {
+  const current = findArticle(slug);
+  if (!current) return [];
+  const others = BLOG_ARTICLES.filter(a => a.slug !== slug);
+  return [...others.filter(a => a.category === current.category),
+          ...others.filter(a => a.category !== current.category)].slice(0, count);
+}
 
 export function findArticle(slug: string): BlogArticle | undefined {
   return BLOG_ARTICLES.find((a) => a.slug === slug);

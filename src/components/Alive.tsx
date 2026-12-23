@@ -64,7 +64,10 @@ export function Reveal({
 /** Counts up to `value` when it scrolls into view. */
 export function Counter({ value, suffix = "" }: { value: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [shown, setShown] = useState(0);
+  // Start at the real value: no 0 flash, and the correct number shows
+  // even if the animation never runs. Animation replays from a low
+  // start only once the counter is actually on screen.
+  const [shown, setShown] = useState(value);
 
   useEffect(() => {
     const el = ref.current;
@@ -78,6 +81,7 @@ export function Counter({ value, suffix = "" }: { value: number; suffix?: string
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         io.disconnect();
+        setShown(0);
         const start = performance.now();
         const duration = 700;
         const tick = (now: number) => {
@@ -134,32 +138,53 @@ export function HeroTruck() {
         </clipPath>
       </defs>
       <image href="/photos/road.jpg" x="0" y="0" width="1280" height="852" preserveAspectRatio="xMidYMid slice" />
-      {/* cream wrap panel over the old carrier branding */}
-      <polygon points="218,198 540,218 540,495 228,412" fill="#fce8bc" />
+      {/* Trailer wrap: panel follows the trailer quad; the logo is printed
+          INTO it (multiply blend + panel shading + curtain ribs over it),
+          not pasted on as a flat sticker. */}
+      <polygon points="218,198 540,218 540,495 228,412" fill="#f3dfae" />
       <g clipPath="url(#trailer-panel-clip)">
-        {/* logo mapped onto the trailer plane: (0,0)->(272,220) (500,0)->(492,233) (0,500)->(277,395) */}
         <image
           href="/logo.png"
           x="0"
           y="0"
           width="500"
           height="500"
+          opacity="0.92"
+          style={{ mixBlendMode: "multiply" }}
           transform="matrix(0.48 0.028 0.01 0.38 262 212)"
         />
-        {[285, 345, 405, 465].map((x) => (
-          <line key={x} x1={x} y1={205} x2={x + 6} y2={490} stroke="#162c66" strokeOpacity="0.07" strokeWidth="7" />
+        {/* curtain-side ribs + light falloff over the print */}
+        {[252, 285, 318, 351, 384, 417, 450, 483, 516].map((x) => (
+          <g key={x}>
+            <line x1={x} y1={200} x2={x + 8} y2={500} stroke="#7c5a12" strokeOpacity="0.13" strokeWidth="5" />
+            <line x1={x + 4} y1={200} x2={x + 12} y2={500} stroke="#ffffff" strokeOpacity="0.16" strokeWidth="3" />
+          </g>
         ))}
         <polygon points="218,198 540,218 540,495 228,412" fill="url(#trailer-shade)" />
-        {/* navy stripe along the panel foot, following the trailer bottom edge */}
+        {/* soft shadow where the trailer meets the cab / lower rail */}
+        <polygon points="505,216 540,218 540,495 505,478" fill="#000000" opacity="0.10" />
         <polygon points="228,394 540,474 540,495 228,412" fill="#1e3a8a" opacity="0.92" />
       </g>
       <polygon
         points="218,198 540,218 540,495 228,412"
         fill="none"
         stroke="#162c66"
-        strokeOpacity="0.35"
+        strokeOpacity="0.28"
         strokeWidth="2"
       />
+      {/* Cab de-branding within the existing photo: navy sun-visor band with
+          our name replaces the carrier lettering; roof-deflector and door
+          lettering are painted out in cab white; the grille star becomes a
+          plain navy badge. */}
+      <g aria-hidden>
+        <polygon points="688,318 884,300 890,336 694,352" fill="#101418" />
+        <text x="790" y="333" textAnchor="middle" fontFamily="'Source Sans 3', sans-serif" fontWeight="800" fontSize="25" letterSpacing="3" fill="#f4c06a" transform="rotate(-3 790 333)">LAZARD</text>
+        <polygon points="612,252 756,232 762,250 618,268" fill="#f4f6f8" opacity="0.96" />
+        <polygon points="598,512 668,500 670,548 600,556" fill="#f7f9fa" opacity="0.95" />
+        <polygon points="836,488 892,482 894,502 838,506" fill="#eef1f3" opacity="0.9" />
+        <circle cx="801" cy="522" r="21" fill="#162c66" stroke="#d7dde3" strokeWidth="3" />
+        <text x="801" y="531" textAnchor="middle" fontFamily="'Fraunces', Georgia, serif" fontWeight="700" fontSize="22" fill="#f4c06a">L</text>
+      </g>
     </svg>
   );
 }

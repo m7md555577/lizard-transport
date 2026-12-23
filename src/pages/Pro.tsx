@@ -621,13 +621,15 @@ const DOC_TYPES = [
 
 function DocumentsPro({ lang }: { lang: Lang }) {
   const [docId, setDocId] = useState<(typeof DOC_TYPES)[number]["id"]>("cmr");
-  const [sender, setSender] = useState("Expéditeur (exemple)");
-  const [receiver, setReceiver] = useState("Destinataire (exemple)");
+  const [sender, setSender] = useState("Lazard Transport — Sarreguemines");
+  const [receiver, setReceiver] = useState("Client — Strasbourg");
   const [goods, setGoods] = useState("12 palettes EUR — cartons");
   const [weight, setWeight] = useState(4800);
   const [fromCity, setFromCity] = useState("Sarreguemines");
   const [toCity, setToCity] = useState("Strasbourg");
   const [amount, setAmount] = useState(780);
+  const [reference, setReference] = useState("LT-2026-001");
+  const [docTitle, setDocTitle] = useState("");
   const doc = DOC_TYPES.find(d => d.id === docId)!;
   const today = new Date().toLocaleDateString("fr-FR");
   const tva = amount * 0.2;
@@ -663,6 +665,10 @@ function DocumentsPro({ lang }: { lang: Lang }) {
             </div>
             {textField(pick(lang, "Goods", "Marchandise", "البضاعة"), goods, setGoods)}
             <div className="grid grid-cols-2 gap-3">
+              {textField(pick(lang, "Reference", "Référence", "المرجع"), reference, setReference)}
+              {textField(pick(lang, "Document title (optional)", "Titre du document (optionnel)", "عنوان الوثيقة (اختياري)"), docTitle, setDocTitle)}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <NumField label={pick(lang, "Weight", "Poids", "الوزن")} value={weight} onChange={setWeight} suffix="kg" step={100} />
               <NumField label={pick(lang, "Amount excl. VAT", "Montant HT", "المبلغ بدون ضريبة")} value={amount} onChange={setAmount} suffix="€" step={10} />
             </div>
@@ -679,7 +685,7 @@ function DocumentsPro({ lang }: { lang: Lang }) {
             <header className="flex flex-wrap items-start justify-between gap-3 border-b-[3px] border-[#1e3a8a] pb-4">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#162c66]">Lazard Transport</p>
-                <h3 className="mt-1 text-2xl font-bold text-[#1e3a8a]">{doc.title}</h3>
+                <h3 className="mt-1 text-2xl font-bold text-[#1e3a8a]">{docTitle.trim() || doc.title}</h3>
               </div>
               <p className="rounded-md bg-[#fef3c7] px-2.5 py-1 text-xs font-bold text-[#92400e]">
                 {pick(lang, "Teaching model — not an official document", "Modèle pédagogique — document non officiel", "نموذج تعليمي — ليست وثيقة رسمية")}
@@ -688,7 +694,7 @@ function DocumentsPro({ lang }: { lang: Lang }) {
             <dl className="mt-5 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
               {[
                 [pick(lang, "Date", "Date", "التاريخ"), today],
-                [pick(lang, "Reference", "Référence", "المرجع"), "LT-2026-EXEMPLE"],
+                [pick(lang, "Reference", "Référence", "المرجع"), reference],
                 [pick(lang, "Sender", "Expéditeur", "المرسِل"), sender],
                 [pick(lang, "Receiver", "Destinataire", "المستلم"), receiver],
                 [pick(lang, "Loading place", "Lieu de chargement", "مكان التحميل"), fromCity],
@@ -710,12 +716,14 @@ function DocumentsPro({ lang }: { lang: Lang }) {
                 </tbody>
               </table>
             )}
+            {docId !== "facture" && (
             <div className="mt-8 grid grid-cols-2 gap-8 text-sm">
               <div><p className="font-semibold text-[#64748b]">{pick(lang, "Sender signature", "Signature expéditeur", "توقيع المرسِل")}</p>
                 <div className="mt-10 border-t border-[#cbd5e1]" /></div>
               <div><p className="font-semibold text-[#64748b]">{pick(lang, "Receiver signature", "Signature destinataire", "توقيع المستلم")}</p>
                 <div className="mt-10 border-t border-[#cbd5e1]" /></div>
             </div>
+            )}
             <footer className="mt-8 border-t-2 border-[#162c66] pt-3 text-xs text-[#64748b]">
               {pick(lang, "Example generated on Lazard Transport. Real CMR / invoices follow official forms.",
                 "Exemple généré sur Lazard Transport. Les vrais CMR et factures suivent les formulaires officiels.",
@@ -826,9 +834,9 @@ export function DocumentsModule() {
     <div>
       <ModuleHead lang={lang}
         title={["Transport documents", "Documents de transport", "وثائق النقل"]}
-        sub={["Generate a CMR, delivery note or invoice from the sale terms above, then print it.",
-              "Générez un CMR, un bon de livraison ou une facture à partir des conditions ci-dessus, puis imprimez-le.",
-              "أنشئ CMR أو وثيقة تسليم أو فاتورة من الشروط أعلاه ثم اطبعها."]} />
+        sub={["Generate a CMR, delivery note or invoice, edit every label, then print it.",
+              "Générez un CMR, un bon de livraison ou une facture, modifiez chaque libellé, puis imprimez-le.",
+              "أنشئ CMR أو وثيقة تسليم أو فاتورة، عدّل كل عنوان، ثم اطبعها."]} />
       <DocumentsPro lang={lang} />
     </div>
   );

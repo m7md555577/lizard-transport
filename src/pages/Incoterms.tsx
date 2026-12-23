@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, Anchor, Globe2, Lightbulb, Scale, Ship, Truck } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
 import IncotermsChain from "@/components/IncotermsChain";
+import { contextWarning, lieuConvennu, type SimMode, type SimPlace } from "@/lib/incotermsSim";
 
 /*
  * Incoterms® 2020 (ICC) — educational summary.
@@ -240,8 +241,12 @@ export default function Incoterms() {
   const L = (en: string, fr: string, ar: string) => pick(lang, tri(en, fr, ar));
   const [filter, setFilter] = useState<"all" | "any" | "sea">("all");
   const [selected, setSelected] = useState<string>("FCA");
-  const [simMode, setSimMode] = useState("road");
-  const [simPlace, setSimPlace] = useState("seller");
+  const [simMode, setSimMode] = useState<SimMode>("road");
+  const [simPlace, setSimPlace] = useState<SimPlace>(() => lieuConvennu("FCA"));
+  // Choosing a rule moves the "lieu convenu" to that rule's natural
+  // place (DDP = destination, EXW = seller's premises, FOB = port…).
+  // It stays editable afterwards.
+  const selectRule = (code: string) => { setSelected(code); setSimPlace(lieuConvennu(code)); };
 
   const visible = INCOTERMS.filter(i => filter === "all" || i.family === filter);
   const current = INCOTERMS.find(i => i.code === selected) ?? INCOTERMS[0];
@@ -295,7 +300,7 @@ export default function Incoterms() {
                 <th className="sticky left-0 bg-[#ffffff] px-4 py-3 text-left font-bold dark:bg-[#0f1117]">{L("Responsibility", "Responsabilité", "المسؤولية")}</th>
                 {INCOTERMS.map(i => (
                   <th key={i.code} className="px-2 py-3 text-center">
-                    <button onClick={() => setSelected(i.code)}
+                    <button onClick={() => selectRule(i.code)}
                       className={`rounded-lg px-3 py-1.5 font-black text-white ${i.family === "sea" ? "bg-[#162c66]" : "bg-[#1e3a8a]"} ${selected === i.code ? "ring-2 ring-[#0f172a] dark:ring-[#f8fafc]" : ""}`}>
                       {i.code}
                     </button>
@@ -333,7 +338,7 @@ export default function Incoterms() {
       </div>
 
 
-      <IncotermsChain selected={selected} onSelect={setSelected} />
+      <IncotermsChain selected={selected} onSelect={selectRule} />
 
       {/* Two families */}
       <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -354,7 +359,7 @@ export default function Incoterms() {
             <p className="mt-1 text-sm text-[#4b5563] dark:text-[#cbd5e1]">{f.text}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {INCOTERMS.filter(i => i.family === f.family).map(i => (
-                <button key={i.code} onClick={() => setSelected(i.code)}
+                <button key={i.code} onClick={() => selectRule(i.code)}
                   className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${selected === i.code
                     ? (f.family === "sea" ? "bg-[#162c66] text-white" : "bg-[#1e3a8a] text-white")
                     : "bg-[#e6f0ff] text-[#0f172a] hover:ring-1 hover:ring-[#1e3a8a] dark:bg-[#0f1117] dark:text-[#f8fafc]"}`}>
@@ -390,7 +395,7 @@ export default function Incoterms() {
       {/* Cards */}
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map(i => (
-          <button key={i.code} onClick={() => setSelected(i.code)} aria-pressed={selected === i.code}
+          <button key={i.code} onClick={() => selectRule(i.code)} aria-pressed={selected === i.code}
             className={`${cardCls} p-5 text-left transition hover:-translate-y-0.5 ${selected === i.code ? "ring-2 ring-[#1e3a8a] dark:ring-[#f4c06a]" : ""}`}>
             <span className="flex items-center gap-3">
               <span className={`flex h-11 w-14 items-center justify-center rounded-xl font-black text-white ${i.family === "sea" ? "bg-[#162c66]" : "bg-[#1e3a8a]"}`}>{i.code}</span>
@@ -468,27 +473,48 @@ export default function Incoterms() {
         <p className="mt-2 text-sm text-[#4b5563] dark:text-[#cbd5e1]">{L("Choose a rule above, then a transport context. The chain shows seller (blue), buyer (gold) and not imposed (beige).", "Choisissez une règle ci-dessus, puis un contexte de transport. La chaîne montre vendeur (bleu), acheteur (doré) et non imposé (beige).", "اختر قاعدة أعلاه ثم سياق نقل. تُظهر السلسلة البائع (أزرق) والمشتري (ذهبي) وغير المفروض (بيج).")}</p>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           <label className="text-sm font-bold">{L("Rule", "Règle", "القاعدة")}
-            <select value={selected} onChange={e=>setSelected(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] px-4 py-3 dark:border-[#334155] dark:bg-[#0f1117]">
+            <select value={selected} onChange={e=>selectRule(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] px-4 py-3 dark:border-[#334155] dark:bg-[#0f1117]">
               {INCOTERMS.map(i=><option key={i.code} value={i.code}>{i.code} — {pick(lang,i.name)}</option>)}
             </select></label>
           <label className="text-sm font-bold">{L("Transport context", "Contexte de transport", "سياق النقل")}
-            <select value={simMode} onChange={e=>setSimMode(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] px-4 py-3 dark:border-[#334155] dark:bg-[#0f1117]">
+            <select value={simMode} onChange={e=>setSimMode(e.target.value as SimMode)} className="mt-2 w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] px-4 py-3 dark:border-[#334155] dark:bg-[#0f1117]">
               <option value="road">{L("Road / rail / air", "Route / rail / aérien", "طريق / سكك / جوي")}</option>
               <option value="container">{L("Containerised sea freight", "Maritime conteneurisé", "شحن بحري بالحاويات")}</option>
               <option value="bulk">{L("Bulk / conventional sea freight", "Vrac / maritime conventionnel", "سائب / بحري تقليدي")}</option>
               <option value="multimodal">{L("Multimodal", "Multimodal", "متعدد الوسائط")}</option>
             </select></label>
-          <label className="text-sm font-bold">{L("Named place / handover", "Lieu désigné / remise", "المكان المحدد / التسليم")}
-            <select value={simPlace} onChange={e=>setSimPlace(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] px-4 py-3 dark:border-[#334155] dark:bg-[#0f1117]">
+          <label className="text-sm font-bold">{L("Agreed place (lieu convenu) — follows the rule, editable", "Lieu convenu — suit la règle, modifiable", "المكان المتفق عليه — يتبع القاعدة وقابل للتعديل")}
+            <select value={simPlace} onChange={e=>setSimPlace(e.target.value as SimPlace)} className="mt-2 w-full rounded-xl border border-[#e2e8f0] bg-[#ffffff] px-4 py-3 dark:border-[#334155] dark:bg-[#0f1117]">
               <option value="seller">{L("Seller's premises", "Locaux du vendeur", "مقر البائع")}</option>
               <option value="terminal">{L("Terminal / carrier depot", "Terminal / dépôt transporteur", "محطة / مستودع الناقل")}</option>
               <option value="port">{L("Port of shipment", "Port d'embarquement", "ميناء الشحن")}</option>
               <option value="destination">{L("Named destination", "Destination désignée", "الوجهة المحددة")}</option>
             </select></label>
         </div>
-        {((current.family==="sea" && simMode!=="bulk") || (["FOB","FAS"].includes(current.code) && simMode==="container")) && (
-          <p className="mt-4 flex gap-2 rounded-2xl bg-[#162c66]/10 p-4 text-sm font-semibold text-[#9a6206] ring-1 ring-[#162c66]/40 dark:text-[#f9d9a0]"><AlertTriangle className="h-5 w-5 shrink-0"/>{L("Warning: this sea-only rule fits this context poorly. For containers/road/air/multimodal, prefer FCA, CPT or CIP so risk transfers at the real handover.", "Attention : cette règle maritime convient mal à ce contexte. Pour conteneurs/route/aérien/multimodal, préférez FCA, CPT ou CIP pour que le risque passe à la remise réelle.", "تحذير: هذه القاعدة البحرية لا تناسب هذا السياق جيدًا. للحاويات/الطريق/الجوي/متعدد الوسائط فضّل FCA أو CPT أو CIP لتنتقل المخاطرة عند التسليم الفعلي.")}</p>
-        )}
+        {(() => {
+          const warn = contextWarning(current.code, simMode, simPlace);
+          if (!warn) return null;
+          const msg = warn === "sea-rule-non-maritime"
+            ? L(`Warning: ${current.code} is a maritime-only rule (FAS/FOB/CFR/CIF) and this context is not maritime. For road/rail/air/multimodal, prefer FCA, CPT or CIP.`,
+                `Attention : ${current.code} est une règle maritime uniquement (FAS/FOB/CFR/CIF) et ce contexte n'est pas maritime. Pour route/rail/aérien/multimodal, préférez FCA, CPT ou CIP.`,
+                `تحذير: ${current.code} قاعدة بحرية فقط وهذا السياق ليس بحريًا. فضّل FCA أو CPT أو CIP.`)
+            : warn === "sea-rule-container"
+            ? L(`Warning: ${current.code} with containerised sea freight — the goods are handed over at a terminal, not on board. FCA, CPT or CIP transfer risk at the real handover.`,
+                `Attention : ${current.code} en maritime conteneurisé — la remise se fait au terminal, pas à bord. FCA, CPT ou CIP font passer le risque à la remise réelle.`,
+                `تحذير: ${current.code} مع حاويات بحرية — التسليم في المحطة لا على متن السفينة. فضّل FCA أو CPT أو CIP.`)
+            : L(`Check the agreed place: for ${current.code} it does not match the rule's natural place (${lieuConvennu(current.code)}). Name the exact place in the contract.`,
+                `Vérifiez le lieu convenu : pour ${current.code}, il ne correspond pas au lieu naturel de la règle. Nommez le lieu exact dans le contrat.`,
+                `تحقق من المكان المتفق عليه: لا يطابق المكان الطبيعي لقاعدة ${current.code}.`);
+          return (
+            <p role="alert" className="mt-4 flex gap-2 rounded-2xl bg-[#162c66]/10 p-4 text-sm font-semibold text-[#9a6206] ring-1 ring-[#162c66]/40 dark:text-[#f9d9a0]">
+              <AlertTriangle className="h-5 w-5 shrink-0" />{msg}
+            </p>
+          );
+        })()}
+        <p className="mt-3 text-sm text-[#4b5563] dark:text-[#cbd5e1]">
+          {L("Agreed place for this rule:", "Lieu convenu pour cette règle :", "المكان المتفق عليه لهذه القاعدة:")}{" "}
+          <strong>« {current.code} — {simPlace === "seller" ? L("seller's premises", "locaux du vendeur", "مقر البائع") : simPlace === "terminal" ? L("terminal / carrier depot", "terminal / dépôt transporteur", "محطة / مستودع الناقل") : simPlace === "port" ? L("port of shipment", "port d'embarquement", "ميناء الشحن") : L("named destination", "destination désignée", "الوجهة المحددة")}, Incoterms® 2020 »</strong>
+        </p>
         <div className="mt-6 grid gap-3 md:grid-cols-6">
           {[
             {label:L("Loading / handover","Chargement / remise","التحميل / التسليم"),who:(current.code==="EXW"||current.code==="FAS"||(current.code==="FCA"&&simPlace!=="seller")?"B":"S") as Who},

@@ -306,7 +306,9 @@ body { font-family: var(--app-font-sans); }
 .trip-print{display:none}
 @media print{
   @page{size:A4;margin:14mm}
-  body *{visibility:hidden!important}
+  /* Dedicated print sheets (trip / document) print alone when present. */
+  body:has(.trip-print) *{visibility:hidden!important}
+  body:has(.pro-doc-print) *{visibility:hidden!important}
   .trip-print,.trip-print *{visibility:visible!important}
   .pro-doc-print,.pro-doc-print *{visibility:visible!important}
   .pro-doc-print{position:absolute!important;inset:0 auto auto 0!important;width:100%!important;box-shadow:none!important}
@@ -520,4 +522,45 @@ body { font-family: var(--app-font-sans); }
   .alive-card, .alive-chip, .alive-btn { transition: none; }
   .alive-card:hover, .alive-chip:hover, .alive-btn:hover { transform: none; }
   .alive-btn::after, .alive-card::before { display: none; }
+}
+
+/* ================================================================
+   Keyboard: visible focus everywhere (incl. active FR + billemax),
+   skip link as first Tab stop.
+   ================================================================ */
+:focus-visible {
+  outline: 3px solid #f39c12 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #162c66 !important;
+}
+.skip-link {
+  position: fixed; top: -100px; left: 12px; z-index: 100;
+  background: #162c66; color: #ffffff; font-weight: 700;
+  padding: 10px 18px; border-radius: 0 0 12px 12px;
+}
+.skip-link:focus-visible { top: 0; }
+
+/* ================================================================
+   Print: articles and calculators on clean A4, black on white.
+   ================================================================ */
+@media print {
+  #root > div > header, #root > div > footer, main nav, .skip-link,
+  [data-chatbot-panel], button[aria-label*="billemax" i], .fixed,
+  .leaflet-container, .alive-blob { display: none !important; }
+  body, .dark body { background: #ffffff !important; color: #000000 !important; }
+  main * {
+    color: #000000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  main { padding: 0 !important; }
+  section, article, table, tr, figure, li { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; }
+  img { max-width: 100% !important; }
+  /* Show where article links lead. */
+  article a[href]::after { content: " (" attr(href) ")"; font-size: 0.8em; word-break: break-all; }
+  a { text-decoration: underline; }
+  input, select, textarea { border: 1px solid #000000 !important; }
+  .alive-reveal { opacity: 1 !important; transform: none !important; }
 }

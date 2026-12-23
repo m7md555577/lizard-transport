@@ -50,3 +50,47 @@ export function downsamplePolyline(points:[number,number][],max=240):[number,num
   for(let i=0;i<max;i++)out.push(points[Math.round(i*step)]);
   return out;
 }
+
+/* Current (unsaved) trip + compare selection, restored after reload. */
+export const CURRENT_TRIP_KEY = "lazard-transport-current-trip-v1";
+export interface CurrentTrip {
+  inputs: TripInputs;
+  route: SavedTrip["route"] | null;
+  compareA: string;
+  compareB: string;
+}
+export function parseCurrentTrip(raw: string | null): CurrentTrip | null {
+  if (!raw) return null;
+  try {
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== "object" || !d.inputs) return null;
+    const i = d.inputs;
+    if (typeof i.origin !== "string" || typeof i.destination !== "string") return null;
+    const route = d.route && d.route.from && d.route.to && isNum(d.route.distanceKm) && Array.isArray(d.route.polyline)
+      ? d.route : null;
+    return {
+      inputs: {
+        origin: i.origin, destination: i.destination,
+        pallets: String(i.pallets ?? "6"), cartonsPerPallet: String(i.cartonsPerPallet ?? ""),
+        departure: String(i.departure ?? ""), avgSpeed: String(i.avgSpeed ?? "70"),
+        loadingMin: String(i.loadingMin ?? "45"), unloadingMin: String(i.unloadingMin ?? "45"),
+        splitBreak: Boolean(i.splitBreak), useExtension: Boolean(i.useExtension),
+        extensionsAlreadyUsed: String(i.extensionsAlreadyUsed ?? "0"),
+        reducedRest: Boolean(i.reducedRest), reducedAlreadyUsed: String(i.reducedAlreadyUsed ?? "0"),
+        roundTrip: Boolean(i.roundTrip),
+      },
+      route,
+      compareA: typeof d.compareA === "string" ? d.compareA : "",
+      compareB: typeof d.compareB === "string" ? d.compareB : "",
+    };
+  } catch { return null; }
+}
+export function loadCurrentTrip(storage: Pick<Storage, "getItem"> | undefined = typeof localStorage !== "undefined" ? localStorage : undefined): CurrentTrip | null {
+  try { return parseCurrentTrip(storage?.getItem(CURRENT_TRIP_KEY) ?? null); } catch { return null; }
+}
+export function persistCurrentTrip(trip: CurrentTrip, storage: Pick<Storage, "setItem"> | undefined = typeof localStorage !== "undefined" ? localStorage : undefined) {
+  try {
+    const route = trip.route ? { ...trip.route, polyline: downsamplePolyline(trip.route.polyline) } : null;
+    storage?.setItem(CURRENT_TRIP_KEY, JSON.stringify({ ...trip, route }));
+  } catch { /* quota/private mode: keep in-memory state */ }
+}

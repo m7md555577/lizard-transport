@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   AlertTriangle, BookOpen, Calculator, FileText, Forklift, Globe, GraduationCap,
 } from "lucide-react";
@@ -11,6 +11,7 @@ import LoadingGame from "@/components/LoadingGame";
 import GeoChallenge from "@/components/GeoChallenge";
 import { SectionBar, SectionHub, pickTri, triText, type HubSection } from "@/components/SectionHub";
 import { resolveLogistiqueSection, type LogistiqueSection } from "@/lib/sections";
+const DocumentsModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.DocumentsModule })));
 
 /*
  * Logistique is a hub of clickable subsections. The landing view shows only
@@ -49,6 +50,15 @@ export default function Logistique() {
   const { lang } = useApp();
   const L = (en: string, fr: string, ar: string) => pickTri(lang, triText(en, fr, ar));
   const [active, setActive] = useState<LogistiqueSection | null>(sectionFromUrl);
+
+  useEffect(() => {
+    // Deep link to a tool section: scroll to it, clearing the header.
+    if (!active) return;
+    const timers = [60, 300, 700].map(ms => window.setTimeout(() => {
+      document.getElementById(`logistique-${active}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [active]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -108,11 +118,19 @@ export default function Logistique() {
               ariaLabel={triText("Logistics subsections", "Sous-sections Logistique", "أقسام اللوجستيك الفرعية")}
             />
             {(active === "outils" || active === "co2" || active === "dispatch") && (
-              <LogisticsTools key={active} initialTab={active === "outils" ? undefined : active} />
+              <div id="logistique-outils" className="scroll-mt-28"><LogisticsTools key={active} initialTab={active === "outils" ? undefined : active} /></div>
             )}
-            {(active === "documents" || active === "adr") && (<div className="space-y-12"><Documents /><LogisticsTools tool="adr" /></div>)}
-            {active === "definitions" && <Glossary />}
-            {(active === "quiz" || active === "entrainement") && (<div className="space-y-12"><BacProQuiz /><Entrainement /></div>)}
+            {(active === "documents" || active === "adr") && (
+              <div id="logistique-documents" className="scroll-mt-28 space-y-12">
+                <Documents />
+                <Suspense fallback={<div className="min-h-[30vh]" aria-busy="true" />}>
+                  <DocumentsModule />
+                </Suspense>
+                <LogisticsTools tool="adr" />
+              </div>
+            )}
+            {active === "definitions" && <div id="logistique-definitions" className="scroll-mt-28"><Glossary /></div>}
+            {(active === "quiz" || active === "entrainement") && (<div id="logistique-quiz" className="scroll-mt-28 space-y-12"><BacProQuiz /><Entrainement /></div>)}
           </>
         )}
       </div>

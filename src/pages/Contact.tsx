@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Info, Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Info, Send, CheckCircle, AlertCircle, Loader2, Clock, ShieldCheck } from "lucide-react";
+import { Link } from "wouter";
 import { useApp } from "@/context/AppContext";
 import { t } from "@/lib/translations";
 
@@ -14,9 +15,37 @@ export default function Contact() {
 
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "", honey: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [errors, setErrors] = useState<Partial<Record<"name" | "email" | "subject" | "message", string>>>({});
+  const L = (en: string, fr: string, ar: string) => (lang === "ar" ? ar : lang === "en" ? en : fr);
+  const validateField = (field: string, value: string): string => {
+    if (field === "name" && !value.trim()) return L("Please enter your name.", "Veuillez saisir votre nom.", "يرجى إدخال الاسم.");
+    if (field === "email" && !value.trim()) return L("Please enter your email address.", "Veuillez saisir votre adresse email.", "يرجى إدخال البريد الإلكتروني.");
+    if (field === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()))
+      return L("This email address does not look valid (example: nom@exemple.fr).", "Cette adresse email ne semble pas valide (exemple : nom@exemple.fr).", "يبدو أن هذا البريد غير صالح (مثال: nom@exemple.fr).");
+    if (field === "subject" && !value) return L("Please choose a subject.", "Veuillez choisir un sujet.", "يرجى اختيار موضوع.");
+    if (field === "message" && !value.trim()) return L("Please write your message.", "Veuillez écrire votre message.", "يرجى كتابة رسالتك.");
+    return "";
+  };
+  const validateAll = () => {
+    const next: typeof errors = {};
+    (["name", "email", "subject", "message"] as const).forEach(f => {
+      const msg = validateField(f, form[f]);
+      if (msg) next[f] = msg;
+    });
+    setErrors(next);
+    return next;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errs = validateAll();
+    const first = (["name", "email", "subject", "message"] as const).find(f => errs[f]);
+    if (first) {
+      const el = document.getElementById(`contact-${first}`);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (form.honey) { setStatus("sent"); return; } // honeypot: silently drop bots
     setStatus("sending");
     try {
@@ -43,8 +72,18 @@ export default function Contact() {
       setStatus("error");
     }
   };
-  const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm(prev => ({ ...prev, [field]: e.target.value }));
+    if (errors[field as keyof typeof errors]) {
+      setErrors(prev => ({ ...prev, [field]: validateField(field, e.target.value) || undefined }));
+    }
+  };
+  const blur = (field: string) => (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setErrors(prev => ({ ...prev, [field]: validateField(field, e.target.value) || undefined }));
+  const fieldError = (field: keyof typeof errors) => errors[field] ? (
+    <p id={`contact-${field}-error`} role="alert" className="mt-1.5 text-sm font-medium text-[#9a6206] dark:text-[#f9d9a0]">{errors[field]}</p>
+  ) : null;
+  const req = <span aria-hidden="true" className="text-[#b45309] dark:text-[#f4c06a]"> *</span>;
 
   const inputClass = "w-full px-4 py-3 border border-slate-200 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-700 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/40 dark:focus:ring-blue-500/40 transition";
 
@@ -67,6 +106,10 @@ export default function Contact() {
             {[
               { icon: <Info className="w-4 h-4 text-[#1e3a8a] dark:text-blue-400" />, label: lang === "ar" ? "ملاحظة" : lang === "en" ? "Please note" : "À noter",
                 val: lang === "ar" ? "ليست شركة نقل: لا رقم هاتف تجاري، والرسائل تصل بالبريد فقط." : lang === "en" ? "Not a transport company: no business phone number, messages arrive by email only." : "Pas une entreprise de transport : aucun numéro commercial, les messages arrivent par email uniquement." },
+              { icon: <Clock className="w-4 h-4 text-[#1e3a8a] dark:text-blue-400" />, label: L("Response time", "Délai de réponse", "مهلة الرد"),
+                val: L("Reply within a few days, usually faster during the school week.", "Réponse sous quelques jours, en général plus vite pendant la semaine de cours.", "الرد خلال أيام قليلة، وعادة أسرع خلال أسبوع الدراسة.") },
+              { icon: <ShieldCheck className="w-4 h-4 text-[#1e3a8a] dark:text-blue-400" />, label: L("Privacy", "Confidentialité", "الخصوصية"),
+                val: L("Your email is used only to reply to your message. No newsletter, no sharing.", "Votre email sert uniquement à répondre à votre message. Aucune newsletter, aucun partage.", "يُستخدم بريدك فقط للرد على رسالتك. لا نشرة ولا مشاركة.") },
             ].map(({ icon, label, val }) => (
               <div key={label} className="flex items-start gap-3">
                 <div className="w-9 h-9 bg-blue-50 dark:bg-slate-700 rounded-lg flex items-center justify-center flex-shrink-0">{icon}</div>
@@ -76,6 +119,16 @@ export default function Contact() {
                 </div>
               </div>
             ))}
+          </div>
+          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 transition-colors">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{L("Quick links", "Liens rapides", "روابط سريعة")}</p>
+            <ul className="mt-3 space-y-2 text-sm font-semibold">
+              <li><Link href="/blog" className="text-[#1e3a8a] hover:underline dark:text-[#f4c06a]">Blog</Link></li>
+              <li><Link href="/logistique?section=definitions#logistique-definitions" className="text-[#1e3a8a] hover:underline dark:text-[#f4c06a]">{L("Glossary", "Glossaire", "المعجم")}</Link></li>
+              <li><Link href="/transport?section=incoterms#transport-incoterms" className="text-[#1e3a8a] hover:underline dark:text-[#f4c06a]">Incoterms 2020</Link></li>
+              <li><Link href="/transport?section=trajet#transport-trajet" className="text-[#1e3a8a] hover:underline dark:text-[#f4c06a]">{L("Plan a trip", "Planifier un trajet", "خطّط لرحلة")}</Link></li>
+            </ul>
+            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{L("In a hurry? Ask billemax, the assistant at the bottom right.", "Pressé ? Demandez à billemax, l'assistant en bas à droite.", "مستعجل؟ اسأل billemax، المساعد أسفل اليمين.")}</p>
           </div>
         </div>
 
@@ -92,29 +145,30 @@ export default function Contact() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400">{L("* Required field", "* Champ obligatoire", "* حقل مطلوب")}</p>
               <h2 className="text-base font-semibold text-slate-700 dark:text-slate-200 mb-5">{tx.formTitle}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.nameLabel}</label>
-                  <input type="text" value={form.name} onChange={set("name")} required placeholder={tx.namePh} className={inputClass} />
+                  <label htmlFor="contact-name" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.nameLabel}{req}</label>
+                  <input id="contact-name" type="text" value={form.name} onChange={set("name")} onBlur={blur("name")} required aria-required="true" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "contact-name-error" : undefined} placeholder={tx.namePh} className={`${inputClass} scroll-mt-32`} />{fieldError("name")}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.emailInputLabel}</label>
-                  <input type="email" value={form.email} onChange={set("email")} required placeholder={tx.emailPh} className={inputClass} />
+                  <label htmlFor="contact-email" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.emailInputLabel}{req}</label>
+                  <input id="contact-email" type="email" value={form.email} onChange={set("email")} onBlur={blur("email")} required aria-required="true" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "contact-email-error" : undefined} placeholder={tx.emailPh} className={`${inputClass} scroll-mt-32`} />{fieldError("email")}
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.subjectLabel}</label>
-                <select value={form.subject} onChange={set("subject")} required className={inputClass}>
+                <label htmlFor="contact-subject" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.subjectLabel}{req}</label>
+                <select id="contact-subject" value={form.subject} onChange={set("subject")} onBlur={blur("subject")} required aria-required="true" aria-invalid={Boolean(errors.subject)} aria-describedby={errors.subject ? "contact-subject-error" : undefined} className={`${inputClass} scroll-mt-32`}>
                   <option value="">{tx.subjectDefault}</option>
                   {tx.subjects.map(s => <option key={s}>{s}</option>)}
-                </select>
+                </select>{fieldError("subject")}
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.messageLabel}</label>
-                <textarea value={form.message} onChange={set("message")} required rows={5}
-                  placeholder={tx.messagePh} className={`${inputClass} resize-none`} />
+                <label htmlFor="contact-message" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{tx.messageLabel}{req}</label>
+                <textarea id="contact-message" value={form.message} onChange={set("message")} onBlur={blur("message")} required aria-required="true" aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? "contact-message-error" : undefined} rows={5}
+                  placeholder={tx.messagePh} className={`${inputClass} resize-none scroll-mt-32`} />{fieldError("message")}
               </div>
               {/* Honeypot anti-spam field, hidden from real visitors */}
               <input type="text" name="_honey" value={form.honey} onChange={set("honey")}
@@ -130,7 +184,7 @@ export default function Contact() {
                   ? <><Loader2 className="w-4 h-4 animate-spin" /> {tx.sendingBtn}</>
                   : <><Send className="w-4 h-4" /> {tx.sendBtn}</>}
               </button>
-              <p className="text-xs text-center text-slate-400 dark:text-slate-500">{tx.disclaimer}</p>
+              <p className="text-xs text-center text-slate-400 dark:text-slate-500">{tx.disclaimer} {L("Reply within a few days. Your email is used only to reply.", "Réponse sous quelques jours. Votre email sert uniquement à répondre.", "الرد خلال أيام قليلة. بريدك يُستخدم فقط للرد.")}</p>
             </form>
           )}
         </div>

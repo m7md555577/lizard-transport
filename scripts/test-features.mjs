@@ -7,6 +7,10 @@ import { SHIP_POINTS, SEA_ROUTES, smoothRoute } from "../src/lib/shipping.ts";
 import { buildSchedule } from "../src/lib/driverPlan.ts";
 import { haversineKm, optimiseTour, tripProfit, dueStatus } from "../src/lib/pro.ts";
 import { fmtNum, fmtEur } from "../src/lib/format.ts";
+import { lieuConvennu, contextWarning, MARITIME_ONLY } from "../src/lib/incotermsSim.ts";
+import { priceBreakdown, missionMinutes } from "../src/lib/tripPrice.ts";
+import { parseCurrentTrip, persistCurrentTrip, loadCurrentTrip } from "../src/lib/trips.ts";
+import { BLOG_ARTICLES, readingTimeMinutes, prevNextArticle, relatedArticles } from "../src/lib/blog.ts";
 let passed=0;const failures=[];
 const check=(name,ok,detail="")=>ok?passed++:failures.push(`${name} ${detail}`);
 check("corrupted storage -> []",parseSavedTrips("{nope").length===0);
@@ -199,7 +203,7 @@ check("module heads tidy",pro.includes("ModuleHead")&&pro.includes("rounded-md b
 {const tr=readFileSync(new URL("../src/pages/Transport.tsx",import.meta.url),"utf8");
  const hub=tr.split("function sectionFromUrl")[0];
  check("transport hub merged to 5 entries",!hub.includes('id: "prix"')&&!hub.includes('id: "suivi"')&&hub.includes("Trajet, distance et prix"));
- check("modules distributed in transport",tr.includes("<DashboardModule />")&&tr.includes("<SuiviModule />")&&tr.includes("<TourneesModule />")&&tr.includes("<FlotteModule />")&&tr.includes("<RentabiliteModule")&&tr.includes("<DocumentsModule />")&&!tr.includes("section=pro"));
+ check("modules distributed in transport (documents moved to Logistique)",tr.includes("<DashboardModule />")&&tr.includes("<SuiviModule />")&&tr.includes("<TourneesModule />")&&tr.includes("<FlotteModule />")&&tr.includes("<RentabiliteModule")&&!tr.includes("<DocumentsModule />")&&tr.includes("/logistique?section=documents#logistique-documents")&&!tr.includes("section=pro"));
  check("rentabilite prefilled from trip",tr.includes("initialDistanceKm={route ? totalDistanceKm")&&tr.includes("initialPriceEur={route ? totalCost"));
  check("suivi one map area two views",tr.includes("suiviView")&&tr.includes("Flotte d'exemple"));}
 {const home=readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8");
@@ -228,5 +232,51 @@ check("CO2 car equivalent ~4216 km for 620 kg", Math.round(620*6.8)===4216);
  check("billemax no claque chip",!chat.includes("Tu veux une claque ?"));}
 {const sm=readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8");
  check("sitemap no section=suivi",!sm.includes("section=suivi"));}
+// Phase 2 (items 11,12,14-18)
+check("lieu convenu DDP destination",lieuConvennu("DDP")==="destination"&&lieuConvennu("DAP")==="destination"&&lieuConvennu("DPU")==="destination");
+check("lieu convenu EXW seller, FOB port, FCA terminal",lieuConvennu("EXW")==="seller"&&lieuConvennu("FOB")==="port"&&lieuConvennu("CFR")==="port"&&lieuConvennu("FCA")==="terminal");
+check("maritime only set",MARITIME_ONLY.join()==="FAS,FOB,CFR,CIF");
+check("warn sea rule road",contextWarning("FOB","road","port")==="sea-rule-non-maritime"&&contextWarning("CIF","multimodal","port")==="sea-rule-non-maritime");
+check("warn sea rule container",contextWarning("CFR","container","port")==="sea-rule-container");
+check("no warn sea rule bulk",contextWarning("FOB","bulk","port")===null);
+check("no warn any-mode road",contextWarning("DAP","road","destination")===null&&contextWarning("FCA","road","terminal")===null);
+check("warn place mismatch DDP seller / EXW destination",contextWarning("DDP","road","seller")==="place-mismatch"&&contextWarning("EXW","road","destination")==="place-mismatch");
+{const b=priceBreakdown({distanceKm:500,pallets:10});
+ check("price breakdown lines",b.distanceCost===600&&b.palletCost===50&&Math.abs(b.tollCost-60)<1e-9&&Math.abs(b.totalCost-710)<1e-9);
+ const rt2=priceBreakdown({distanceKm:500,pallets:10,legCount:2});
+ check("price breakdown round trip doubles",rt2.distanceKm===1000&&Math.abs(rt2.totalCost-1420)<1e-9);
+ check("price breakdown zero",priceBreakdown({distanceKm:0,pallets:0}).totalCost===0);}
+check("mission minutes",missionMinutes("2026-12-23T06:00:00",new Date("2026-12-23T15:52:00"))===592);
+check("current trip parse corrupt",parseCurrentTrip("{nope")===null&&parseCurrentTrip(null)===null&&parseCurrentTrip('{"x":1}')===null);
+{const store={v:null,getItem(){return this.v},setItem(k,val){this.v=val}};
+ persistCurrentTrip({inputs:{origin:"A",destination:"B",pallets:"6",cartonsPerPallet:"",departure:"2026-12-24T06:00",avgSpeed:"70",loadingMin:"45",unloadingMin:"45",splitBreak:false,useExtension:false,extensionsAlreadyUsed:"0",reducedRest:false,reducedAlreadyUsed:"0",roundTrip:true},route:{from:{label:"A",display:"A",lat:1,lon:2},to:{label:"B",display:"B",lat:3,lon:4},distanceKm:100,osrmDurationMin:90,polyline:[[1,2],[3,4]]},compareA:"x",compareB:"y"},store);
+ const back=loadCurrentTrip(store);
+ check("current trip persists inputs+route+compare",back.inputs.origin==="A"&&back.inputs.roundTrip===true&&back.route.distanceKm===100&&back.compareA==="x"&&back.compareB==="y");}
+check("blog categories + reading time",BLOG_ARTICLES.every(a=>["Révision","Monde","Métier"].includes(a.category)&&readingTimeMinutes(a)>=1));
+{const mid=BLOG_ARTICLES[4];const pn=prevNextArticle(mid.slug);
+ check("blog prev/next",pn.prev.slug===BLOG_ARTICLES[3].slug&&pn.next.slug===BLOG_ARTICLES[5].slug);
+ check("blog related 2 not self",relatedArticles(mid.slug).length===2&&relatedArticles(mid.slug).every(a=>a.slug!==mid.slug));
+ check("blog tool links anchored",BLOG_ARTICLES.every(a=>a.links.every(l=>!l.href.includes("section=")||l.href.includes("#"))));}
+{const home2=readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8");
+ check("planifier deep-links to trip form",home2.includes("/transport?section=trajet#transport-trajet"));
+ check("no badge logo above hero title",!home2.includes("alive-logo-float"));}
+{const alive=readFileSync(new URL("../src/components/Alive.tsx",import.meta.url),"utf8");
+ check("counter starts at real value",alive.includes("useState(value)"));
+ check("hero logo multiply blend + cab debrand",alive.includes("multiply")&&alive.includes("LAZARD")&&alive.includes("trailer-shade"));}
+{const contact=readFileSync(new URL("../src/pages/Contact.tsx",import.meta.url),"utf8");
+ check("contact fr inline validation",contact.includes("noValidate")&&contact.includes("Veuillez saisir votre nom")&&contact.includes("Champ obligatoire")&&contact.includes("scroll-mt-32"));
+ check("contact response+privacy+quick links",contact.includes("Délai de réponse")&&contact.includes("Confidentialité")&&contact.includes("Liens rapides"));
+ check("contact formsubmit unchanged",contact.includes("formsubmit.co/ajax/m7mdlord39@gmail.com"));}
+{const css2=readFileSync(new URL("../src/index.css",import.meta.url),"utf8");
+ const app2=readFileSync(new URL("../src/App.tsx",import.meta.url),"utf8");
+ check("focus-visible ring + skip link",css2.includes(":focus-visible")&&css2.includes(".skip-link")&&app2.includes("Aller au contenu")&&app2.includes('id="contenu"'));
+ check("print stylesheet",css2.includes("@media print")&&css2.includes("break-inside: avoid")&&css2.includes("attr(href)"));}
+{const blog2=readFileSync(new URL("../src/pages/Blog.tsx",import.meta.url),"utf8");
+ check("blog compact grid + end nav + inco table",blog2.includes("lg:grid-cols-3")&&blog2.includes("Retour au blog")&&blog2.includes("Les 11 Incoterms 2020 en un tableau")&&blog2.includes("aria-label"));}
+{const pro2=readFileSync(new URL("../src/pages/Pro.tsx",import.meta.url),"utf8");
+ check("invoice no signatures, editable labels",pro2.includes('docId !== "facture"')&&!pro2.includes("Expéditeur (exemple)")&&!pro2.includes("LT-2026-EXEMPLE")&&pro2.includes("setReference"));}
+{const tr2=readFileSync(new URL("../src/pages/Transport.tsx",import.meta.url),"utf8");
+ check("trip mission+price lines+copy+persist",tr2.includes("Mission")&&tr2.includes("Péages estimés")&&tr2.includes("Copier le résumé")&&tr2.includes("persistCurrentTrip")&&tr2.includes("loadCurrentTrip"));}
+
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);

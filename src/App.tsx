@@ -25,7 +25,14 @@ const queryClient = new QueryClient();
 function ScrollToTop() {
   const [location] = useLocation();
   useEffect(() => {
-    if (!window.location.hash) window.scrollTo({ top: 0 });
+    const hash = window.location.hash.slice(1);
+    if (!hash) { window.scrollTo({ top: 0 }); return; }
+    // Deep link to a tool section: retry while the lazy page renders,
+    // scroll-margin on the section clears the fixed header.
+    const timers = [60, 300, 700, 1200].map(ms => window.setTimeout(() => {
+      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, ms));
+    return () => timers.forEach(clearTimeout);
   }, [location]);
   return null;
 }
@@ -47,7 +54,7 @@ function Router() {
           tournees: "/transport?section=chauffeur",
           flotte: "/transport?section=chauffeur",
           rentabilite: "/transport?section=prix",
-          documents: "/transport?section=incoterms",
+          documents: "/logistique?section=documents#logistique-documents",
         };
         return <Redirect to={(m && target[m]) || "/transport"} />;
       }}</Route>
@@ -78,10 +85,11 @@ function App() {
       <AppProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
           <div className="flex min-h-screen flex-col bg-[#ffffff] text-[#0f172a] transition-colors duration-200 dark:bg-[#0f1117] dark:text-[#f8fafc]">
+            <a href="#contenu" className="skip-link">Aller au contenu</a>
             <Navbar />
             <ScrollToTop />
             <SchoolNotice />
-            <main className="flex-1">
+            <main id="contenu" tabIndex={-1} className="flex-1 scroll-mt-24 outline-none">
               <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
                 <Router />
               </Suspense>

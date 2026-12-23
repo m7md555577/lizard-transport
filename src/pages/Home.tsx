@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { Counter, HeroTruck, Reveal } from "@/components/Alive";
-import { BLOG_ARTICLES } from "@/lib/blog";
+import { BLOG_ARTICLES, readingTimeMinutes } from "@/lib/blog";
 
 const Globe = lazy(() => import("@/components/Globe"));
 
@@ -17,6 +17,7 @@ const pick = (lang: Lang, en: string, fr: string, ar: string) =>
 const MODES = [
   {
     image: "/photos/road.jpg",
+    pos: "10% 88%",
     alt: "Trucks crossing a European motorway bridge in the mountains",
     icon: Truck,
     title: ["Road", "Route", "الطريق"],
@@ -28,6 +29,7 @@ const MODES = [
   },
   {
     image: "/photos/port.jpg",
+    pos: "50% 18%",
     alt: "Container ship berthed at a European port",
     icon: Ship,
     title: ["Sea", "Mer", "البحر"],
@@ -39,6 +41,7 @@ const MODES = [
   },
   {
     image: "/photos/air-cargo.jpg",
+    pos: "50% 45%",
     alt: "Cargo loader beside an aircraft at Zurich Airport",
     icon: Plane,
     title: ["Air", "Aérien", "الجوي"],
@@ -50,6 +53,7 @@ const MODES = [
   },
   {
     image: "/photos/rail.jpg",
+    pos: "50% 72%",
     alt: "Intermodal freight train carrying containers",
     icon: TrainFront,
     title: ["Rail", "Ferroviaire", "السكك الحديدية"],
@@ -66,7 +70,7 @@ const TOOLS = [
   { href: "/transport?section=trajet", icon: Route, title: ["Trip & price", "Trajet et prix", "الرحلة والسعر"], hint: ["Route, km, price", "Itinéraire, km, prix", "مسار وكيلومترات وسعر"] },
   { href: "/logistique?section=outils", icon: Package, title: ["LDM & CO₂", "LDM et CO₂", "LDM وCO₂"], hint: ["Volume calculations", "Calculs de volume", "حسابات الحجم"] },
   { href: "/transport?section=chauffeur", icon: Truck, title: ["Driver rules", "Règles chauffeur", "قواعد السائق"], hint: ["Driving & rest", "Conduite et repos", "قيادة وراحة"] },
-  { href: "/transport?section=incoterms#transport-incoterms", icon: FileText, title: ["Incoterms", "Incoterms", "إنكوترمز"], hint: ["CMR & documents", "CMR et documents", "CMR ووثائق"] },
+  { href: "/transport?section=incoterms#transport-incoterms", icon: FileText, title: ["Incoterms", "Incoterms", "إنكوترمز"], hint: ["11 rules + simulator", "11 règles + simulateur", "11 قاعدة + محاكي"] },
 ];
 
 
@@ -122,8 +126,8 @@ export default function Home() {
         <div className="alive-blob alive-blob-orange" aria-hidden />
         <div className="relative mx-auto grid max-w-6xl items-center gap-6 px-4 pb-8 pt-8 md:grid-cols-[1.05fr_0.95fr] md:pt-14">
           <div>
+            {/* No badge logo here: header + trailer + billemax already carry it. */}
             <div className="alive-enter mb-6 flex items-center gap-4">
-              <img src="/logo.png" alt="Logo Lazard Transport" className="alive-logo-float h-16 w-16 rounded-full object-contain md:h-20 md:w-20" />
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
                 {pick(lang, "Transport · Logistics", "Transport · Logistique", "النقل · اللوجستيك")}
               </p>
@@ -255,7 +259,7 @@ export default function Home() {
                 <Reveal key={mode.title[1]} delay={i * 110} className="h-full">
                 <article className="alive-card h-full overflow-hidden rounded-xl bg-[#ffffff] shadow-sm ring-1 ring-[#e2e8f0] transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-[#0f1117] dark:ring-[#334155]">
                   <div className="overflow-hidden">
-                    <img src={mode.image} alt={mode.alt} loading="lazy" className="alive-zoom h-20 w-full object-cover object-center sm:h-28" />
+                    <img src={mode.image} alt={mode.alt} loading="lazy" className="alive-zoom aspect-[4/3] w-full object-cover" style={{ objectPosition: mode.pos }} />
                   </div>
                   <div className="p-3">
                     <h3 className="flex items-center gap-1.5 text-base font-bold">
@@ -297,7 +301,7 @@ export default function Home() {
               "On prépare d’abord les palettes et on les mesure. Ensuite, on calcule l’itinéraire et les temps de conduite. L’Incoterm indique qui paie chaque partie et qui porte le risque en cas de problème.",
               "أولًا تُجهَّز المنصات وتُقاس. ثم يُحسب المسار وأوقات القيادة. ويحدد الإنكوترم من يدفع كل جزء ومن يتحمل المخاطرة عند حدوث مشكلة.")}
           </p>
-          <Link href="/transport"
+          <Link href="/transport?section=trajet#transport-trajet"
             className="alive-btn mt-5 inline-flex items-center gap-2 rounded-lg bg-[#162c66] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#101f4d]">
             {pick(lang, "Plan a trip", "Planifier un trajet", "خطّط لرحلة")}
             <ArrowRight className="h-5 w-5" />
@@ -359,8 +363,9 @@ export default function Home() {
                     <p className="mt-1 line-clamp-1 hidden text-[13px] leading-snug sm:block text-[#4b5563] dark:text-[#cbd5e1]">
                       {article.description}
                     </p>
-                    <Link href={`/blog/${article.slug}`}
-                      className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-bold text-[#1e3a8a] hover:underline dark:text-[#f4c06a]">
+                    <p className="mt-1 text-[11px] font-semibold text-[#9a6206] dark:text-[#f4c06a]">{article.category} · {readingTimeMinutes(article)} min</p>
+                    <Link href={`/blog/${article.slug}`} aria-label={`${pick(lang, "Read", "Lire", "اقرأ")} : ${article.title}`}
+                      className="mt-1 inline-flex items-center gap-1 text-[13px] font-bold text-[#1e3a8a] hover:underline dark:text-[#f4c06a]">
                       {pick(lang, "Read", "Lire", "اقرأ")}
                       <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                     </Link>

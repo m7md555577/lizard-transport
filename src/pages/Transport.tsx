@@ -19,8 +19,8 @@ const SuiviModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.Sui
 const TourneesModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.TourneesModule })));
 const FlotteModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.FlotteModule })));
 const RentabiliteModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.RentabiliteModule })));
-const DocumentsModule = lazy(() => import("@/pages/Pro").then(m => ({ default: m.DocumentsModule })));
-import { compareTrips, downsamplePolyline, estimateCo2Kg, loadSavedTrips, persistSavedTrips, type SavedTrip } from "@/lib/trips";
+import { compareTrips, downsamplePolyline, estimateCo2Kg, loadCurrentTrip, loadSavedTrips, persistCurrentTrip, persistSavedTrips, type SavedTrip } from "@/lib/trips";
+import { missionMinutes, priceBreakdown, RATE_PER_KM, RATE_PER_PALLET, TOLL_PER_KM } from "@/lib/tripPrice";
 import { buildSchedule, type Block, type BlockType, type Schedule } from "@/lib/driverPlan";
 import { pointAlongPolyline, routeStops } from "@/lib/visuals";
 
@@ -38,8 +38,6 @@ Leaflet.Icon.Default.mergeOptions({
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
-const RATE_PER_KM = 1.2; // pedagogical estimate, kept from the former Calculator
-const RATE_PER_PALLET = 5;
 
 
 type Tri = { en: string; fr: string; ar: string };
@@ -104,7 +102,7 @@ const SECTIONS: HubSection<TransportSection>[] = [
   {
     id: "incoterms", icon: FileText, featured: true,
     label: tri("Incoterms table", "Table des Incoterms", "جدول الإنكوترمز"),
-    description: tri("The 11 rules, who pays what, risk transfer, the simulator and CMR / invoice documents.", "Les 11 règles, qui paie quoi, le transfert de risque, le simulateur et les documents CMR / facture.", "القواعد الـ11، من يدفع ماذا، انتقال المخاطر، المحاكاة ووثائق CMR والفاتورة."),
+    description: tri("The 11 rules, who pays what, risk transfer and the simulator.", "Les 11 règles, qui paie quoi, le transfert de risque et le simulateur.", "القواعد الـ11، من يدفع ماذا، انتقال المخاطر والمحاكاة."),
   },
   {
     id: "trajet", icon: Route,
@@ -135,7 +133,7 @@ function sectionFromUrl(): TransportSection | null {
     // Old grouped links: each module now lives in its related section.
     const byModule: Record<string, TransportSection> = {
       suivi: "suivi", tournees: "chauffeur", flotte: "chauffeur",
-      rentabilite: "prix", documents: "incoterms",
+      rentabilite: "prix", documents: "incoterms", // handled by redirect below
     };
     return byModule[params.get("module") ?? ""] ?? null; // dashboard = overview
   }
@@ -155,29 +153,41 @@ export default function Transport() {
   const L = (en: string, fr: string, ar: string) => pick(lang, tri(en, fr, ar));
 
   // One shared trip state for distance + cost + driver + tracking.
-  const [origin, setOrigin] = useState("");
-  const [destination, setDestination] = useState("");
-  const [pallets, setPallets] = useState("6");
-  const [cartonsPerPallet, setCartonsPerPallet] = useState("");
-  const [departure, setDeparture] = useState(defaultDeparture);
-  const [avgSpeed, setAvgSpeed] = useState("70");
-  const [loadingMin, setLoadingMin] = useState("45");
-  const [unloadingMin, setUnloadingMin] = useState("45");
-  const [splitBreak, setSplitBreak] = useState(false);
-  const [useExtension, setUseExtension] = useState(false);
-  const [extensionsAlreadyUsed, setExtensionsAlreadyUsed] = useState("0");
-  const [reducedRest, setReducedRest] = useState(false);
-  const [reducedAlreadyUsed, setReducedAlreadyUsed] = useState("0");
-  const [roundTrip, setRoundTrip] = useState(false);
+  // Restored from localStorage so the current trip survives a reload.
+  const [restored] = useState(loadCurrentTrip);
+  const ri = restored?.inputs;
+  const [origin, setOrigin] = useState(ri?.origin ?? "");
+  const [destination, setDestination] = useState(ri?.destination ?? "");
+  const [pallets, setPallets] = useState(ri?.pallets ?? "6");
+  const [cartonsPerPallet, setCartonsPerPallet] = useState(ri?.cartonsPerPallet ?? "");
+  const [departure, setDeparture] = useState(ri?.departure || defaultDeparture());
+  const [avgSpeed, setAvgSpeed] = useState(ri?.avgSpeed ?? "70");
+  const [loadingMin, setLoadingMin] = useState(ri?.loadingMin ?? "45");
+  const [unloadingMin, setUnloadingMin] = useState(ri?.unloadingMin ?? "45");
+  const [splitBreak, setSplitBreak] = useState(ri?.splitBreak ?? false);
+  const [useExtension, setUseExtension] = useState(ri?.useExtension ?? false);
+  const [extensionsAlreadyUsed, setExtensionsAlreadyUsed] = useState(ri?.extensionsAlreadyUsed ?? "0");
+  const [reducedRest, setReducedRest] = useState(ri?.reducedRest ?? false);
+  const [reducedAlreadyUsed, setReducedAlreadyUsed] = useState(ri?.reducedAlreadyUsed ?? "0");
+  const [roundTrip, setRoundTrip] = useState(ri?.roundTrip ?? false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [route, setRoute] = useState<RouteResult | null>(null);
+  const [route, setRoute] = useState<RouteResult | null>(restored?.route ?? null);
   const [activeSection, setActiveSection] = useState<TransportSection | null>(sectionFromUrl);
   const [savedTrips, setSavedTrips] = useState<SavedTrip[]>(() => loadSavedTrips());
   const [tripName, setTripName] = useState("");
-  const [compareA, setCompareA] = useState("");
-  const [compareB, setCompareB] = useState("");
+  const [compareA, setCompareA] = useState(restored?.compareA ?? "");
+  const [compareB, setCompareB] = useState(restored?.compareB ?? "");
+  const [copied, setCopied] = useState(false);
+
+  // Persist current trip + compare selection (inputs, route, A/B).
+  useEffect(() => {
+    persistCurrentTrip({
+      inputs: { origin, destination, pallets, cartonsPerPallet, departure, avgSpeed, loadingMin, unloadingMin, splitBreak, useExtension, extensionsAlreadyUsed, reducedRest, reducedAlreadyUsed, roundTrip },
+      route, compareA, compareB,
+    });
+  }, [origin, destination, pallets, cartonsPerPallet, departure, avgSpeed, loadingMin, unloadingMin, splitBreak, useExtension, extensionsAlreadyUsed, reducedRest, reducedAlreadyUsed, roundTrip, route, compareA, compareB]);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [suiviView, setSuiviView] = useState<"trajet" | "flotte">("trajet");
 
@@ -186,13 +196,19 @@ export default function Transport() {
   // (billemax "Voir le tableau" while already on /transport).
   const searchString = useSearch();
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    // Old documents links now land in the Documents area (Logistique).
+    if (params.get("section") === "documents" || params.get("module") === "documents") {
+      window.location.replace("/logistique?section=documents#logistique-documents");
+      return undefined;
+    }
     const next = sectionFromUrl();
     setActiveSection(next);
     if (!next) return undefined;
-    const t = setTimeout(() => {
+    const timers = [60, 300, 700].map(ms => setTimeout(() => {
       document.getElementById(`transport-${next}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
-    return () => clearTimeout(t);
+    }, ms));
+    return () => timers.forEach(clearTimeout);
   }, [searchString]);
 
   // Trip state lives in this component, so switching subsections never loses it.
@@ -270,12 +286,27 @@ export default function Transport() {
   const palletCount = Math.max(0, Math.round(num(pallets) || 0));
   const cartons = cartonsPerPallet.trim() ? Math.round(num(cartonsPerPallet) || 0) : null;
   const legCount = roundTrip ? 2 : 1;
-  const totalDistanceKm = route ? route.distanceKm * legCount : 0;
-  const distanceCost = totalDistanceKm * RATE_PER_KM;
-  const palletCost = palletCount * RATE_PER_PALLET * legCount;
-  const totalCost = distanceCost + palletCost;
+  const price = priceBreakdown({ distanceKm: route?.distanceKm ?? 0, pallets: palletCount, legCount });
+  const totalDistanceKm = price.distanceKm;
+  const distanceCost = price.distanceCost;
+  const palletCost = price.palletCost;
+  const tollCost = price.tollCost;
+  const totalCost = price.totalCost;
+  const missionMin = schedule ? missionMinutes(departure, schedule.arrival) : 0;
   const money = (v: number) => v.toLocaleString(lang === "ar" ? "ar" : lang === "en" ? "en-GB" : "fr-FR", { style: "currency", currency: "EUR" });
 
+  const copySummary = async () => {
+    if (!route || !schedule) return;
+    const lines = [
+      `${route.from.label} → ${route.to.label}${roundTrip ? ` → ${route.from.label}` : ""}`,
+      `${L("Mission", "Mission", "المهمة")} ${fmtDur(missionMin)} · ${L("driving", "conduite", "قيادة")} ${fmtDur(schedule.drivingMin)} · ${L("arrival", "arrivée", "الوصول")} ${fmtDateTime(schedule.arrival, lang)}`,
+      `${totalDistanceKm} km · ${palletCount} ${L("pallets", "palettes", "منصة")}`,
+      `${L("Distance", "Distance", "المسافة")} : ${money(distanceCost)} · ${L("Pallets", "Palettes", "المنصات")} : ${money(palletCost)} · ${L("Estimated tolls", "Péages estimés", "رسوم الطرق التقديرية")} : ${money(tollCost)}`,
+      `${L("Estimated total (excl. tax)", "Total estimé (HT)", "المجموع التقديري")} : ${money(totalCost)}`,
+      "Lazard Transport",
+    ];
+    try { await navigator.clipboard.writeText(lines.join("\n")); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* clipboard unavailable */ }
+  };
   const co2Kg = route ? estimateCo2Kg(totalDistanceKm, palletCount) : 0;
   const updateSaved = (next: SavedTrip[]) => { setSavedTrips(next); persistSavedTrips(next); };
   const saveCurrentTrip = () => {
@@ -451,7 +482,7 @@ export default function Transport() {
             sections={SECTIONS}
             onChoose={goToSection}
             heading={triText("Transport subsections", "Sous-sections Transport", "أقسام النقل الفرعية")}
-            intro={triText("Five clear entries: Incoterms & documents, trip + price + tracking, driver & fleet, world shipping map, saved trips. The operations dashboard is just below.", "Cinq entrées claires : Incoterms et documents, trajet + prix + suivi, chauffeur et flotte, carte maritime mondiale, trajets sauvegardés. Le tableau de bord d'exploitation est juste en dessous.", "خمسة مداخل واضحة: الإنكوترمز والوثائق، الرحلة + السعر + التتبع، السائق والأسطول، خريطة الشحن العالمية، الرحلات المحفوظة. لوحة قيادة العمليات أسفل مباشرة.")}
+            intro={triText("Five clear entries: Incoterms, trip + price + tracking, driver & fleet, world shipping map, saved trips. CMR / invoice documents live in Logistics → Documents. The operations dashboard is just below.", "Cinq entrées claires : Incoterms, trajet + prix + suivi, chauffeur et flotte, carte maritime mondiale, trajets sauvegardés. Les documents CMR / facture sont dans Logistique → Documents. Le tableau de bord d'exploitation est juste en dessous.", "خمسة مداخل واضحة: الإنكوترمز، الرحلة + السعر + التتبع، السائق والأسطول، خريطة الشحن العالمية، الرحلات المحفوظة. وثائق CMR والفاتورة في اللوجستيك ← الوثائق. لوحة قيادة العمليات أسفل مباشرة.")}
           />
         ) : (
           <SectionBar<TransportSection>
@@ -476,9 +507,16 @@ export default function Transport() {
         <section id="transport-incoterms" className="scroll-mt-28">
           <Incoterms />
           <div className="mx-auto max-w-6xl px-4 pb-10">
-            <Suspense fallback={<div className="min-h-[30vh]" aria-busy="true" />}>
-              <DocumentsModule />
-            </Suspense>
+            <div className={`${cardCls} flex flex-wrap items-center justify-between gap-3`}>
+              <p className="text-sm">
+                <strong>{L("CMR, delivery note, invoice?", "CMR, bon de livraison, facture ?", "CMR أو وصل تسليم أو فاتورة؟")}</strong>{" "}
+                {L("Transport documents now live in the Documents area, with ADR.", "Les documents de transport sont maintenant dans l'espace Documents, avec l'ADR.", "وثائق النقل الآن في قسم الوثائق، مع ADR.")}
+              </p>
+              <a href="/logistique?section=documents#logistique-documents"
+                className="inline-flex items-center gap-2 rounded-full bg-[#162c66] px-5 py-3 font-bold text-white">
+                <FileText className="h-4 w-4" />{L("Open Documents", "Ouvrir Documents", "افتح الوثائق")}
+              </a>
+            </div>
           </div>
         </section>
         )}
@@ -659,6 +697,13 @@ export default function Transport() {
                 <MapPin className="h-4 w-4 text-[#162c66]" />{route.to.label}
                 {roundTrip && <span className="rounded-full bg-[#1e3a8a] px-3 py-1 text-xs font-bold text-white">{L("Round trip", "Aller-retour", "ذهاب وعودة")} · {route.to.label} → {route.from.label}</span>}
               </p>
+              {schedule && (
+                <p className="mt-4 rounded-2xl bg-[#162c66] px-5 py-4 text-center text-lg font-black text-white dark:bg-[#1e3a8a]">
+                  {L("Mission", "Mission", "المهمة")} {fmtDur(missionMin)}
+                  <span className="font-semibold text-[#f4c06a]"> · {L("driving", "conduite", "قيادة")} {fmtDur(schedule.drivingMin)}</span>
+                  <span className="font-semibold"> · {L("arrival", "arrivée", "الوصول")} {fmtDateTime(schedule.arrival, lang)}</span>
+                </p>
+              )}
               <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {[
                   { label: roundTrip ? L("Total distance (both legs)", "Distance totale (aller + retour)", "المسافة الكلية (ذهاب + عودة)") : L("Road distance", "Distance routière", "المسافة البرية"), value: `${totalDistanceKm} km`, sub: roundTrip ? `${route.distanceKm} km × 2 · ${L("OSRM route", "Itinéraire OSRM", "مسار OSRM")}` : L("OSRM route", "Itinéraire OSRM", "مسار OSRM") },
@@ -676,19 +721,26 @@ export default function Transport() {
               <div className="mt-5 space-y-2 border-t border-[#e2e8f0] pt-4 text-sm dark:border-[#334155]">
                 <p className="flex justify-between"><span>{L("Distance", "Distance", "المسافة")} ({totalDistanceKm} km{roundTrip ? ` = ${route.distanceKm} km × 2` : ""} × {fmtNum(RATE_PER_KM, lang === "fr" ? "fr" : "en", 2)} €/km)</span><strong>{money(distanceCost)}</strong></p>
                 <p className="flex justify-between"><span>{L("Pallets", "Palettes", "المنصات")} ({palletCount} × {fmtNum(RATE_PER_PALLET, lang === "fr" ? "fr" : "en", 2)} €{roundTrip ? ` × 2 ${L("legs", "trajets", "رحلتين")}` : ""})</span><strong>{money(palletCost)}</strong></p>
+                <p className="flex justify-between"><span>{L("Estimated tolls", "Péages estimés", "رسوم الطرق التقديرية")} ({totalDistanceKm} km × {fmtNum(TOLL_PER_KM, lang === "fr" ? "fr" : "en", 2)} €/km)</span><strong>{money(tollCost)}</strong></p>
                 <p className="flex justify-between border-t border-[#e2e8f0] pt-2 text-base font-bold dark:border-[#334155]">
                   <span className="text-[#1e3a8a] dark:text-[#e6f0ff]">{L("Estimated total (excl. tax)", "Total estimé (HT)", "المجموع التقديري (دون ضريبة)")}</span>
                   <span>{money(totalCost)}</span>
                 </p>
                 <p className="pt-1 text-xs text-[#64748b] dark:text-[#cbd5e1]">
-                  {L("Simple school tariff (1.20 €/km + 5 €/pallet). On a round trip, distance and pallets are charged for both legs (same load assumed on the return). A real price also depends on weight, volume/LDM, tolls, fuel, urgency and the market.",
-                     "Tarif scolaire simple (1,20 €/km + 5 €/palette). En aller-retour, distance et palettes sont comptées pour les deux trajets (même chargement supposé au retour). Un prix réel dépend aussi du poids, du volume/ML, des péages, du carburant, de l'urgence et du marché.",
+                  {L("Simple school tariff: 1.20 €/km + 5 €/pallet + estimated tolls 0.12 €/km. On a round trip, distance and pallets are charged for both legs (same load assumed on the return). A real price also depends on weight, volume/LDM, tolls, fuel, urgency and the market.",
+                     "Tarif scolaire simple : 1,20 €/km + 5 €/palette + péages estimés 0,12 €/km. En aller-retour, distance et palettes sont comptées pour les deux trajets (même chargement supposé au retour). Un prix réel dépend aussi du poids, du volume/ML, des péages, du carburant, de l'urgence et du marché.",
                      "تعرفة مدرسية بسيطة (1.20 €/كم + 5 €/منصة). في الذهاب والعودة تُحسب المسافة والمنصات للرحلتين (نفس الحمولة مفترضة في العودة). السعر الحقيقي يعتمد أيضًا على الوزن والحجم ورسوم الطرق والوقود والاستعجال والسوق.")}
                 </p>
                 <div className="flex flex-wrap gap-3 pt-3">
                   <button onClick={() => window.print()} disabled={!schedule} className="inline-flex items-center gap-2 rounded-full bg-[#162c66] px-5 py-3 font-bold text-white disabled:opacity-50">
-                    <Printer className="h-4 w-4" />{L("Print / save as PDF", "Imprimer / enregistrer en PDF", "طباعة / حفظ PDF")}
+                    <Printer className="h-4 w-4" />{L("Print / PDF", "Imprimer / PDF", "طباعة / PDF")}
                   </button>
+                  <button onClick={copySummary} disabled={!schedule} className="inline-flex items-center gap-2 rounded-full bg-[#f39c12] px-5 py-3 font-bold text-[#0f172a] disabled:opacity-50">
+                    <Copy className="h-4 w-4" />{copied ? L("Copied!", "Copié !", "تم النسخ!") : L("Copy the summary", "Copier le résumé", "انسخ الملخص")}
+                  </button>
+                  <a href="/logistique?section=documents#logistique-documents" className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold text-[#162c66] ring-1 ring-[#1e3a8a] transition hover:bg-[#e6f0ff] dark:text-[#f4c06a] dark:ring-[#f4c06a] dark:hover:bg-[#1e293b]">
+                    <FileText className="h-4 w-4" />{L("CMR / invoice documents", "Documents CMR / facture", "وثائق CMR / فاتورة")}
+                  </a>
                   <button onClick={() => goToSection("sauvegardes")} className="inline-flex items-center gap-2 rounded-full bg-[#1e3a8a] px-5 py-3 font-bold text-white">
                     <Save className="h-4 w-4" />{L("Save or compare this trip", "Sauvegarder ou comparer ce trajet", "حفظ هذه الرحلة أو مقارنتها")}
                   </button>
@@ -813,9 +865,14 @@ export default function Transport() {
             <div className={`${cardCls} mt-6`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="flex items-center gap-2 text-xl font-bold"><Clock3 className="h-6 w-6 text-[#162c66] dark:text-[#f4c06a]" />{L("Written timeline of the whole plan", "Planning écrit complet", "الجدول المكتوب الكامل")}</h3>
-                <button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-[#162c66] px-5 py-3 font-bold text-white">
-                  <Printer className="h-4 w-4" />{L("Print / save as PDF", "Imprimer / enregistrer en PDF", "طباعة / حفظ PDF")}
-                </button>
+                <span className="flex flex-wrap gap-2">
+                  <button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-[#162c66] px-5 py-3 font-bold text-white">
+                    <Printer className="h-4 w-4" />{L("Print / PDF", "Imprimer / PDF", "طباعة / PDF")}
+                  </button>
+                  <button onClick={copySummary} className="inline-flex items-center gap-2 rounded-full bg-[#f39c12] px-5 py-3 font-bold text-[#0f172a]">
+                    <Copy className="h-4 w-4" />{copied ? L("Copied!", "Copié !", "تم النسخ!") : L("Copy the summary", "Copier le résumé", "انسخ الملخص")}
+                  </button>
+                </span>
               </div>
               <p className="mt-1 text-sm text-[#4b5563] dark:text-[#cbd5e1]">
                 {route.from.label} → {route.to.label}{roundTrip ? ` → ${route.from.label}` : ""} · {totalDistanceKm} km · {L("every step in order, with times and places", "chaque étape dans l'ordre, avec horaires et lieux", "كل خطوة بالترتيب، مع الأوقات والأماكن")}
@@ -982,7 +1039,8 @@ export default function Transport() {
                         { label: L("Back at origin (delivered)", "Retour au départ (livré)", "العودة إلى الانطلاق (تم التسليم)"), value: fmtDateTime(schedule.arrival, lang) },
                       ]
                     : [{ label: L("Arrival (delivered)", "Arrivée (livré)", "الوصول (تم التسليم)"), value: fmtDateTime(schedule.arrival, lang) }]),
-                  { label: L("Total driving", "Conduite totale", "القيادة الإجمالية"), value: fmtDur(schedule.drivingMin) },
+                  { label: L("Total mission", "Mission totale", "المهمة الكلية"), value: fmtDur(missionMin) },
+                        { label: L("Total driving", "Conduite totale", "القيادة الإجمالية"), value: fmtDur(schedule.drivingMin) },
                   { label: L("Breaks + rests", "Pauses + repos", "الاستراحات + الراحة"), value: `${fmtDur(schedule.breakMin)} + ${fmtDur(schedule.restMin)}` },
                   { label: L("Other work", "Autre tâche", "عمل آخر"), value: fmtDur(schedule.otherWorkMin) },
                 ].map(c => (
@@ -1128,7 +1186,7 @@ export default function Transport() {
               <tr><th>{L("Load", "Chargement", "الحمولة")}</th><td>{palletCount} {L("pallets", "palettes", "منصة")}{cartons ? ` · ${palletCount * cartons} ${L("cartons", "cartons", "كرتون")}` : ""}</td><th>CO₂ ≈</th><td>{co2Kg.toFixed(1)} kg</td></tr>
               <tr><th>{L("Driving / breaks / rests / other work", "Conduite / pauses / repos / autre tâche", "قيادة / استراحات / راحة / عمل آخر")}</th><td colSpan={3}>{fmtDur(schedule.drivingMin)} / {fmtDur(schedule.breakMin)} / {fmtDur(schedule.restMin)} / {fmtDur(schedule.otherWorkMin)}</td></tr>
             </tbody></table>
-            <p>{L("Cost assumptions", "Hypothèses de prix", "افتراضات السعر")} : {totalDistanceKm} km × {fmtNum(RATE_PER_KM, lang === "fr" ? "fr" : "en", 2)} €/km + {palletCount} × {fmtNum(RATE_PER_PALLET, lang === "fr" ? "fr" : "en", 2)} €{roundTrip ? ` × 2 ${L("legs (same load assumed on return)", "trajets (même chargement supposé au retour)", "رحلتين (نفس الحمولة مفترضة في العودة)")}` : ""} = {money(totalCost)}. {L("Average speed", "Vitesse moyenne", "السرعة المتوسطة")} {num(avgSpeed)} km/h · {L("loading", "chargement", "تحميل")} {fmtDur(num(loadingMin))} · {L("unloading", "déchargement", "تفريغ")} {fmtDur(num(unloadingMin))}.</p>
+            <p>{L("Cost assumptions", "Hypothèses de prix", "افتراضات السعر")} : {totalDistanceKm} km × {fmtNum(RATE_PER_KM, lang === "fr" ? "fr" : "en", 2)} €/km + {palletCount} × {fmtNum(RATE_PER_PALLET, lang === "fr" ? "fr" : "en", 2)} € + {L("estimated tolls", "péages estimés", "رسوم تقديرية")} {money(tollCost)}{roundTrip ? ` × 2 ${L("legs (same load assumed on return)", "trajets (même chargement supposé au retour)", "رحلتين (نفس الحمولة مفترضة في العودة)")}` : ""} = {money(totalCost)}. {L("Average speed", "Vitesse moyenne", "السرعة المتوسطة")} {num(avgSpeed)} km/h · {L("loading", "chargement", "تحميل")} {fmtDur(num(loadingMin))} · {L("unloading", "déchargement", "تفريغ")} {fmtDur(num(unloadingMin))}.</p>
           </section>
           <section>
             <h2>{L("Written timeline of the whole plan", "Planning écrit complet", "الجدول المكتوب الكامل")}</h2>
