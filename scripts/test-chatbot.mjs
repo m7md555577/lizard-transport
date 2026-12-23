@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 
 import { GLOSSARY, findGlossaryEntry, glossaryAnswer, searchGlossary } from "../src/lib/glossary.ts";
 import { matchesAny, phraseMatches, tokenize } from "../src/lib/chatMatch.ts";
-import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests, preciseIntent, toolReferralSuggests } from "../src/lib/billemaxIntents.ts";
+import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests, preciseIntent, toolReferralSuggests, parseTripSlots, priceIntent, sourceFor, glossarySource } from "../src/lib/billemaxIntents.ts";
 import {
   BAC_PRO_KB,
   findBacProKnowledge,
@@ -497,6 +497,40 @@ check("topic chips unique", new Set(TOPIC_CHIPS.map((c) => c.label_fr)).size ===
 check("tool referral becomes button", toolReferralSuggests("Utilise le **Calculateur palettes** !").some((x) => x.path?.includes("section=outils")));
 check("glossary no duplicate picking", GLOSSARY.filter((e) => e.id.includes("picking") || e.id === "preparation-commandes").length === 1);
 check("glossary count 75 after dedupe", GLOSSARY.length === 75, `got ${GLOSSARY.length}`);
+
+// ── Phase 3: billemax slot-filling + source line ─────────────────────────
+const slots1 = parseTripSlots("Sarreguemines Lyon 6 palettes prix ?");
+check("slots bare cities + pallets", slots1.origin === "Sarreguemines" && slots1.destination === "Lyon" && slots1.pallets === 6, JSON.stringify(slots1));
+const price1 = priceIntent("Sarreguemines Lyon 6 palettes prix ?", "fr");
+check("price complete -> Voir le calcul prefilled", Boolean(price1) && price1.complete &&
+  price1.suggests[0].label_fr === "Voir le calcul" &&
+  price1.suggests[0].path === "/transport?section=trajet&from=Sarreguemines&to=Lyon&pallets=6");
+check("price invents no amount", Boolean(price1) && !/\d+[.,]\d{2}\s*€/.test(price1.text));
+check("price source outil trajet", price1.source.label.fr === "Outil Trajet");
+const slots2 = parseTripSlots("prix de Metz à Nancy pour 10 palettes");
+check("slots de X à Y", slots2.origin === "Metz" && slots2.destination === "Nancy" && slots2.pallets === 10, JSON.stringify(slots2));
+const slots3 = parseTripSlots("Saint-Avold Le Havre 12 palettes tarif");
+check("slots hyphen + article cities", slots3.origin === "Saint-Avold" && slots3.destination === "Le Havre" && slots3.pallets === 12, JSON.stringify(slots3));
+check("slots arrow", parseTripSlots("prix Sarreguemines -> Lyon").destination === "Lyon");
+check("slots en from/to", parseTripSlots("what is the price from Metz to Lyon, 4 pallets?").pallets === 4);
+const missingPal = priceIntent("prix Sarreguemines -> Lyon", "fr");
+check("missing pallets asks one follow-up", Boolean(missingPal) && !missingPal.complete && missingPal.text.includes("combien de palettes"));
+const missingOrigin = priceIntent("prix pour Lyon 6 palettes", "fr");
+check("missing origin asks departure", Boolean(missingOrigin) && !missingOrigin.complete && missingOrigin.text.includes("ville de départ"));
+const followPal = priceIntent("6 palettes", "fr", missingPal.slots);
+check("follow-up pallets completes", Boolean(followPal) && followPal.complete && followPal.slots.pallets === 6);
+const followCity = priceIntent("Metz", "fr", missingOrigin.slots);
+check("follow-up bare city fills origin", Boolean(followCity) && followCity.complete && followCity.slots.origin === "Metz" && followCity.slots.destination === "Lyon");
+check("generic price/km not hijacked", priceIntent("c'est quoi le prix au km ?", "fr") === null);
+check("non-price topic not hijacked", priceIntent("c'est quoi le PTAC ?", "fr") === null);
+check("source ptac glossaire", sourceFor("c'est quoi le ptac", "masse")?.label.fr === "Glossaire PTAC");
+check("source incoterms article", sourceFor("ddp", "incoterm")?.path === "/blog/incoterms-2020-expliques-simplement");
+check("source trajet outil", sourceFor("prix trajet", "")?.label.fr === "Outil Trajet");
+check("source null unrelated", sourceFor("bonjour", "salut") === null);
+check("glossary source label", glossarySource("PTAC").label.fr === "Glossaire PTAC");
+check("precise answers carry source", cfrCif.source.label.fr === "Article Incoterms" && un1203.source.label.fr === "Section ADR" && ldmPal.source.label.fr === "Outil Palettes / ML");
+check("chatbot wires pending slots + source line",
+  chatbot.includes("pendingSlots") && chatbot.includes("priceIntent") && chatbot.includes("Source sur ce site") && chatbot.includes("quitQuiz"));
 
 // ── Report ───────────────────────────────────────────────────────────────
 console.log(`glossary entries: ${GLOSSARY.length}`);

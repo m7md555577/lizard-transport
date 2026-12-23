@@ -165,7 +165,7 @@ export function looksLikeTopicTypo(message: string): boolean {
 export function preciseIntent(
   message: string,
   lang: BillemaxLang,
-): { text: string; suggests: BillemaxSuggest[] } | null {
+): { text: string; suggests: BillemaxSuggest[]; source: BillemaxSource } | null {
   const tokens = new Set(tokenize(message));
   const has = (...words: string[]) => words.some((w) => tokens.has(w));
 
@@ -183,6 +183,7 @@ export function preciseIntent(
         { label_fr: "Voir le tableau", label_en: "See the table", label_ar: "شوف الجدول", query: "incoterms", path: "/transport?section=incoterms#transport-incoterms" },
         { label_fr: "EXW ou DDP ?", label_en: "EXW or DDP?", label_ar: "EXW لو DDP؟", query: "difference exw ddp" },
       ],
+      source: { label: { fr: "Article Incoterms", en: "Incoterms article", ar: "مقال الإنكوترمز" }, path: "/blog/incoterms-2020-expliques-simplement" },
     };
   }
 
@@ -200,6 +201,7 @@ export function preciseIntent(
         { label_fr: "Section ADR", label_en: "ADR section", label_ar: "قسم ADR", query: "adr", path: "/logistique?section=adr" },
         { label_fr: "Les 9 classes ADR", label_en: "The 9 ADR classes", label_ar: "فئات ADR التسع", query: "adr classes danger" },
       ],
+      source: { label: { fr: "Section ADR", en: "ADR section", ar: "قسم ADR" }, path: "/logistique?section=documents#logistique-documents" },
     };
   }
 
@@ -218,6 +220,7 @@ export function preciseIntent(
         { label_fr: "Calculateur palettes / ML", label_en: "Pallet / LDM calculator", label_ar: "حاسبة المنصات وLDM", query: "outils", path: "/logistique?section=outils" },
         { label_fr: "33 palettes en semi", label_en: "33 pallets in a semi", label_ar: "33 منصة بالمقطورة", query: "combien de palettes semi remorque" },
       ],
+      source: { label: { fr: "Outil Palettes / ML", en: "Pallet / LDM tool", ar: "أداة المنصات وLDM" }, path: "/logistique?section=outils" },
     };
   }
 
@@ -239,4 +242,257 @@ const TOOL_REFERRALS: { keywords: string[]; suggest: BillemaxSuggest }[] = [
 export function toolReferralSuggests(answer: string): BillemaxSuggest[] {
   const lower = answer.toLowerCase();
   return TOOL_REFERRALS.filter((r) => r.keywords.some((k) => lower.includes(k))).map((r) => r.suggest);
+}
+
+/* ------------------------------------------------------------------ */
+/* Source line per answer (Phase 3, item 23): where on this site the  */
+/* answer comes from, as a clickable chip under the bubble.           */
+/* ------------------------------------------------------------------ */
+
+export interface BillemaxSource {
+  label: Record<BillemaxLang, string>;
+  path: string;
+}
+
+const SOURCES: { keywords: string[]; source: BillemaxSource }[] = [
+  { keywords: ["incoterm", "incoterms", "exw", "fca", "fob", "cif", "cfr", "ddp", "dap", "dpu", "fas", "cpt", "cip", "انكوترمز", "إنكوترمز"],
+    source: { label: { fr: "Article Incoterms", en: "Incoterms article", ar: "مقال الإنكوترمز" }, path: "/blog/incoterms-2020-expliques-simplement" } },
+  { keywords: ["adr", "onu", "dangereuses", "hazardous", "خطرة", "الخطرة"],
+    source: { label: { fr: "Section ADR", en: "ADR section", ar: "قسم ADR" }, path: "/logistique?section=documents#logistique-documents" } },
+  { keywords: ["cmr", "lettre de voiture", "document", "documents", "وثائق", "الوثائق"],
+    source: { label: { fr: "Article CMR", en: "CMR article", ar: "مقال CMR" }, path: "/blog/document-cmr-transport-routier" } },
+  { keywords: ["palette", "palettes", "pallet", "pallets", "ldm", "منصة", "منصات"],
+    source: { label: { fr: "Outil Palettes / ML", en: "Pallet / LDM tool", ar: "أداة المنصات وLDM" }, path: "/logistique?section=outils" } },
+  { keywords: ["prix", "cout", "tarif", "price", "cost", "سعر", "تكلفة", "trajet", "distance"],
+    source: { label: { fr: "Outil Trajet", en: "Trip tool", ar: "أداة الرحلة" }, path: "/transport?section=trajet" } },
+  { keywords: ["chauffeur", "driver", "conduite", "repos", "pause", "سائق", "قيادة", "راحة"],
+    source: { label: { fr: "Article temps de conduite", en: "Driving-time article", ar: "مقال أوقات القيادة" }, path: "/blog/temps-de-conduite-et-repos-chauffeur" } },
+  { keywords: ["ptac", "ptra", "charge utile", "masse a vide", "mma"],
+    source: { label: { fr: "Glossaire PTAC", en: "Glossary PTAC", ar: "المسرد PTAC" }, path: "/logistique?section=definitions" } },
+];
+
+/** On-site source for an answer, matched from question + answer, or null. */
+export function sourceFor(message: string, answer: string): BillemaxSource | null {
+  const haystack = `${message} ${answer}`;
+  return SOURCES.find((s) => matchesAny(haystack, s.keywords))?.source ?? null;
+}
+
+/** Source chip for a glossary answer: "Glossaire PTAC", clickable. */
+export function glossarySource(term: string): BillemaxSource {
+  return {
+    label: { fr: `Glossaire ${term}`, en: `Glossary ${term}`, ar: `المسرد ${term}` },
+    path: "/logistique?section=definitions",
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Slot-filling price questions (Phase 3, item 23):                   */
+/* "Sarreguemines Lyon 6 palettes prix ?" -> pre-fill the trip        */
+/* calculator instead of a generic tariff card. No price is invented: */
+/* the user lands on the form and presses "Calculer".                 */
+/* ------------------------------------------------------------------ */
+
+export interface TripSlots {
+  origin?: string;
+  destination?: string;
+  pallets?: number;
+}
+
+export interface PriceIntentResult {
+  text: string;
+  suggests: BillemaxSuggest[];
+  source: BillemaxSource;
+  /** Slots still missing after this message (empty = ready to calculate). */
+  slots: TripSlots;
+  complete: boolean;
+}
+
+const PRICE_WORDS = [
+  "prix", "cout", "tarif", "devis", "combien", "price", "cost", "quote",
+  "how much", "سعر", "تكلفة", "كم يكلف", "بكم",
+];
+
+// Words that are never a city name in these short questions.
+const NOT_CITY = new Set([
+  "prix", "cout", "tarif", "devis", "combien", "price", "cost", "quote",
+  "palette", "palettes", "pallet", "pallets", "transport", "trajet",
+  "livraison", "delivery", "bonjour", "salut", "merci", "hello", "please",
+  "pour", "avec", "sans", "entre", "vers", "depuis", "from", "to", "for",
+  "the", "une", "des", "les", "est", "quel", "quelle", "cest", "quoi",
+]);
+
+const cleanCity = (raw: string): string | undefined => {
+  const words = raw
+    .replace(/[?!.,;:()"]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w && !/^\d+$/.test(w) && !NOT_CITY.has(w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
+  if (!words.length || words.length > 4) return undefined;
+  return words.join(" ");
+};
+
+/** Capitalised words = city candidates. Adjacent capitals are two cities
+ * ("Sarreguemines Lyon"), except articles/saints and particles that belong
+ * to one name ("Le Havre", "Saint Avold", "Vitry-le-François" is one token,
+ * "Châlons en Champagne"). */
+function capitalisedCities(message: string): string[] {
+  const words = message.replace(/[?!.,;:()"]/g, " ").split(/\s+/).filter(Boolean);
+  const cities: string[] = [];
+  let current: string[] = [];
+  const flush = () => { if (current.length) cities.push(current.join(" ")); current = []; };
+  const bare = (w: string) => w.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ'-]/g, "");
+  const isCap = (w: string) => {
+    const b = bare(w);
+    const lower = b.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return /^[A-ZÀ-ÖØ-Þ]/.test(b) && !NOT_CITY.has(lower);
+  };
+  const isParticle = (w: string) =>
+    ["de", "la", "le", "du", "des", "en", "sur", "lès"].includes(bare(w).toLowerCase());
+  for (let i = 0; i < words.length; i++) {
+    const word = bare(words[i]);
+    if (isCap(words[i])) {
+      const prev = current[current.length - 1]?.toLowerCase();
+      const joinsPrevious =
+        current.length > 0 &&
+        (isParticle(current[current.length - 1]) ||
+          ["le", "la", "les", "saint", "sainte"].includes(prev ?? ""));
+      if (current.length && !joinsPrevious) flush();
+      current.push(word);
+    } else if (isParticle(words[i]) && current.length && i + 1 < words.length && isCap(words[i + 1])) {
+      current.push(word);
+    } else {
+      flush();
+    }
+  }
+  flush();
+  return cities.filter((c) => c.length >= 2);
+}
+
+/** Parse origin / destination / pallet count out of a free-text question. */
+export function parseTripSlots(message: string): TripSlots {
+  const slots: TripSlots = {};
+  const palletMatch =
+    message.match(/(\d{1,3})\s*(?:palettes?|pallets?|منصات|منصة)/i) ??
+    message.match(/(?:palettes?|pallets?)\s*[:x]?\s*(\d{1,3})/i);
+  if (palletMatch) {
+    const n = parseInt(palletMatch[1], 10);
+    if (n > 0 && n <= 999) slots.pallets = n;
+  }
+
+  // "X -> Y" / "X → Y"
+  const arrow = message.split(/\s*(?:->|→|=>|➜)\s*/);
+  if (arrow.length === 2) {
+    slots.origin = cleanCity(arrow[0].replace(/.*\b(?:de|from|depuis)\s+/i, ""));
+    slots.destination = cleanCity(arrow[1]);
+    return slots;
+  }
+  // "de X à/vers/pour Y", "from X to Y", "entre X et Y"
+  const deA = message.match(/\b(?:de|from|depuis)\s+(.+?)\s+(?:à|a|vers|pour|to)\s+(.+)/i)
+    ?? message.match(/\bentre\s+(.+?)\s+et\s+(.+)/i);
+  if (deA) {
+    slots.origin = cleanCity(deA[1]);
+    slots.destination = cleanCity(deA[2]);
+    if (slots.origin && slots.destination) return slots;
+    slots.origin = undefined;
+    slots.destination = undefined;
+  }
+  // Bare city names: "Sarreguemines Lyon 6 palettes prix ?"
+  const cities = capitalisedCities(message);
+  if (cities.length >= 2) {
+    slots.origin = cities[0];
+    slots.destination = cities[1];
+  } else if (cities.length === 1) {
+    // One city only: "prix pour Lyon" / "depuis Lyon" tells us its role.
+    if (/\b(?:depuis|de|from)\s+$/i.test(message.slice(0, message.indexOf(cities[0])))) {
+      slots.origin = cities[0];
+    } else {
+      slots.destination = cities[0];
+    }
+  }
+  return slots;
+}
+
+/**
+ * A price question with trip slots. Merges with `pending` slots from the
+ * previous billemax question (slot-filling): when something is missing it
+ * asks ONE short follow-up; when complete it offers "Voir le calcul",
+ * which opens the trip calculator pre-filled. Returns null when the
+ * message is not a price question with at least one slot.
+ */
+export function priceIntent(
+  message: string,
+  lang: BillemaxLang,
+  pending?: TripSlots,
+): PriceIntentResult | null {
+  const parsed = parseTripSlots(message);
+  const hasSlot = Boolean(parsed.origin || parsed.destination || parsed.pallets);
+  const isPrice = matchesAny(message, PRICE_WORDS);
+  // Follow-up turn: pending slots + a reply that fills at least one slot
+  // (a bare city, "6 palettes", …) continues the same question.
+  const isFollowUp = Boolean(pending && hasSlot);
+  if (!isFollowUp && !(isPrice && hasSlot)) return null;
+
+  const slots: TripSlots = { ...pending };
+  if (parsed.origin) slots.origin = parsed.origin;
+  if (parsed.destination) slots.destination = parsed.destination;
+  if (parsed.pallets) slots.pallets = parsed.pallets;
+  // A single bare city in a follow-up fills whichever city slot is empty.
+  if (isFollowUp && !parsed.origin && parsed.destination && pending?.destination && !pending.origin) {
+    slots.origin = parsed.destination;
+    slots.destination = pending.destination;
+  }
+
+  const source: BillemaxSource = {
+    label: { fr: "Outil Trajet", en: "Trip tool", ar: "أداة الرحلة" },
+    path: "/transport?section=trajet",
+  };
+  const known = [
+    slots.origin && slots.destination ? `${slots.origin} → ${slots.destination}` : slots.origin ?? slots.destination,
+    slots.pallets ? `${slots.pallets} palettes` : null,
+  ].filter(Boolean).join(" · ");
+
+  const missing: ("origin" | "destination" | "pallets")[] = [];
+  if (!slots.origin) missing.push("origin");
+  if (!slots.destination) missing.push("destination");
+  if (!slots.pallets) missing.push("pallets");
+
+  if (missing.length) {
+    const ask = missing[0];
+    const question =
+      ask === "origin"
+        ? { fr: "Il me manque la ville de départ : d'où part le camion ?", en: "I still need the departure city: where does the truck leave from?", ar: "ينقصني مدينة الانطلاق: من وين تنطلق الشاحنة؟" }
+        : ask === "destination"
+          ? { fr: "Il me manque la destination : où va le camion ?", en: "I still need the destination: where is the truck going?", ar: "ينقصني الوجهة: لوين رايحة الشاحنة؟" }
+          : { fr: "Et combien de palettes, chef ?", en: "And how many pallets, boss?", ar: "وكم منصة يا مدير؟" };
+    const intro = known
+      ? { fr: `Noté, chef : **${known}**. `, en: `Noted, boss: **${known}**. `, ar: `تمام يا مدير: **${known}**. ` }[lang]
+      : "";
+    return {
+      text: intro + question[lang],
+      suggests: [],
+      source,
+      slots,
+      complete: false,
+    };
+  }
+
+  const path = `/transport?section=trajet&from=${encodeURIComponent(slots.origin!)}&to=${encodeURIComponent(slots.destination!)}&pallets=${slots.pallets}`;
+  const text =
+    lang === "fr"
+      ? `Le chef ne sort pas un prix du chapeau, mais il te prépare le calcul : **${slots.origin} → ${slots.destination}**, **${slots.pallets} palettes**. J'ai rempli le calculateur de trajet avec tes villes et tes palettes — appuie sur « Voir le calcul », vérifie la date de départ, puis lance le calcul pour la distance, le prix estimé et le détail des coûts.`
+      : lang === "ar"
+        ? `المدير ما يخترع سعر من عنده، بس يجهّز لك الحساب: **${slots.origin} ← ${slots.destination}**، **${slots.pallets} منصة**. ملأت حاسبة الرحلة بمدنك ومنصاتك — اضغط «شوف الحساب»، تأكد من تاريخ الانطلاق، ثم احسب لترى المسافة والسعر التقديري وتفاصيل التكاليف.`
+        : `The boss doesn't invent a price, but he sets up the calculation for you: **${slots.origin} → ${slots.destination}**, **${slots.pallets} pallets**. I pre-filled the trip calculator with your cities and pallets — tap "See the calculation", check the departure date, then run it for the distance, estimated price and cost breakdown.`;
+  return {
+    text,
+    suggests: [{
+      label_fr: "Voir le calcul",
+      label_en: "See the calculation",
+      label_ar: "شوف الحساب",
+      query: "voir le calcul trajet",
+      path,
+    }],
+    source,
+    slots,
+    complete: true,
+  };
 }

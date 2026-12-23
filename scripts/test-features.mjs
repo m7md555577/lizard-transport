@@ -11,6 +11,8 @@ import { lieuConvennu, contextWarning, MARITIME_ONLY } from "../src/lib/incoterm
 import { priceBreakdown, missionMinutes } from "../src/lib/tripPrice.ts";
 import { parseCurrentTrip, persistCurrentTrip, loadCurrentTrip } from "../src/lib/trips.ts";
 import { BLOG_ARTICLES, readingTimeMinutes, prevNextArticle, relatedArticles } from "../src/lib/blog.ts";
+import { cnrBreakdown, CNR_DEFAULTS } from "../src/lib/cnr.ts";
+import { palletLayout } from "../src/lib/palletLayout.ts";
 let passed=0;const failures=[];
 const check=(name,ok,detail="")=>ok?passed++:failures.push(`${name} ${detail}`);
 check("corrupted storage -> []",parseSavedTrips("{nope").length===0);
@@ -277,6 +279,46 @@ check("blog categories + reading time",BLOG_ARTICLES.every(a=>["Révision","Mond
  check("invoice no signatures, editable labels",pro2.includes('docId !== "facture"')&&!pro2.includes("Expéditeur (exemple)")&&!pro2.includes("LT-2026-EXEMPLE")&&pro2.includes("setReference"));}
 {const tr2=readFileSync(new URL("../src/pages/Transport.tsx",import.meta.url),"utf8");
  check("trip mission+price lines+copy+persist",tr2.includes("Mission")&&tr2.includes("Péages estimés")&&tr2.includes("Copier le résumé")&&tr2.includes("persistCurrentTrip")&&tr2.includes("loadCurrentTrip"));}
+
+// Phase 3 (items 19, 20, 23)
+// 19. Trinôme CNR: CK + CC + CJ = total, tolls counted once inside CK.
+{const c=cnrBreakdown({distanceKm:500,consumptionL100:28,fuelPriceEur:1.72,tollsEur:60,variablePerKmEur:0.10,driverHourEur:21,driverHours:8,dailyFixedEur:180,days:1,pallets:10,targetMarginPct:10});
+ // fuel 500*28*1.72/100=240.80, variable 50, CK=350.80, CC=168, CJ=180
+ check("cnr CK components",Math.abs(c.fuelEur-240.8)<0.01&&Math.abs(c.variableEur-50)<0.01&&Math.abs(c.ckEur-350.8)<0.01);
+ check("cnr CC/CJ",Math.abs(c.ccEur-168)<0.01&&Math.abs(c.cjEur-180)<0.01);
+ check("cnr components sum to total",Math.abs(c.ckEur+c.ccEur+c.cjEur-c.totalEur)<1e-9&&Math.abs(c.totalEur-698.8)<0.01);
+ check("cnr tolls once in CK only",Math.abs(c.tollsEur-60)<1e-9&&Math.abs(c.totalEur-(240.8+60+50+168+180))<0.01);
+ check("cnr cost per km/pallet",Math.abs(c.costPerKm-698.8/500)<1e-9&&Math.abs(c.costPerPallet-69.88)<0.01);
+ check("cnr advised price margin on price",Math.abs(c.advisedPriceEur-698.8/0.9)<0.01&&Math.abs((c.advisedPriceEur-c.totalEur)/c.advisedPriceEur-0.10)<1e-9);
+ check("cnr pct sum 100",Math.abs(c.ckPct+c.ccPct+c.cjPct-100)<1e-9);
+ const rt=cnrBreakdown({distanceKm:1000,consumptionL100:28,fuelPriceEur:1.72,tollsEur:120,variablePerKmEur:0.10,driverHourEur:21,driverHours:16,dailyFixedEur:180,days:2,pallets:20,targetMarginPct:10});
+ check("cnr round trip doubles variable terms",Math.abs(rt.totalEur-2*c.totalEur)<0.01&&Math.abs(rt.costPerKm-c.costPerKm)<1e-9);
+ check("cnr zero guards",cnrBreakdown({distanceKm:0,consumptionL100:28,fuelPriceEur:1.72,tollsEur:0,variablePerKmEur:0.1,driverHourEur:21,driverHours:0,dailyFixedEur:180,days:0,pallets:0,targetMarginPct:10}).totalEur===0);
+ check("cnr defaults realistic",CNR_DEFAULTS.consumptionL100===28&&CNR_DEFAULTS.driverHourEur===21&&CNR_DEFAULTS.dailyFixedEur===180&&CNR_DEFAULTS.targetMarginPct===10);}
+{const pro3=readFileSync(new URL("../src/pages/Pro.tsx",import.meta.url),"utf8");
+ check("cnr ui trinome + marge cible + copy report",pro3.includes("Trinôme CNR : CK + CC + CJ")&&pro3.includes("Marge cible")&&pro3.includes("Prix de vente conseillé")&&pro3.includes("Copier le rapport")&&pro3.includes("Valeurs par défaut à ajuster"));
+ const tr3=readFileSync(new URL("../src/pages/Transport.tsx",import.meta.url),"utf8");
+ check("cnr prefilled pallets+days, billemax prefill params",tr3.includes("initialPallets={route ? palletCount * legCount")&&tr3.includes("initialDays=")&&tr3.includes('params.get("from")')&&tr3.includes('params.get("pallets")'));}
+// 20. Pallet layout: 33 EUR places, fill %, non-placés, rotation.
+{const eur=palletLayout(1.2,0.8,16);
+ check("layout EUR 33 places 3 across 11 rows",eur.capacity===33&&eur.perRow===3&&eur.rows===11);
+ check("layout EUR 0,40 LDM/pallet",Math.abs(eur.ldmPerPallet-0.4)<1e-9&&Math.abs(eur.ldmUsed-6.4)<1e-9);
+ check("layout fill places+ldm",Math.abs(eur.fillPlacesPct-16/33*100)<1e-9&&Math.abs(eur.fillLdmPct-6.4/13.6*100)<1e-9);
+ check("layout EUR no rotation note (still 0,40)",eur.rotation===null);
+ const full=palletLayout(1.2,0.8,33);
+ check("layout full 33 = 13,2 LDM",full.placed===33&&full.unplaced===0&&Math.abs(full.ldmUsed-13.2)<1e-9&&Math.abs(full.fillPlacesPct-100)<1e-9);
+ const over=palletLayout(1.2,0.8,40);
+ check("layout over capacity non-placés",over.placed===33&&over.unplaced===7);
+ const uk=palletLayout(1.2,1.0,10);
+ check("layout UK 22 places 0,60 LDM",uk.capacity===22&&Math.abs(uk.ldmPerPallet-0.6)<1e-9);
+ check("layout UK rotation saves LDM",uk.rotation!==null&&Math.abs(uk.rotation.ldmPerPallet-0.5)<1e-9&&uk.rotation.capacity===26);
+ const half=palletLayout(0.8,0.6,68);
+ check("layout demi-EUR 68 places",half.capacity===68&&half.placed===68);
+ check("layout zero pallets",palletLayout(1.2,0.8,0).placed===0);}
+{const ldm3=readFileSync(new URL("../src/components/LdmCalc.tsx",import.meta.url),"utf8");
+ check("layout ui vue dessus + non placées + copy",ldm3.includes("vue dessus")&&ldm3.includes("non placée")&&ldm3.includes("Copier le rapport")&&ldm3.includes("palletLayout"));
+ const co23=readFileSync(new URL("../src/components/Co2Calc.tsx",import.meta.url),"utf8");
+ check("co2 copy report shared component",co23.includes("CopyReportButton")&&co23.includes("Copier le rapport"));}
 
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);

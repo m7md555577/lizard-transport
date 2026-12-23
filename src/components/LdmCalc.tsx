@@ -2,6 +2,8 @@ import { useState, useMemo } from "react";
 import { useApp } from "@/context/AppContext";
 import { ArrowRight, Info } from "lucide-react";
 import { fmtNum } from "@/lib/format";
+import { palletLayout } from "@/lib/palletLayout";
+import CopyReportButton from "@/components/CopyReportButton";
 
 const PALLET_TYPES = [
   { key: "eur",   label: "EUR / EPAL (120×80 cm)",  lM: 1.2, wM: 0.8, weightKg: 25 },
@@ -78,6 +80,19 @@ export default function LdmCalc() {
 
     return { n, ldmTotal, ldmPerPallet, perRow, volTotal, totalKg, cargoKg, emptyPalletKg, maxPallets, maxLdm, maxVol, ldmPct, weightPct, volPct, fits, freightClass };
   }, [palletKey, pallets, layers, height, cargoWeightPerPallet, pL, pW, palletType]);
+
+  // Top-down trailer plan (vue dessus): floor places, filled / empty.
+  const layout = palletLayout(pL, pW, result.n);
+  const fmtL = (v: number, d = 2) => fmtNum(v, lang === "fr" ? "fr" : "en", d);
+  const report = [
+    L("Pallet / LDM report — Lazard Transport", "Rapport palettes / ML — Lazard Transport"),
+    `${L("Pallets", "Palettes")} : ${result.n} × ${palletType.label}`,
+    `LDM : ${fmtL(result.ldmTotal)} ML (${fmtL(result.ldmPerPallet)} ML/${L("pallet", "palette")}, ${result.perRow} ${L("per row", "par rangée")})`,
+    `${L("Trailer fill", "Remplissage remorque")} : ${layout.placed}/${layout.capacity} ${L("places", "places")} (${fmtL(layout.fillPlacesPct, 0)} %) · ${fmtL(layout.ldmUsed)} / 13,6 ML (${fmtL(layout.fillLdmPct, 0)} %)`,
+    ...(layout.unplaced > 0 ? [`${L("Not placed (over capacity)", "Non placées (dépassement)")} : ${layout.unplaced}`] : []),
+    `${L("Weight", "Poids")} : ${fmtNum(result.totalKg, lang === "fr" ? "fr" : "en")} kg (${L("cargo", "marchandise")} ${fmtNum(result.cargoKg, lang === "fr" ? "fr" : "en")} kg + ${L("empty pallets", "palettes vides")} ${fmtNum(result.emptyPalletKg, lang === "fr" ? "fr" : "en")} kg)`,
+    `${L("Volume", "Volume")} : ${fmtL(result.volTotal, 1)} m³ · ${result.freightClass}`,
+  ].join("\n");
 
   const bar = (pct: number, label: string, color: string) => (
     <div>
@@ -193,6 +208,63 @@ export default function LdmCalc() {
             {bar(result.volPct, `${L("Volume", "Volume")} — ${fmtNum(result.volTotal, lang === "fr" ? "fr" : "en", 1)} / ${fmtNum(TRAILER_L * TRAILER_W * TRAILER_H, lang === "fr" ? "fr" : "en", 0)} m³`, result.volPct > 90 ? "bg-amber-500" : "bg-amber-500")}
           </div>
         </div>
+      </div>
+
+      {/* Top-down trailer layout */}
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-bold text-[#1e3a8a] dark:text-blue-300">
+            {L("Trailer layout (top view)", "Plan de chargement (vue dessus)")}
+          </h3>
+          <CopyReportButton
+            report={report}
+            label={L("Copy the report", "Copier le rapport")}
+            copiedLabel={L("Copied!", "Copié !")}
+          />
+        </div>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          {L(`Semi-trailer 13.6 m × 2.4 m — ${layout.capacity} floor places (${layout.rows} rows × ${layout.perRow} across). Cab at the left.`,
+             `Semi-remorque 13,6 m × 2,4 m — ${layout.capacity} places au sol (${layout.rows} rangées × ${layout.perRow} de large). Cabine à gauche.`)}
+        </p>
+        <div className="mt-3 overflow-x-auto rounded-xl border-2 border-[#162c66] bg-[#e6f0ff]/50 p-2 dark:border-[#f4c06a]/60 dark:bg-[#162c66]/30" dir="ltr">
+          <div className="flex min-w-[520px] items-stretch gap-2">
+            <div className="flex w-10 shrink-0 items-center justify-center rounded-lg bg-[#162c66] text-[10px] font-black uppercase tracking-wide text-white [writing-mode:vertical-rl]">
+              {L("Cab", "Cabine")}
+            </div>
+            <div className="grid flex-1 gap-1" style={{ gridTemplateColumns: `repeat(${layout.rows}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${layout.perRow}, minmax(0, 1fr))`, gridAutoFlow: "column" }}
+              role="img" aria-label={L(`${layout.placed} of ${layout.capacity} places filled`, `${layout.placed} places remplies sur ${layout.capacity}`)}>
+              {Array.from({ length: layout.capacity }, (_, i) => {
+                const filled = i < layout.placed;
+                return (
+                  <div key={i}
+                    className={`flex items-center justify-center rounded-[4px] text-[10px] font-bold ${filled ? "bg-[#1e3a8a] text-white dark:bg-[#f39c12] dark:text-[#0f172a]" : "border border-dashed border-slate-300 text-slate-400 dark:border-slate-600"}`}
+                    style={{ aspectRatio: `${pL} / ${pW}` }}>
+                    {filled ? i + 1 : ""}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <span><strong className="text-[#162c66] dark:text-[#f4c06a]">{layout.placed}/{layout.capacity}</strong> {L("places filled", "places remplies")} ({fmtL(layout.fillPlacesPct, 0)} %)</span>
+          <span><strong className="text-[#162c66] dark:text-[#f4c06a]">{fmtL(layout.ldmUsed)} / 13,6 ML</strong> ({fmtL(layout.fillLdmPct, 0)} %)</span>
+          {layout.unplaced > 0 && (
+            <span className="font-bold text-amber-600 dark:text-amber-400">
+              {layout.unplaced} {L("pallet(s) not placed — over capacity, a second trailer or groupage is needed.", "palette(s) non placée(s) — dépassement, une deuxième remorque ou du groupage est nécessaire.")}
+            </span>
+          )}
+        </div>
+        {layout.rotation && (
+          <p className="mt-2 rounded-xl bg-[#fef3c7] px-4 py-2.5 text-sm text-[#92400e] dark:bg-amber-900/30 dark:text-amber-200">
+            {L(`Tip: turning these pallets 90° would use ${fmtL(layout.rotation.ldmPerPallet)} LDM/pallet instead of ${fmtL(layout.ldmPerPallet)} (${layout.rotation.capacity} places instead of ${layout.capacity}).`,
+               `Astuce : en tournant ces palettes à 90°, on passerait à ${fmtL(layout.rotation.ldmPerPallet)} ML/palette au lieu de ${fmtL(layout.ldmPerPallet)} (${layout.rotation.capacity} places au lieu de ${layout.capacity}).`)}
+          </p>
+        )}
+        <p className="mt-2 text-xs text-slate-400">
+          {L("Floor plan only: stacking (gerbage) and weight distribution are not shown. EUR pallet stays 0.40 LDM.",
+             "Plan au sol uniquement : le gerbage et la répartition des masses ne sont pas représentés. La palette EUR reste à 0,40 ML.")}
+        </p>
       </div>
 
       {/* Reference table */}

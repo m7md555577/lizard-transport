@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useApp } from "@/context/AppContext";
 import { Leaf, TrendingDown, Info } from "lucide-react";
 import { fmtNum, fmtEur } from "@/lib/format";
+import CopyReportButton from "@/components/CopyReportButton";
 
 interface Mode {
   key: string;
@@ -122,6 +123,20 @@ export default function Co2Calc() {
             </p>
           </div>
         )}
+      </div>
+
+      <div>
+        <CopyReportButton
+          report={[
+            L("CO₂ report — Lazard Transport", "Rapport CO₂ — Lazard Transport"),
+            `${L("Mode", "Mode")} : ${L(primary.label_en, primary.label_fr)}`,
+            `${L("Distance", "Distance")} : ${fmtNum(parseFloat(distanceKm) || 0, lang === "fr" ? "fr" : "en")} km · ${L("cargo", "marchandise")} ${fmtNum(parseFloat(weightT) || 0, lang === "fr" ? "fr" : "en", 1)} t`,
+            `CO₂ : ${primary.co2Kg >= 1000 ? `${fmtNum(primary.co2T, lang === "fr" ? "fr" : "en", 2)} t` : `${fmtNum(primary.co2Kg, lang === "fr" ? "fr" : "en", 1)} kg`} (${primary.co2PerTKm * 1000} g CO₂/t·km)`,
+            `${L("Offset cost", "Coût de compensation")} : ${fmtEur(primary.offsetEur, lang === "fr" ? "fr" : "en", 0)} · ${L("trees (1 year)", "arbres (1 an)")} : ${Math.ceil(primary.trees)} · ${L("car equivalent", "équivalent voiture")} : ${fmtNum(Math.round(primary.carKm), lang === "fr" ? "fr" : "en")} km`,
+          ].join("\n")}
+          label={L("Copy the report", "Copier le rapport")}
+          copiedLabel={L("Copied!", "Copié !")}
+        />
       </div>
 
       {/* Comparison table */}

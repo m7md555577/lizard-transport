@@ -8,6 +8,8 @@ import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useApp } from "@/context/AppContext";
 import { optimiseTour, tripProfit, dueStatus, type TourStop } from "@/lib/pro";
+import { cnrBreakdown, CNR_DEFAULTS } from "@/lib/cnr";
+import CopyReportButton from "@/components/CopyReportButton";
 
 type Lang = "en" | "fr" | "ar";
 const pick = (lang: Lang, en: string, fr: string, ar: string) =>
@@ -517,51 +519,119 @@ function Flotte({ lang }: { lang: Lang }) {
 
 /* ----------------------- 5. Rentabilité ---------------------------- */
 
-function Rentabilite({ lang, initialDistanceKm, initialPriceEur, initialHours, initialTollsEur }: {
+function Rentabilite({ lang, initialDistanceKm, initialPriceEur, initialHours, initialTollsEur, initialPallets, initialDays }: {
   lang: Lang; initialDistanceKm?: number; initialPriceEur?: number;
   initialHours?: number; initialTollsEur?: number;
+  initialPallets?: number; initialDays?: number;
 }) {
   const fromTrip = Boolean(initialDistanceKm && initialDistanceKm > 0);
   const [distance, setDistance] = useState(fromTrip ? initialDistanceKm! : 420);
-  const [consumption, setConsumption] = useState(28);
-  const [fuelPrice, setFuelPrice] = useState(1.72);
+  const [consumption, setConsumption] = useState(CNR_DEFAULTS.consumptionL100);
+  const [fuelPrice, setFuelPrice] = useState(CNR_DEFAULTS.fuelPriceEur);
   // From a calculated trip: tolls estimated from distance (0,12 €/km),
   // driver hours = driving + loading/unloading. Both stay editable.
+  // Tolls enter the trinôme once, inside CK — never counted twice.
   const [tolls, setTolls] = useState(initialTollsEur !== undefined ? initialTollsEur : 64);
-  const [wage, setWage] = useState(16);
+  const [variablePerKm, setVariablePerKm] = useState(CNR_DEFAULTS.variablePerKmEur);
+  const [wage, setWage] = useState(CNR_DEFAULTS.driverHourEur);
   const [hours, setHours] = useState(initialHours !== undefined && initialHours > 0 ? initialHours : 7.5);
-  const [other, setOther] = useState(35);
+  const [dailyFixed, setDailyFixed] = useState(CNR_DEFAULTS.dailyFixedEur);
+  const [days, setDays] = useState(initialDays !== undefined && initialDays > 0 ? initialDays : 1);
+  const [pallets, setPallets] = useState(initialPallets !== undefined && initialPallets > 0 ? initialPallets : 12);
+  const [targetMargin, setTargetMargin] = useState(CNR_DEFAULTS.targetMarginPct);
   const [price, setPrice] = useState(initialPriceEur && initialPriceEur > 0 ? Math.round(initialPriceEur) : 780);
+
+  // Trinôme CNR: CK (kilométrique) + CC (conducteur) + CJ (journalier).
+  const cnr = cnrBreakdown({
+    distanceKm: distance, consumptionL100: consumption, fuelPriceEur: fuelPrice,
+    tollsEur: tolls, variablePerKmEur: variablePerKm,
+    driverHourEur: wage, driverHours: hours,
+    dailyFixedEur: dailyFixed, days, pallets, targetMarginPct: targetMargin,
+  });
+  // Net profit vs the price charged, on the same CNR total cost:
+  // tripProfit's "other" carries pneumatiques/entretien + CJ so its total
+  // is exactly CK + CC + CJ (fuel + tolls + wage + other).
   const r = tripProfit({
     distanceKm: distance, consumptionL100: consumption, fuelPriceEur: fuelPrice,
-    tollsEur: tolls, wageEurPerHour: wage, hours, otherEur: other, priceChargedEur: price,
+    tollsEur: tolls, wageEurPerHour: wage, hours,
+    otherEur: cnr.variableEur + cnr.cjEur, priceChargedEur: price,
   });
-  const parts = [
-    { label: pick(lang, "Fuel", "Carburant", "الوقود"), value: r.fuelEur, color: "#1e3a8a" },
-    { label: pick(lang, "Driver wage", "Salaire chauffeur", "أجر السائق"), value: r.wageEur, color: "#f39c12" },
-    { label: pick(lang, "Tolls", "Péages", "رسوم الطريق"), value: tolls, color: "#64748b" },
-    { label: pick(lang, "Other costs", "Autres frais", "تكاليف أخرى"), value: other, color: "#94a3b8" },
+  const terms = [
+    {
+      code: "CK", color: "#1e3a8a", value: cnr.ckEur, pct: cnr.ckPct,
+      title: pick(lang, "Kilometre cost", "Coût kilométrique", "التكلفة الكيلومترية"),
+      explain: pick(lang, "Grows with every kilometre driven.", "Augmente à chaque kilomètre roulé.", "تزيد مع كل كيلومتر."),
+      lines: [
+        [pick(lang, "Fuel", "Carburant", "الوقود"), cnr.fuelEur],
+        [pick(lang, "Tolls (once, here)", "Péages (une seule fois, ici)", "رسوم الطريق (مرة واحدة، هنا)"), cnr.tollsEur],
+        [pick(lang, "Tyres + variable maintenance", "Pneumatiques + entretien variable", "إطارات + صيانة متغيرة"), cnr.variableEur],
+      ] as [string, number][],
+    },
+    {
+      code: "CC", color: "#f39c12", value: cnr.ccEur, pct: cnr.ccPct,
+      title: pick(lang, "Driver cost", "Coût conducteur", "تكلفة السائق"),
+      explain: pick(lang, "Salary + charges × service hours (driving + loading/unloading).", "Salaire + charges × heures de service (conduite + chargement/déchargement).", "الأجر + الأعباء × ساعات الخدمة (قيادة + تحميل/تفريغ)."),
+      lines: [
+        [`${fmt(wage, 2)} €/h × ${fmt(hours, 1)} h`, cnr.ccEur],
+      ] as [string, number][],
+    },
+    {
+      code: "CJ", color: "#94a3b8", value: cnr.cjEur, pct: cnr.cjPct,
+      title: pick(lang, "Daily fixed cost", "Coût journalier (fixes)", "التكلفة اليومية الثابتة"),
+      explain: pick(lang, "Vehicle, insurance and structure, paid every day the truck is committed.", "Véhicule, assurance et structure, payés chaque jour d'engagement du camion.", "المركبة والتأمين والهيكل، تُدفع كل يوم التزام."),
+      lines: [
+        [`${fmt(dailyFixed)} €/${pick(lang, "day", "jour", "يوم")} × ${fmt(days, days % 1 ? 1 : 0)} ${pick(lang, "day(s)", "jour(s)", "يوم")}`, cnr.cjEur],
+      ] as [string, number][],
+    },
   ];
   const positive = r.netEur >= 0;
+  const report = [
+    pick(lang, "CNR cost breakdown (CK + CC + CJ) — Lazard Transport", "Coût de revient trinôme CNR (CK + CC + CJ) — Lazard Transport", "تفكيك تكلفة CNR (CK + CC + CJ) — Lazard Transport"),
+    `${pick(lang, "Distance", "Distance", "المسافة")} : ${fmt(distance)} km · ${fmt(pallets)} ${pick(lang, "pallets", "palettes", "منصة")} · ${fmt(hours, 1)} h · ${fmt(days, days % 1 ? 1 : 0)} ${pick(lang, "day(s)", "jour(s)", "يوم")}`,
+    `CK ${pick(lang, "kilometre", "kilométrique", "كيلومتري")} : ${fmt(cnr.ckEur, 2)} € (${pick(lang, "fuel", "carburant", "وقود")} ${fmt(cnr.fuelEur, 2)} € + ${pick(lang, "tolls", "péages", "رسوم")} ${fmt(cnr.tollsEur, 2)} € + ${pick(lang, "tyres/maintenance", "pneus/entretien", "إطارات/صيانة")} ${fmt(cnr.variableEur, 2)} €)`,
+    `CC ${pick(lang, "driver", "conducteur", "سائق")} : ${fmt(cnr.ccEur, 2)} €`,
+    `CJ ${pick(lang, "daily fixed", "journalier", "يومي")} : ${fmt(cnr.cjEur, 2)} €`,
+    `${pick(lang, "Total cost", "Coût total", "التكلفة الكلية")} : ${fmt(cnr.totalEur, 2)} € · ${fmt(cnr.costPerKm, 2)} €/km · ${fmt(cnr.costPerPallet, 2)} €/${pick(lang, "pallet", "palette", "منصة")}`,
+    `${pick(lang, "Advised selling price", "Prix de vente conseillé", "سعر البيع المقترح")} (${pick(lang, "target margin", "marge cible", "الهامش المستهدف")} ${fmt(targetMargin)} %) : ${fmt(cnr.advisedPriceEur, 2)} €`,
+  ].join("\n");
+  const groupHead = (code: string, title: string) => (
+    <p className="col-span-2 mt-1 flex items-center gap-2 text-xs font-black uppercase tracking-wide text-[#162c66] dark:text-[#f4c06a]">
+      <span className="rounded bg-[#162c66] px-1.5 py-0.5 text-white dark:bg-[#f39c12] dark:text-[#0f172a]">{code}</span>{title}
+    </p>
+  );
   return (
     <div className="grid gap-5 lg:grid-cols-5">
-      <Card className="lg:col-span-2" title={pick(lang, "Trip inputs", "Données du trajet", "بيانات الرحلة")}>
+      <Card className="lg:col-span-2" title={pick(lang, "Trip inputs — CNR trinôme", "Données du trajet — trinôme CNR", "بيانات الرحلة — ثلاثية CNR")}>
         <div className="grid grid-cols-2 gap-4">
           <NumField label={pick(lang, "Distance", "Distance", "المسافة")} value={distance} onChange={setDistance} suffix="km" />
+          <NumField label={pick(lang, "Pallets carried", "Palettes transportées", "المنصات المنقولة")} value={pallets} onChange={setPallets} suffix="pal." />
+          {groupHead("CK", pick(lang, "Kilometre cost", "Coût kilométrique", "التكلفة الكيلومترية"))}
           <NumField label={pick(lang, "Consumption", "Consommation", "الاستهلاك")} value={consumption} onChange={setConsumption} suffix="L/100" />
           <NumField label={pick(lang, "Fuel price", "Prix du carburant", "سعر الوقود")} value={fuelPrice} onChange={setFuelPrice} suffix="€/L" step={0.01} />
-          <NumField label={pick(lang, "Tolls", "Péages", "رسوم الطريق")} value={tolls} onChange={setTolls} suffix="€" />
-          <NumField label={pick(lang, "Driver wage", "Salaire chauffeur", "أجر السائق")} value={wage} onChange={setWage} suffix="€/h" step={0.5} />
-          <NumField label={pick(lang, "Hours", "Heures", "الساعات")} value={hours} onChange={setHours} suffix="h" step={0.5} />
-          <NumField label={pick(lang, "Other costs", "Autres frais", "تكاليف أخرى")} value={other} onChange={setOther} suffix="€" />
+          <NumField label={pick(lang, "Tolls (whole trip)", "Péages (trajet entier)", "رسوم الطريق (الرحلة كاملة)")} value={tolls} onChange={setTolls} suffix="€" />
+          <NumField label={pick(lang, "Tyres + maintenance", "Pneus + entretien variable", "إطارات + صيانة")} value={variablePerKm} onChange={setVariablePerKm} suffix="€/km" step={0.01} />
+          {groupHead("CC", pick(lang, "Driver cost", "Coût conducteur", "تكلفة السائق"))}
+          <NumField label={pick(lang, "Driver salary + charges", "Conducteur salaire + charges", "السائق أجر + أعباء")} value={wage} onChange={setWage} suffix="€/h" step={0.5} />
+          <NumField label={pick(lang, "Service hours", "Heures de service", "ساعات الخدمة")} value={hours} onChange={setHours} suffix="h" step={0.5} />
+          {groupHead("CJ", pick(lang, "Daily fixed cost", "Coût journalier (fixes)", "التكلفة اليومية الثابتة"))}
+          <NumField label={pick(lang, "Vehicle + insurance + structure", "Véhicule + assurance + structure", "مركبة + تأمين + هيكل")} value={dailyFixed} onChange={setDailyFixed} suffix="€/j" step={5} />
+          <NumField label={pick(lang, "Mission days", "Jours de mission", "أيام المهمة")} value={days} onChange={setDays} suffix="j" step={0.5} />
+          {groupHead("€", pick(lang, "Selling price", "Prix de vente", "سعر البيع"))}
+          <NumField label={pick(lang, "Target margin", "Marge cible", "الهامش المستهدف")} value={targetMargin} onChange={setTargetMargin} suffix="%" step={1} />
           <NumField label={pick(lang, "Price charged", "Prix facturé au client", "السعر للزبون")} value={price} onChange={setPrice} suffix="€" step={10} />
         </div>
+        <p className="mt-3 text-xs text-[#64748b] dark:text-[#94a3b8]">
+          {pick(lang,
+            "Default values to adjust (40 t semi): 28 L/100 km, fuel 1.72 €/L, tyres + maintenance 0.10 €/km, driver 21 €/h charges included, fixed costs 180 €/day, target margin 10 % of the selling price.",
+            "Valeurs par défaut à ajuster (semi 40 t) : 28 L/100 km, carburant 1,72 €/L, pneus + entretien 0,10 €/km, conducteur 21 €/h charges comprises, fixes 180 €/jour, marge cible 10 % du prix de vente.",
+            "قيم افتراضية قابلة للتعديل (مقطورة 40 طن): 28 لتر/100 كم، وقود 1,72 €/لتر، إطارات + صيانة 0,10 €/كم، سائق 21 €/ساعة شامل الأعباء، ثابت 180 €/يوم، هامش مستهدف 10٪ من سعر البيع.")}
+        </p>
         {fromTrip && (
-          <p className="mt-3 text-xs text-[#64748b] dark:text-[#94a3b8]">
+          <p className="mt-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
             {pick(lang,
-              `From your trip: hours = driving + loading/unloading (${fmt(hours, 1)} h), tolls estimated at 0.12 €/km — adjust to the real tolls (à saisir). Price rounded to the nearest euro${initialPriceEur ? ` (${fmt(initialPriceEur, 2)} € → ${fmt(Math.round(initialPriceEur))} €)` : ""}.`,
-              `Depuis votre trajet : heures = conduite + chargement/déchargement (${fmt(hours, 1)} h), péages estimés à 0,12 €/km — à ajuster selon les péages réels (à saisir). Prix arrondi à l'euro${initialPriceEur ? ` (${fmt(initialPriceEur, 2)} € → ${fmt(Math.round(initialPriceEur))} €)` : ""}.`,
-              `من رحلتك: الساعات = قيادة + تحميل/تفريغ (${fmt(hours, 1)} س)، رسوم الطريق مقدّرة بـ0,12 €/كم — عدّلها حسب الرسوم الحقيقية. السعر مقرّب لأقرب يورو.`)}
+              `From your trip: distance, pallets, service hours (driving + loading/unloading, ${fmt(hours, 1)} h), mission days and tolls estimated at 0.12 €/km are pre-filled — adjust the tolls to the real amount. Price rounded to the nearest euro${initialPriceEur ? ` (${fmt(initialPriceEur, 2)} € → ${fmt(Math.round(initialPriceEur))} €)` : ""}.`,
+              `Depuis votre trajet : distance, palettes, heures de service (conduite + chargement/déchargement, ${fmt(hours, 1)} h), jours de mission et péages estimés à 0,12 €/km sont pré-remplis — ajustez les péages au montant réel. Prix arrondi à l'euro${initialPriceEur ? ` (${fmt(initialPriceEur, 2)} € → ${fmt(Math.round(initialPriceEur))} €)` : ""}.`,
+              `من رحلتك: المسافة والمنصات وساعات الخدمة (قيادة + تحميل/تفريغ، ${fmt(hours, 1)} س) وأيام المهمة ورسوم الطريق المقدّرة بـ0,12 €/كم مملوءة مسبقًا — عدّل الرسوم حسب المبلغ الحقيقي.`)}
           </p>
         )}
       </Card>
@@ -573,37 +643,65 @@ function Rentabilite({ lang, initialDistanceKm, initialPriceEur, initialHours, i
           <p className="mt-1 text-4xl font-bold">{positive ? "+" : ""}{fmt(r.netEur, 2)} €</p>
           <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm opacity-90">
             <span>{pick(lang, "Margin", "Marge", "الهامش")} : <strong>{fmt(r.marginPct, 1)} %</strong></span>
-            <span>{pick(lang, "Cost per km", "Coût au km", "التكلفة للكم")} : <strong>{fmt(r.costPerKm, 2)} €/km</strong></span>
             <span>{pick(lang, "Break-even price", "Prix d'équilibre", "سعر التعادل")} : <strong>{fmt(r.breakEvenEur, 2)} €</strong></span>
           </p>
         </div>
-        <Card title={pick(lang, "Cost breakdown", "Détail des coûts", "تفاصيل التكاليف")}>
-          <div className="flex h-5 w-full overflow-hidden rounded-full" role="img" aria-label={pick(lang, "Cost breakdown bar", "Barre de répartition des coûts", "شريط توزيع التكاليف")}>
-            {parts.map(p => (
-              <div key={p.label} style={{ width: `${r.totalCostEur ? (p.value / r.totalCostEur) * 100 : 0}%`, background: p.color }} />
+        <Card title={pick(lang, "CNR trinôme: CK + CC + CJ", "Trinôme CNR : CK + CC + CJ", "ثلاثية CNR: ‏CK + CC + CJ")}>
+          <div className="flex h-5 w-full overflow-hidden rounded-full" role="img" aria-label={pick(lang, "CK CC CJ stacked bar", "Barre empilée CK CC CJ", "شريط CK CC CJ")}>
+            {terms.map(t => (
+              <div key={t.code} style={{ width: `${cnr.totalEur ? (t.value / cnr.totalEur) * 100 : 0}%`, background: t.color }} />
             ))}
           </div>
-          <ul className="mt-4 space-y-2 text-sm">
-            {parts.map(p => (
-              <li key={p.label} className="flex items-center justify-between">
-                <span className="flex items-center gap-2"><span className="h-3 w-3 rounded" style={{ background: p.color }} />{p.label}</span>
-                <strong>{fmt(p.value, 2)} €</strong>
-              </li>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {terms.map(t => (
+              <div key={t.code} className="rounded-xl bg-[#f8fafc] p-3 ring-1 ring-[#e2e8f0] dark:bg-[#0f1117] dark:ring-[#334155]">
+                <p className="flex items-center gap-2 text-sm font-black text-[#162c66] dark:text-[#f4c06a]">
+                  <span className="h-3 w-3 rounded" style={{ background: t.color }} />
+                  {t.code} · {t.title}
+                </p>
+                <p className="mt-1 text-xl font-bold">{fmt(t.value, 2)} € <span className="text-sm font-semibold text-[#64748b]">({fmt(t.pct, 0)} %)</span></p>
+                <p className="mt-1 text-xs leading-snug text-[#64748b] dark:text-[#94a3b8]">{t.explain}</p>
+                <ul className="mt-2 space-y-1 border-t border-[#e2e8f0] pt-2 text-xs dark:border-[#334155]">
+                  {t.lines.map(([label, value]) => (
+                    <li key={label} className="flex items-baseline justify-between gap-2">
+                      <span className="text-[#475569] dark:text-[#cbd5e1]">{label}</span>
+                      <strong className="shrink-0">{fmt(value, 2)} €</strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-            <li className="flex items-center justify-between border-t border-[#e2e8f0] pt-2 dark:border-[#334155]">
-              <span className="font-bold">{pick(lang, "Total cost", "Coût total", "التكلفة الكلية")}</span>
-              <strong>{fmt(r.totalCostEur, 2)} €</strong>
-            </li>
-          </ul>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { label: pick(lang, "Total cost (CK+CC+CJ)", "Coût total (CK+CC+CJ)", "التكلفة الكلية"), value: `${fmt(cnr.totalEur, 2)} €` },
+              { label: pick(lang, "Cost per km", "Coût au km", "التكلفة للكم"), value: `${fmt(cnr.costPerKm, 2)} €/km` },
+              { label: pick(lang, "Cost per pallet", "Coût par palette", "التكلفة للمنصة"), value: `${fmt(cnr.costPerPallet, 2)} €` },
+              { label: `${pick(lang, "Advised price", "Prix de vente conseillé", "سعر البيع المقترح")} (${fmt(targetMargin)} %)`, value: `${fmt(cnr.advisedPriceEur, 2)} €` },
+            ].map(k => (
+              <div key={k.label} className="rounded-xl bg-[#e6f0ff] p-3 text-center dark:bg-[#162c66]/50">
+                <p className="text-lg font-black text-[#162c66] dark:text-[#f4c06a]">{k.value}</p>
+                <p className="mt-0.5 text-[11px] font-semibold text-[#475569] dark:text-[#cbd5e1]">{k.label}</p>
+              </div>
+            ))}
+          </div>
           <p className="mt-3 text-sm text-[#64748b] dark:text-[#94a3b8]">
+            {pick(lang,
+              "Advised price = total cost ÷ (1 − target margin): the margin kept is that share of the selling price. Tolls are counted once, inside CK.",
+              "Prix conseillé = coût total ÷ (1 − marge cible) : la marge gardée vaut cette part du prix de vente. Les péages sont comptés une seule fois, dans CK.",
+              "السعر المقترح = التكلفة الكلية ÷ (1 − الهامش المستهدف): الهامش المحفوظ هو تلك الحصة من سعر البيع. رسوم الطريق تُحسب مرة واحدة داخل CK.")}
+            {" "}
             {positive
-              ? pick(lang, "The price covers all costs. Below the break-even price, the trip loses money.",
-                  "Le prix couvre tous les coûts. Sous le prix d'équilibre, le trajet perd de l'argent.",
-                  "السعر يغطي كل التكاليف. تحت سعر التعادل تخسر الرحلة.")
-              : pick(lang, "Warning: at this price the trip loses money. Raise the price or cut a cost.",
-                  "Attention : à ce prix, le trajet perd de l'argent. Augmentez le prix ou réduisez un coût.",
-                  "انتبه: بهذا السعر تخسر الرحلة. ارفع السعر أو قلّل تكلفة.")}
+              ? pick(lang, "The price charged covers all costs.", "Le prix facturé couvre tous les coûts.", "السعر للزبون يغطي كل التكاليف.")
+              : pick(lang, "Warning: at the price charged, the trip loses money.", "Attention : au prix facturé, le trajet perd de l'argent.", "انتبه: بالسعر الحالي تخسر الرحلة.")}
           </p>
+          <div className="mt-4">
+            <CopyReportButton
+              report={report}
+              label={pick(lang, "Copy the report", "Copier le rapport", "انسخ التقرير")}
+              copiedLabel={pick(lang, "Copied!", "Copié !", "تم النسخ!")}
+            />
+          </div>
         </Card>
       </div>
     </div>
@@ -812,18 +910,19 @@ export function FlotteModule() {
   );
 }
 
-export function RentabiliteModule({ initialDistanceKm, initialPriceEur, initialHours, initialTollsEur }: {
+export function RentabiliteModule({ initialDistanceKm, initialPriceEur, initialHours, initialTollsEur, initialPallets, initialDays }: {
   initialDistanceKm?: number; initialPriceEur?: number; initialHours?: number; initialTollsEur?: number;
+  initialPallets?: number; initialDays?: number;
 }) {
   const { lang } = useApp();
   return (
     <div>
       <ModuleHead lang={lang}
         title={["Profitability calculator", "Calculateur de rentabilité", "حاسبة الربحية"]}
-        sub={["From the trip price to the net profit: fuel, wage, tolls, margin and break-even.",
-              "Du prix du trajet au bénéfice net : carburant, salaire, péages, marge et prix d'équilibre.",
-              "من سعر الرحلة إلى الربح الصافي: وقود وأجر ورسوم وهامش وسعر تعادل."]} />
-      <Rentabilite lang={lang} initialDistanceKm={initialDistanceKm} initialPriceEur={initialPriceEur} initialHours={initialHours} initialTollsEur={initialTollsEur} />
+        sub={["CNR trinôme CK + CC + CJ: kilometre, driver and daily costs, cost per km and per pallet, advised selling price.",
+              "Trinôme CNR CK + CC + CJ : coûts kilométrique, conducteur et journalier, coût au km et par palette, prix de vente conseillé.",
+              "ثلاثية CNR ‏CK + CC + CJ: تكاليف كيلومترية وسائق ويومية، تكلفة الكم والمنصة، وسعر البيع المقترح."]} />
+      <Rentabilite lang={lang} initialDistanceKm={initialDistanceKm} initialPriceEur={initialPriceEur} initialHours={initialHours} initialTollsEur={initialTollsEur} initialPallets={initialPallets} initialDays={initialDays} />
     </div>
   );
 }

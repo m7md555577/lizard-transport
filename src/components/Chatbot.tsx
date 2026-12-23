@@ -7,7 +7,7 @@ import { BAC_PRO_KB, findBacProKnowledgeWithScore, getBacProCalculation } from "
 import { GLOSSARY, findGlossaryEntry, glossaryAnswer } from "@/lib/glossary";
 import { bestMatch, matchesAny, tokenize } from "@/lib/chatMatch";
 import { BILLEMAX_PERSONALITY, billemaxGreeting, findBillemaxPersonality } from "@/lib/billemaxPersonality";
-import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests, preciseIntent, toolReferralSuggests } from "@/lib/billemaxIntents";
+import { TOPIC_CHIPS, navigationIntent, followUpSuggests, fallbackSuggests, preciseIntent, toolReferralSuggests, priceIntent, sourceFor, glossarySource, type BillemaxSource, type TripSlots } from "@/lib/billemaxIntents";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FUTURE PROVIDER HOOK (not connected, not advertised in the UI)
@@ -133,6 +133,8 @@ interface Message {
   suggests?: SuggestItem[];
   quizOptions?: { en: string[]; fr: string[] };
   docOptions?: boolean;
+  /** "Source sur ce site : …" clickable line under the answer. */
+  source?: BillemaxSource;
   isResult?: boolean;
 }
 
@@ -987,7 +989,15 @@ const DEFINITION_INTENT = [
   "ما هو", "ما هي", "ماذا يعني", "تعريف", "شو يعني", "يعني ايه",
 ];
 
-function getBotResponse(message: string, lang: Lang): { text: string; suggests?: SuggestItem[] } {
+interface BotReply {
+  text: string;
+  suggests?: SuggestItem[];
+  source?: BillemaxSource;
+  /** Price slot-filling state to keep for the next message, if incomplete. */
+  pendingSlots?: TripSlots;
+}
+
+function getBotResponse(message: string, lang: Lang, pendingSlots?: TripSlots): BotReply {
   // Precise comparisons/lookups (CFR vs CIF, UN 1203, LDM per pallet)
   // must beat generic keyword cards.
   const precise = preciseIntent(message, lang);
@@ -997,9 +1007,23 @@ function getBotResponse(message: string, lang: Lang): { text: string; suggests?:
   const nav = navigationIntent(message, lang);
   if (nav) return nav;
 
+  // Price question with trip slots ("Sarreguemines Lyon 6 palettes prix ?")
+  // or the follow-up reply filling a missing slot: pre-fill the trip
+  // calculator, ask one short question when a slot is missing, and never
+  // invent a price.
+  const price = priceIntent(message, lang, pendingSlots);
+  if (price) {
+    return {
+      text: price.text,
+      suggests: price.suggests,
+      source: price.source,
+      pendingSlots: price.complete ? undefined : price.slots,
+    };
+  }
+
   // Exam-style calculation first (numbers + formula in the message).
   const computed = getBacProCalculation(message);
-  if (computed) return { text: computed };
+  if (computed) return { text: computed, source: sourceFor(message, computed) ?? undefined };
 
   const personality = findBillemaxPersonality(message, lang);
   const kb = bestMatch(KB, message, (entry) => [
@@ -1011,7 +1035,7 @@ function getBotResponse(message: string, lang: Lang): { text: string; suggests?:
   const bac = findBacProKnowledgeWithScore(message);
   const definitionIntent = matchesAny(message, DEFINITION_INTENT);
 
-  interface Candidate { adjusted: number; priority: number; text: string; suggests?: SuggestItem[] }
+  interface Candidate { adjusted: number; priority: number; text: string; suggests?: SuggestItem[]; source?: BillemaxSource }
   const candidates: Candidate[] = [];
 
   if (personality) {
@@ -1038,6 +1062,7 @@ function getBotResponse(message: string, lang: Lang): { text: string; suggests?:
       adjusted: gloss.score + (definitionIntent ? 80 : 0) + (lang === "ar" ? 30 : 0),
       priority: 3,
       text: glossaryAnswer(gloss.entry, lang),
+      source: glossarySource(gloss.entry.term[lang]),
     });
   }
   if (bac) {
@@ -1063,7 +1088,14 @@ function getBotResponse(message: string, lang: Lang): { text: string; suggests?:
   for (const item of [...(best.suggests ?? followUpSuggests(message, best.text) ?? []), ...toolReferralSuggests(best.text)]) {
     if (!merged.some((m) => m.label_fr === item.label_fr && m.path === item.path)) merged.push(item);
   }
-  return { text: best.text, suggests: merged.slice(0, 4) };
+  return {
+    text: best.text,
+    suggests: merged.slice(0, 4),
+    // Source line where applicable: glossary answers name their term,
+    // topic answers point at the matching tool/article on this site.
+    // Casual small talk (personality) gets no source line.
+    source: best.source ?? (best.priority === 4 ? undefined : sourceFor(message, best.text) ?? undefined),
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1097,6 +1129,10 @@ export default function Chatbot() {
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizScore, setQuizScore] = useState({ correct: 0, total: 0 });
   const [awaitingQuizAnswer, setAwaitingQuizAnswer] = useState(false);
+
+  // Price slot-filling state: slots billemax already collected while it
+  // asks for the missing one (cleared once complete or topic changes).
+  const [pendingSlots, setPendingSlots] = useState<TripSlots | undefined>(undefined);
 
   // Document assistant state
   const [docActive, setDocActive] = useState(false);
@@ -1283,9 +1319,10 @@ export default function Chatbot() {
 
     // billemax is a virtual assistant: answers come from the built-in KB,
     // glossary and Bac Pro knowledge. The provider hook above stays unused.
-    const { text: botText, suggests } = getBotResponse(msg, useLang);
-    addMsg("bot", botText, { suggests });
-  }, [input, lang, setLang, addMsg, startQuiz, startDocAssistant]);
+    const reply = getBotResponse(msg, useLang, pendingSlots);
+    setPendingSlots(reply.pendingSlots);
+    addMsg("bot", reply.text, { suggests: reply.suggests, source: reply.source });
+  }, [input, lang, setLang, addMsg, startQuiz, startDocAssistant, pendingSlots]);
 
   const handleQuick = useCallback((query: string, label: string, path?: string) => {
     const detected = detectLang(query, lang);
@@ -1296,6 +1333,8 @@ export default function Chatbot() {
       setTimeout(() => {
         addMsg("bot", detected === "fr" ? `C'est parti, le chef t'emmène : **${label}**` : detected === "ar" ? `يلا، المدير يوديك: **${label}**` : `Off we go, the boss takes you: **${label}**`);
         navigate(path);
+        // "Voir le calcul": close the panel so the pre-filled form is visible.
+        if (path.includes("from=")) setOpen(false);
       }, 200);
       return;
     }
@@ -1306,8 +1345,9 @@ export default function Chatbot() {
       setTyping(false);
       if (isQuiz) { startQuiz(); return; }
       if (isDoc) { startDocAssistant(); return; }
-      const { text, suggests } = getBotResponse(query, detected);
-      addMsg("bot", text, { suggests });
+      setPendingSlots(undefined);
+      const reply = getBotResponse(query, detected);
+      addMsg("bot", reply.text, { suggests: reply.suggests, source: reply.source });
     }, 220);
   }, [lang, setLang, addMsg, startQuiz, startDocAssistant, navigate]);
 
@@ -1420,6 +1460,20 @@ export default function Chatbot() {
                     {renderText(msg.text)}
                   </div>
                 </div>
+
+                {/* Source on this site, clickable */}
+                {msg.role === "bot" && msg.source && (
+                  <div className="mt-1 pl-11 text-[11px] text-slate-400 dark:text-slate-500">
+                    {lang === "fr" ? "Source sur ce site : " : lang === "ar" ? "المصدر في هذا الموقع: " : "Source on this site: "}
+                    <button
+                      type="button"
+                      onClick={() => navigate(msg.source!.path)}
+                      className="font-semibold text-[#1e3a8a] underline decoration-[#f39c12] decoration-2 underline-offset-2 transition hover:text-[#162c66] dark:text-[#f4c06a] dark:hover:text-white"
+                    >
+                      {msg.source.label[lang]}
+                    </button>
+                  </div>
+                )}
 
                 {/* Quiz options */}
                 {msg.role === "bot" && msg.quizOptions && awaitingQuizAnswer && msg.id === messages[messages.length - 1]?.id && (

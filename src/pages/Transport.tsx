@@ -202,6 +202,14 @@ export default function Transport() {
       window.location.replace("/logistique?section=documents#logistique-documents");
       return undefined;
     }
+    // billemax slot-filling pre-fill: ?section=trajet&from=…&to=…&pallets=N
+    // fills the form; the user still presses "Calculer" (no auto route call).
+    const fromParam = params.get("from");
+    const toParam = params.get("to");
+    const palletsParam = params.get("pallets");
+    if (fromParam) setOrigin(fromParam);
+    if (toParam) setDestination(toParam);
+    if (palletsParam && /^\d{1,3}$/.test(palletsParam)) setPallets(palletsParam);
     const next = sectionFromUrl();
     setActiveSection(next);
     if (!next) return undefined;
@@ -761,7 +769,9 @@ export default function Transport() {
                 initialDistanceKm={route ? totalDistanceKm : undefined}
                 initialPriceEur={route ? totalCost : undefined}
                 initialHours={route && schedule ? Math.round(((schedule.drivingMin + schedule.otherWorkMin) / 60) * 10) / 10 : undefined}
-                initialTollsEur={route ? Math.round(totalDistanceKm * 0.12) : undefined} />
+                initialTollsEur={route ? Math.round(totalDistanceKm * 0.12) : undefined}
+                initialPallets={route ? palletCount * legCount : undefined}
+                initialDays={route && schedule ? Math.max(1, Math.ceil(missionMin / 1440)) : undefined} />
             </Suspense>
             {route && <p className="mt-3 text-xs text-[#64748b] dark:text-[#cbd5e1]">{L("Distance, price, driver hours (driving + loading/unloading) and tolls (estimated at 0.12 €/km, to adjust) are pre-filled from your calculated trip — change them freely.", "Distance, prix, heures chauffeur (conduite + chargement/déchargement) et péages (estimés à 0,12 €/km, à ajuster) sont pré-remplis depuis votre trajet calculé — modifiez-les librement.", "المسافة والسعر وساعات السائق (قيادة + تحميل/تفريغ) ورسوم الطريق (تقدير 0,12 €/كم، قابلة للتعديل) مملوءة من رحلتك المحسوبة — غيّرها بحرية.")}</p>}
           </div>
