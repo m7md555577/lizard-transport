@@ -191,7 +191,7 @@ function Dashboard({ lang }: { lang: Lang }) {
                   <CircleMarker center={s.posXY} radius={s.ref === selected ? 12 : 9}
                     pathOptions={{ color: "#0f1117", weight: 2, fillColor: color, fillOpacity: 1 }}
                     eventHandlers={{ click: () => setSelected(s.ref) }}>
-                    <Popup>🚚 {s.ref} — {s.from} → {s.to}<br />{pick(lang, STATUS_META[s.status].en, STATUS_META[s.status].fr, STATUS_META[s.status].ar)} · ETA {s.eta}</Popup>
+                    <Popup>{s.ref} — {s.from} → {s.to}<br />{pick(lang, STATUS_META[s.status].en, STATUS_META[s.status].fr, STATUS_META[s.status].ar)} · ETA {s.eta}</Popup>
                   </CircleMarker>
                 </span>
               );
@@ -731,7 +731,7 @@ export default function Pro() {
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
         Lazard Transport · {pick(lang, "Professional tools", "Outils pro", "أدوات احترافية")}
       </p>
-      <h1 className="mt-2 text-3xl font-bold md:text-4xl">
+      <h1 className="mt-2 text-2xl font-bold md:text-3xl">
         {pick(lang, "Like a real transport company", "Comme une vraie entreprise de transport", "مثل شركة نقل حقيقية")}
       </h1>
       <p className="mt-3 max-w-3xl text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">

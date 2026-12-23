@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
-  ArrowRight, Calculator, FileText, MapPin, Package, Route,
+  ArrowRight, Calculator, FileText, Package, Route,
   MessageCircle, Search, Ship, Plane, TrainFront, Truck, Warehouse, LayoutDashboard,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
@@ -67,7 +67,6 @@ const TOOLS = [
   { href: "/transport?section=distance", icon: Route, title: ["Distance & route", "Distance et itinéraire", "المسافة والمسار"], text: ["Check the journey before pricing it.", "Vérifier le trajet avant le prix.", "التحقق من الرحلة قبل السعر."], keywords: "distance route km itineraire trajet" },
   { href: "/logistique?section=outils", icon: Package, title: ["LDM, volume & CO₂", "LDM, volume et CO₂", "LDM والحجم وCO₂"], text: ["The calculations used every day in logistics.", "Les calculs utilisés chaque jour en logistique.", "الحسابات اليومية في اللوجستيك."], keywords: "ldm volume co2 poids taxable palette" },
   { href: "/transport?section=chauffeur", icon: Truck, title: ["Driver rules", "Règles du chauffeur", "قواعد السائق"], text: ["Driving time, breaks and dispatch.", "Temps de conduite, pauses et organisation.", "وقت القيادة والاستراحات والتنظيم."], keywords: "chauffeur driver conduite repos tachygraphe dispatch" },
-  { href: "/transport?section=suivi", icon: MapPin, title: ["Tracking", "Suivi", "التتبع"], text: ["Follow a shipment step by step.", "Suivre une expédition étape par étape.", "تتبع الشحنة خطوة بخطوة."], keywords: "suivi tracking colis expedition" },
   { href: "/transport?section=incoterms#transport-incoterms", icon: FileText, title: ["Incoterms & documents", "Incoterms et documents", "إنكوترمز والوثائق"], text: ["CMR, responsibilities and trade terms.", "CMR, responsabilités et conditions de vente.", "CMR والمسؤوليات وشروط البيع."], keywords: "incoterms cmr documents adr douane" },
 ];
 

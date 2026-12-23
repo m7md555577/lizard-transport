@@ -186,5 +186,7 @@ check("pro map real osm",pro.includes("tile.openstreetmap.org"));
 check("pro route in app",app.includes('path="/pro"')&&app.includes('lazy(() => import("@/pages/Pro"))'));
 check("home links pro tools",readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('href: "/pro"'));
 check("sitemap has pro",readFileSync(new URL("../public/sitemap.xml",import.meta.url),"utf8").includes("lizard-transport.vercel.app/pro"));
+check("footer links pro",readFileSync(new URL("../src/components/Footer.tsx",import.meta.url),"utf8").includes('href="/pro"'));
+check("home tools deduped (no suivi card)",!readFileSync(new URL("../src/pages/Home.tsx",import.meta.url),"utf8").includes('section=suivi'));
 if(failures.length){console.error(`FAIL ${failures.length}\n`+failures.join("\n"));process.exit(1)}
 console.log(`Feature tests: ${passed} checks passed, 0 failed (${QUIZ_QUESTIONS.length} quiz questions).`);
