@@ -120,7 +120,7 @@ export default function Home() {
       <section className="relative overflow-hidden border-b border-[#e2e8f0] bg-[#ffffff] dark:border-[#334155] dark:bg-[#0f1117]">
         <div className="alive-blob alive-blob-navy" aria-hidden />
         <div className="alive-blob alive-blob-orange" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-10 md:grid-cols-[1.05fr_0.95fr] md:pt-14">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-6 px-4 pb-8 pt-8 md:grid-cols-[1.05fr_0.95fr] md:pt-14">
           <div>
             <div className="alive-enter mb-6 flex items-center gap-4">
               <img src="/logo.png" alt="Logo Lazard Transport" className="alive-logo-float h-16 w-16 rounded-full object-contain md:h-20 md:w-20" />
@@ -180,33 +180,33 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 md:grid-cols-2">
+      <section className="mx-auto grid max-w-6xl items-center gap-5 px-4 py-8 md:grid-cols-2">
         <Reveal>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#9a6206] dark:text-[#f4c06a]">Sarreguemines → {pick(lang, "the world", "le monde", "العالم")}</p>
-          <h2 className="mt-2 text-3xl font-bold md:text-4xl">
+          <h2 className="mt-2 text-2xl font-bold md:text-3xl">
             {pick(lang, "Sarreguemines and the main trade routes", "Sarreguemines et les grandes routes commerciales", "سارغومين وطرق التجارة الرئيسية")}
           </h2>
-          <p className="mt-3 text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+          <p className="mt-2 text-base leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
             {pick(lang,
               "The lines start in Sarreguemines and go to a few large ports and cities. The world shipping map gives the details for Suez, Panama, Malacca and the other passages we study in class.",
               "Les lignes partent de Sarreguemines vers quelques grands ports et grandes villes. La carte mondiale maritime donne le détail pour Suez, Panama, Malacca et les autres passages étudiés en cours.",
               "تبدأ الخطوط من سارغومين وتذهب إلى بعض الموانئ والمدن الكبيرة. وتعطي خريطة الشحن العالمية التفاصيل عن السويس وبنما وملقا والممرات الأخرى التي ندرسها في الصف.")}
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-2.5">
             <Link href="/transport?section=monde"
-              className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#162c66] px-5 py-3 font-bold text-white transition hover:bg-[#101f4d]">
+              className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#162c66] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#101f4d]">
               {pick(lang, "World shipping map", "Carte mondiale maritime", "خريطة الشحن العالمية")}
               <ArrowRight className="h-5 w-5" />
             </Link>
             <Link href="/logistique?section=jeu"
-              className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#ffffff] px-5 py-3 font-bold text-[#0f172a] ring-1 ring-[#e2e8f0] transition hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc]">
+              className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#ffffff] px-4 py-2.5 text-sm font-bold text-[#0f172a] ring-1 ring-[#e2e8f0] transition hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:text-[#f8fafc]">
               {pick(lang, "Truck loading game", "Jeu de chargement", "لعبة تحميل الشاحنة")}
             </Link>
           </div>
         </Reveal>
         <Reveal delay={150}>
-          <Suspense fallback={<div className="mx-auto aspect-square w-full max-w-[420px] rounded-full bg-[#e2e8f0] dark:bg-[#1e293b]" aria-hidden />}>
-            <Globe />
+          <Suspense fallback={<div className="mx-auto aspect-square w-full max-w-[280px] rounded-full bg-[#e2e8f0] dark:bg-[#1e293b]" aria-hidden />}>
+            <div className="mx-auto w-full max-w-[280px] md:max-w-[340px]"><Globe /></div>
           </Suspense>
         </Reveal>
       </section>
@@ -236,33 +236,33 @@ export default function Home() {
       </section>
 
       <section className="border-y border-[#e2e8f0] bg-[#ffffff] dark:border-[#334155] dark:bg-[#1e293b]">
-        <div className="mx-auto max-w-6xl px-4 py-14">
+        <div className="mx-auto max-w-6xl px-4 py-8">
           <Reveal>
-          <h2 className="text-3xl font-bold md:text-4xl">
+          <h2 className="text-2xl font-bold md:text-3xl">
             {pick(lang, "The four modes of transport", "Les quatre modes de transport", "وسائل النقل الأربع")}
           </h2>
-          <p className="mt-3 max-w-2xl text-lg text-[#4b5563] dark:text-[#cbd5e1]">
+          <p className="mt-2 max-w-2xl text-base text-[#4b5563] dark:text-[#cbd5e1]">
             {pick(lang,
               "The right choice depends on distance, volume, urgency, value and the documents available.",
               "Le bon choix dépend de la distance, du volume, de l’urgence, de la valeur et des documents disponibles.",
               "الاختيار الصحيح يعتمد على المسافة والحجم والاستعجال والقيمة والوثائق المتاحة.")}
           </p>
           </Reveal>
-          <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {MODES.map((mode, i) => {
               const Icon = mode.icon;
               return (
                 <Reveal key={mode.title[1]} delay={i * 110} className="h-full">
-                <article className="alive-card h-full overflow-hidden rounded-[1.4rem] bg-[#ffffff] shadow-sm ring-1 ring-[#e2e8f0] transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-[#0f1117] dark:ring-[#334155]">
+                <article className="alive-card h-full overflow-hidden rounded-xl bg-[#ffffff] shadow-sm ring-1 ring-[#e2e8f0] transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-[#0f1117] dark:ring-[#334155]">
                   <div className="overflow-hidden">
-                    <img src={mode.image} alt={mode.alt} loading="lazy" className="alive-zoom aspect-[16/10] w-full object-cover object-center" />
+                    <img src={mode.image} alt={mode.alt} loading="lazy" className="alive-zoom h-20 w-full object-cover object-center sm:h-28" />
                   </div>
-                  <div className="p-5">
-                    <h3 className="flex items-center gap-2 text-xl font-bold">
-                      <Icon className="alive-icon h-5 w-5 text-[#162c66] dark:text-[#f4c06a]" />
+                  <div className="p-3">
+                    <h3 className="flex items-center gap-1.5 text-base font-bold">
+                      <Icon className="alive-icon h-4 w-4 shrink-0 text-[#162c66] dark:text-[#f4c06a]" />
                       {pick(lang, mode.title[0], mode.title[1], mode.title[2])}
                     </h3>
-                    <p className="mt-2 leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+                    <p className="mt-1 text-[13px] leading-snug text-[#4b5563] dark:text-[#cbd5e1]">
                       {pick(lang, mode.text[0], mode.text[1], mode.text[2])}
                     </p>
                   </div>
@@ -274,11 +274,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 md:grid-cols-2">
+      <section className="mx-auto grid max-w-6xl items-center gap-5 px-4 py-8 md:grid-cols-2">
         <Reveal>
-          <div className="alive-card overflow-hidden rounded-[1.4rem] shadow-md ring-1 ring-[#0f172a]/15">
+          <div className="alive-card overflow-hidden rounded-xl shadow-md ring-1 ring-[#0f172a]/15">
             <img src="/photos/warehouse.jpg" alt="Pallet racking inside a modern warehouse" loading="lazy"
-              className="alive-zoom aspect-[16/10] w-full object-cover object-center" />
+              className="alive-zoom h-44 w-full object-cover object-center md:h-64" />
           </div>
         </Reveal>
         <Reveal delay={140}>
@@ -286,23 +286,23 @@ export default function Home() {
             <Warehouse className="h-4 w-4" />
             {pick(lang, "From the warehouse to the road", "De l’entrepôt à la route", "من المستودع إلى الطريق")}
           </p>
-          <h2 className="mt-3 text-3xl font-bold md:text-4xl">
+          <h2 className="mt-2 text-2xl font-bold md:text-3xl">
             {pick(lang, "Preparing a shipment, step by step",
               "Préparer une expédition, étape par étape",
               "تجهيز شحنة، خطوة بخطوة")}
           </h2>
-          <p className="mt-4 text-lg leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+          <p className="mt-3 text-base leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
             {pick(lang,
               "First the pallets are prepared and measured. Then the route and the driving times are worked out. The Incoterm says who pays for each part and who carries the risk if something goes wrong.",
               "On prépare d’abord les palettes et on les mesure. Ensuite, on calcule l’itinéraire et les temps de conduite. L’Incoterm indique qui paie chaque partie et qui porte le risque en cas de problème.",
               "أولًا تُجهَّز المنصات وتُقاس. ثم يُحسب المسار وأوقات القيادة. ويحدد الإنكوترم من يدفع كل جزء ومن يتحمل المخاطرة عند حدوث مشكلة.")}
           </p>
           <Link href="/transport"
-            className="alive-btn mt-7 inline-flex items-center gap-2 rounded-lg bg-[#162c66] px-5 py-3 font-bold text-white transition hover:bg-[#101f4d]">
+            className="alive-btn mt-5 inline-flex items-center gap-2 rounded-lg bg-[#162c66] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#101f4d]">
             {pick(lang, "Plan a trip", "Planifier un trajet", "خطّط لرحلة")}
             <ArrowRight className="h-5 w-5" />
           </Link>
-          <div className="mt-9">
+          <div className="mt-6">
             <p className="flex items-center gap-2 text-sm font-bold text-[#1e3a8a] dark:text-[#e6f0ff]">
               <MessageCircle className="h-5 w-5 text-[#162c66]" />
               {pick(lang, "A word you don't know? Tap it and ask the assistant.",
@@ -314,7 +314,7 @@ export default function Home() {
                 <button key={chip.term[1]}
                   onClick={() => askChatbot(pick(lang, chip.question[0], chip.question[1], chip.question[2]))}
                   title={pick(lang, chip.question[0], chip.question[1], chip.question[2])}
-                  className="alive-chip rounded-lg bg-[#ffffff] px-4 py-2 text-left text-sm ring-1 ring-[#e2e8f0] hover:ring-[#162c66] dark:bg-[#1e293b] dark:ring-[#334155]">
+                  className="alive-chip rounded-lg bg-[#ffffff] px-3 py-1.5 text-left text-xs ring-1 ring-[#e2e8f0] hover:ring-[#162c66] dark:bg-[#1e293b] dark:ring-[#334155]">
                   <strong className="text-[#1e3a8a] dark:text-[#f4c06a]">{pick(lang, chip.term[0], chip.term[1], chip.term[2])}</strong>
                   <span className="text-[#4b5563] dark:text-[#cbd5e1]"> — {pick(lang, chip.gloss[0], chip.gloss[1], chip.gloss[2])}</span>
                 </button>
@@ -324,43 +324,43 @@ export default function Home() {
         </Reveal>
       </section>
       <section className="border-t border-[#e2e8f0] bg-[#f8fafc] dark:border-[#334155] dark:bg-[#0f1117]">
-        <div className="mx-auto max-w-6xl px-4 py-12">
+        <div className="mx-auto max-w-6xl px-4 py-8">
           <Reveal>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#162c66] dark:text-[#f4c06a]">
                   Blog
                 </p>
-                <h2 className="mt-2 text-2xl font-bold md:text-3xl">
+                <h2 className="mt-1 text-xl font-bold md:text-2xl">
                   {pick(lang, "Latest articles", "Derniers articles", "أحدث المقالات")}
                 </h2>
               </div>
               <Link href="/blog"
-                className="alive-btn inline-flex items-center gap-2 rounded-lg bg-[#162c66] px-5 py-2.5 font-bold text-white transition hover:bg-[#101f4d]">
+                className="alive-btn inline-flex items-center gap-1.5 rounded-lg bg-[#162c66] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#101f4d]">
                 {pick(lang, "See the blog", "Voir le blog", "شوف المدونة")}
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Link>
             </div>
           </Reveal>
-          <div className="mt-7 grid gap-4 sm:grid-cols-3">
+          <div className="mt-4 grid gap-2.5 lg:grid-cols-3">
             {BLOG_ARTICLES.slice(0, 3).map((article, i) => (
               <Reveal key={article.slug} delay={i * 110} className="h-full">
-                <article className="alive-card h-full overflow-hidden rounded-2xl bg-[#ffffff] ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]">
-                  <Link href={`/blog/${article.slug}`}>
+                <article className="alive-card flex h-full overflow-hidden rounded-xl bg-[#ffffff] ring-1 ring-[#e2e8f0] hover:ring-[#1e3a8a] dark:bg-[#1e293b] dark:ring-[#334155]">
+                  <Link href={`/blog/${article.slug}`} className="shrink-0">
                     <img src={article.image.src} alt={article.image.alt} loading="lazy"
-                      className="alive-zoom aspect-[16/8] w-full object-cover object-center" />
+                      className="h-full w-24 object-cover object-center sm:w-28" />
                   </Link>
-                  <div className="p-5">
-                    <h3 className="font-bold leading-snug">
+                  <div className="min-w-0 p-3">
+                    <h3 className="line-clamp-2 text-[15px] font-bold leading-snug">
                       <Link href={`/blog/${article.slug}`} className="hover:underline">
                         {article.title}
                       </Link>
                     </h3>
-                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+                    <p className="mt-1 line-clamp-1 hidden text-[13px] leading-snug sm:block text-[#4b5563] dark:text-[#cbd5e1]">
                       {article.description}
                     </p>
                     <Link href={`/blog/${article.slug}`}
-                      className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-[#1e3a8a] hover:underline dark:text-[#f4c06a]">
+                      className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-bold text-[#1e3a8a] hover:underline dark:text-[#f4c06a]">
                       {pick(lang, "Read", "Lire", "اقرأ")}
                       <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                     </Link>
