@@ -28,6 +28,47 @@ export interface BlogArticle {
 
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
+    slug: "canal-de-suez-commerce-mondial",
+    date: "2026-12-22",
+    title: "Le canal de Suez : pourquoi 193 km de canal font bouger le commerce mondial",
+    description:
+      "Le canal de Suez relie la Méditerranée à la mer Rouge et voit passer 12 à 15 % du commerce mondial : histoire, convois, Ever Given et détours par l'Afrique expliqués simplement.",
+    image: { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Ever_Given_in_Suez_Canal_viewed_from_ISS.jpg/1280px-Ever_Given_in_Suez_Canal_viewed_from_ISS.jpg", alt: "Vue depuis la Station spatiale internationale du porte-conteneurs Ever Given bloqué en travers du canal de Suez en 2021" },
+    sections: [
+      {
+        heading: "Un raccourci entre l'Europe et l'Asie",
+        paragraphs: [
+          "Le canal de Suez, en Égypte, relie Port-Saïd sur la mer Méditerranée à la ville de Suez sur la mer Rouge. Long d'environ 193 kilomètres, c'est le plus long canal artificiel sans écluse au monde : les navires le traversent au niveau de la mer, sans monter ni descendre. Inauguré en 1869, il a transformé les routes maritimes entre l'Europe et l'Asie.",
+          "Sans ce canal, un navire parti de Shanghai vers Rotterdam devrait contourner toute l'Afrique par le cap de Bonne-Espérance, soit des milliers de kilomètres et environ une à deux semaines de navigation en plus. Ce détour coûte du carburant, du temps et des salaires d'équipage : c'est pour cela que les compagnies maritimes paient des redevances de passage à l'Autorité du canal de Suez, l'organisme égyptien qui gère la voie d'eau.",
+        ],
+      },
+      {
+        heading: "12 à 15 % du commerce mondial dans un seul canal",
+        paragraphs: [
+          "On estime que 12 à 15 % du commerce mondial et environ 30 % du trafic mondial de conteneurs passent par le canal de Suez. Pétrole, gaz naturel liquéfié, voitures, électronique, vêtements : une grande partie de ce que l'Europe importe d'Asie transite par ce couloir étroit creusé dans le désert.",
+          "Les navires ne traversent pas librement : ils avancent en convois organisés, dans un sens puis dans l'autre, avec des pilotes égyptiens à bord qui connaissent le canal par cœur. La traversée prend environ une demi-journée. Un « point de passage obligé » comme Suez s'appelle un goulet d'étranglement : si le passage se bloque, c'est toute la chaîne logistique mondiale qui ralentit.",
+        ],
+      },
+      {
+        heading: "2021 : l'Ever Given bloque tout pendant six jours",
+        paragraphs: [
+          "En mars 2021, le porte-conteneurs Ever Given, long de 400 mètres, s'est échoué en travers du canal sous l'effet du vent et d'une tempête de sable. Pendant six jours, aucun navire n'a pu passer : des centaines de bateaux attendaient des deux côtés, et le monde entier a découvert à quel point le commerce dépend de ce passage.",
+          "Plus récemment, depuis fin 2023, les attaques contre les navires en mer Rouge ont poussé beaucoup de compagnies à éviter la zone et à contourner l'Afrique. Résultat : des trajets plus longs, des coûts de fret en forte hausse entre l'Asie et l'Europe, et des retards pour les marchandises. Un événement à des milliers de kilomètres peut donc renchérir le prix d'un produit vendu en France.",
+        ],
+      },
+      {
+        heading: "Quel rapport avec le transport routier ?",
+        paragraphs: [
+          "Le lien est direct : les conteneurs qui passent par Suez arrivent dans les ports européens comme Rotterdam, Anvers ou Le Havre, puis partent par camion, train ou péniche vers les entrepôts et les magasins. Quand le canal ralentit, les ports reçoivent les navires en retard et par vagues, ce qui bouscule les plannings des transporteurs routiers. Comprendre les grandes routes maritimes, c'est comprendre d'où viennent les marchandises que les camions livrent chaque jour.",
+        ],
+      },
+    ],
+    links: [
+      { href: "/transport?section=monde", label: "Carte mondiale des ports et routes maritimes" },
+      { href: "/blog/plus-grands-ports-conteneurs-monde", label: "Les plus grands ports de conteneurs du monde" },
+    ],
+  },
+  {
     slug: "plus-grands-ports-conteneurs-monde",
     date: "2026-12-21",
     title: "Les plus grands ports de conteneurs du monde : Shanghai, Singapour et les géants d'Asie",

@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { Switch, Route, Redirect, Router as WouterRouter } from "wouter";
+import { lazy, Suspense, useEffect } from "react";
+import { Switch, Route, Redirect, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppProvider } from "@/context/AppContext";
 import Navbar from "@/components/Navbar";
@@ -19,6 +19,16 @@ const BlogList = lazy(() => import("@/pages/Blog").then(m => ({ default: m.BlogL
 const BlogArticlePage = lazy(() => import("@/pages/Blog").then(m => ({ default: m.BlogArticlePage })));
 
 const queryClient = new QueryClient();
+
+// A new page starts at the top (the SPA otherwise keeps the scroll
+// position of the previous page). Anchor links keep their target.
+function ScrollToTop() {
+  const [location] = useLocation();
+  useEffect(() => {
+    if (!window.location.hash) window.scrollTo({ top: 0 });
+  }, [location]);
+  return null;
+}
 
 function Router() {
   useRouteSeo();
@@ -57,6 +67,7 @@ function App() {
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
           <div className="flex min-h-screen flex-col bg-[#ffffff] text-[#0f172a] transition-colors duration-200 dark:bg-[#0f1117] dark:text-[#f8fafc]">
             <Navbar />
+            <ScrollToTop />
             <SchoolNotice />
             <main className="flex-1">
               <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>

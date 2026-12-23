@@ -39,6 +39,7 @@ check("world map lazy in transport",transport.includes('lazy(() => import("@/com
 const app=readFileSync(new URL("../src/App.tsx",import.meta.url),"utf8");
 for(const page of ["Transport","Logistique","Contact"])check(`${page} page lazy in app`,app.includes(`lazy(() => import("@/pages/${page}"))`));
 check("home page eager in app",app.includes('import Home from "@/pages/Home"'));
+check("scroll to top on page change",app.includes("function ScrollToTop()")&&app.includes("<ScrollToTop />")&&app.includes("window.location.hash"));
 const shipMap=readFileSync(new URL("../src/components/WorldShippingMap.tsx",import.meta.url),"utf8");
 check("world map real leaflet basemap",shipMap.includes("MapContainer")&&shipMap.includes("tile.openstreetmap.org/{z}/{x}/{y}.png")&&shipMap.includes("OpenStreetMap")&&!shipMap.includes("cartocdn")&&shipMap.includes("osm-tiles-dark"));
 check("world map no schematic svg",!shipMap.includes("LAND")&&!shipMap.includes("animateMotion"));
