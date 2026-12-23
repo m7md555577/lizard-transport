@@ -192,7 +192,7 @@ check("pro truck markers not dots",pro.includes("truckIcon")&&pro.includes("truc
 check("pro tabs readable grid",pro.includes("grid-cols-2")&&pro.includes('text-[#0f172a]'));
 {const css=readFileSync(new URL("../src/index.css",import.meta.url),"utf8");
  const idx=readFileSync(new URL("../index.html",import.meta.url),"utf8");
- check("clean sans font, no serif display",css.includes("'Inter'")&&!css.includes("Fraunces")&&idx.includes("family=Inter")&&!idx.includes("Fraunces"));
+ check("restored Fraunces display + Source Sans body",css.includes("'Fraunces'")&&css.includes("'Source Sans 3'")&&idx.includes("family=Fraunces")&&idx.includes("family=Source+Sans+3"));
  check("truck marker css",css.includes(".truck-marker"));}
 {const tr=readFileSync(new URL("../src/pages/Transport.tsx",import.meta.url),"utf8");
  const hub=tr.split("function sectionFromUrl")[0];
